@@ -21,6 +21,9 @@ void main() async {
   final dataService = DataService();
   await dataService.init();
 
+  final authService = AuthService();
+  await authService.init();
+
   runApp(const PoktanSriMulyoApp());
 }
 

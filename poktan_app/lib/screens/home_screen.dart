@@ -6,12 +6,12 @@ import '../widgets/gojek_search_bar.dart';
 import '../widgets/gojek_service_icon.dart';
 import '../widgets/gojek_wallet_card.dart';
 import 'cek_petani_screen.dart';
+import 'drop_gudang_screen.dart';
 import 'kalkulator_lep_screen.dart';
 import 'kloter_screen.dart';
 import 'kuasa_penggarap_screen.dart';
 import 'panduan_tani_screen.dart';
 import 'pupuk_stok_screen.dart';
-import 'tanya_tani_screen.dart';
 
 import '../services/auth_service.dart';
 import 'laporan_screen.dart';
@@ -261,7 +261,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     totalPetani: totalPetani,
                     persenPenyaluran: persenPenyaluran,
                     onCekKuota: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CekPetaniScreen())),
-                    onStokPupuk: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PupukStokScreen())),
+                    onStokPupuk: () {
+                      if (_authService.isGiarno) {
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => const DropGudangScreen()));
+                      } else {
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => const PupukStokScreen()));
+                      }
+                    },
                     onKloter: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KloterScreen())),
                     onSuratKuasa: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KuasaPenggarapScreen())),
                   ),
@@ -287,7 +293,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   child: Column(
                     children: [
-                      // Row 1 of 4 Services
+                      // Row 1 of 4 Services (Distribusi, Kloter, Drop Gudang DP, Laporan)
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
@@ -295,27 +301,29 @@ class _HomeScreenState extends State<HomeScreen> {
                             title: 'GoTani',
                             icon: Icons.search,
                             backgroundColor: const Color(0xFF00AA13), // Gojek Green
-                            badgeText: 'e-RDKK',
+                            badgeText: 'Distribusi',
                             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CekPetaniScreen())),
-                          ),
-                          GojekServiceIcon(
-                            title: 'GoPupuk',
-                            icon: Icons.inventory_2,
-                            backgroundColor: const Color(0xFFFF6B00), // Gojek Orange
-                            badgeText: '77 Sak',
-                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PupukStokScreen())),
                           ),
                           GojekServiceIcon(
                             title: 'GoKloter',
                             icon: Icons.groups,
                             backgroundColor: const Color(0xFF0081A0), // Gojek Blue
+                            badgeText: '10 Kloter',
                             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KloterScreen())),
                           ),
                           GojekServiceIcon(
-                            title: 'GoKuasa',
-                            icon: Icons.description,
-                            backgroundColor: const Color(0xFF8E44AD), // Gojek Purple
-                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KuasaPenggarapScreen())),
+                            title: 'GoDrop',
+                            icon: Icons.warehouse,
+                            backgroundColor: const Color(0xFF009688), // Teal Green
+                            badgeText: 'DP Kios',
+                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DropGudangScreen())),
+                          ),
+                          GojekServiceIcon(
+                            title: 'GoLaporan',
+                            icon: Icons.pie_chart,
+                            backgroundColor: const Color(0xFFEE2737), // Gojek Red
+                            badgeText: 'Unduh',
+                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LaporanScreen())),
                           ),
                         ],
                       ),
@@ -324,6 +332,32 @@ class _HomeScreenState extends State<HomeScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
+                          GojekServiceIcon(
+                            title: 'GoPupuk',
+                            icon: Icons.inventory_2,
+                            backgroundColor: const Color(0xFFFF6B00), // Gojek Orange
+                            badgeText: '77 Sak',
+                            onTap: () {
+                              if (_authService.isGiarno) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Hak akses Operator Giarno khusus untuk: Data Distribusi Pupuk, Data Kloter, dan Drop Gudang (DP).'),
+                                    backgroundColor: GojekColors.primaryDark,
+                                  ),
+                                );
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => const DropGudangScreen()));
+                              } else {
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => const PupukStokScreen()));
+                              }
+                            },
+                          ),
+                          GojekServiceIcon(
+                            title: 'GoKuasa',
+                            icon: Icons.description,
+                            backgroundColor: const Color(0xFF8E44AD), // Gojek Purple
+                            badgeText: 'Penggarap',
+                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KuasaPenggarapScreen())),
+                          ),
                           GojekServiceIcon(
                             title: 'GoLEP',
                             icon: Icons.water_drop,
@@ -337,20 +371,6 @@ class _HomeScreenState extends State<HomeScreen> {
                             backgroundColor: const Color(0xFFFFB800), // Gojek Yellow
                             badgeText: 'Dosis',
                             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PanduanTaniScreen())),
-                          ),
-                          GojekServiceIcon(
-                            title: 'GoTanya',
-                            icon: Icons.chat_bubble,
-                            backgroundColor: const Color(0xFF009688), // Teal
-                            badgeText: 'AI',
-                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TanyaTaniScreen())),
-                          ),
-                          GojekServiceIcon(
-                            title: 'GoLaporan',
-                            icon: Icons.pie_chart,
-                            backgroundColor: const Color(0xFFEE2737), // Gojek Red
-                            badgeText: 'Resmi',
-                            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LaporanScreen())),
                           ),
                         ],
                       ),
@@ -412,41 +432,62 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 const SizedBox(height: 24),
 
-                // Daftar Petani Terdata (Preview)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Data Petani e-RDKK MT3',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: GojekColors.textPrimary,
-                          letterSpacing: -0.3,
+                // Daftar Petani Terdata (Preview) - HANYA UNTUK ADMIN & GIARNO
+                if (!isPetani) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Data Petani e-RDKK MT3',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: GojekColors.textPrimary,
+                            letterSpacing: -0.3,
+                          ),
                         ),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CekPetaniScreen())),
-                        child: const Row(
-                          children: [
-                            Text('Lihat Semua', style: TextStyle(color: GojekColors.primary, fontWeight: FontWeight.w700, fontSize: 13)),
-                            Icon(Icons.chevron_right, size: 16, color: GojekColors.primary),
-                          ],
+                        TextButton(
+                          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CekPetaniScreen())),
+                          child: const Row(
+                            children: [
+                              Text('Lihat Semua', style: TextStyle(color: GojekColors.primary, fontWeight: FontWeight.w700, fontSize: 13)),
+                              Icon(Icons.chevron_right, size: 16, color: GojekColors.primary),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
 
-                // 4 Recent Farmer Cards
-                ...recentFarmers.map(
-                  (f) => FarmerCard(
-                    farmer: f,
+                  // 4 Recent Farmer Cards
+                  ...recentFarmers.map(
+                    (f) => FarmerCard(
+                      farmer: f,
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CekPetaniScreen())),
+                    ),
+                  ),
+                ] else if (farmer != null) ...[
+                  // UNTUK PETANI: Tampilkan HANYA jatah alokasi pupuk milik petani yang bersangkutan
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      'Rincian Jatah Alokasi Anda',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: GojekColors.textPrimary,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  FarmerCard(
+                    farmer: farmer,
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CekPetaniScreen())),
                   ),
-                ),
+                ],
 
                 const SizedBox(height: 24),
               ],

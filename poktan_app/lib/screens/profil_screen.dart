@@ -97,25 +97,25 @@ class _ProfilScreenState extends State<ProfilScreen> {
                                 decoration: BoxDecoration(
                                   color: isPetani
                                       ? GojekColors.primarySoft
-                                      : isPengurus
+                                      : _authService.isAdmin
                                           ? GojekColors.blue.withValues(alpha: 0.15)
-                                          : GojekColors.background,
+                                          : _authService.isGiarno
+                                              ? Colors.orange.withValues(alpha: 0.15)
+                                              : GojekColors.background,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
-                                  isPetani
-                                      ? 'PETANI ANGGOTA'
-                                      : isPengurus
-                                          ? 'PENGURUS POKTAN'
-                                          : 'MODE TAMU',
+                                  _authService.roleBadgeTitle,
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w900,
                                     color: isPetani
                                         ? GojekColors.primaryDark
-                                        : isPengurus
+                                        : _authService.isAdmin
                                             ? GojekColors.blueDark
-                                            : GojekColors.textSecondary,
+                                            : _authService.isGiarno
+                                                ? Colors.orange.shade900
+                                                : GojekColors.textSecondary,
                                   ),
                                 ),
                               ),
@@ -339,74 +339,84 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     onPressed: _isSyncing ? null : _syncData,
                   ),
                 ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  height: 42,
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: Colors.red.shade300),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    icon: Icon(Icons.restore, size: 16, color: Colors.red.shade700),
-                    label: Text(
-                      'Reset Data ke Bawaan (195 Petani Asli)',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.red.shade700),
-                    ),
-                    onPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                          title: const Row(
-                            children: [
-                              Icon(Icons.warning_amber_rounded, color: Colors.orange),
-                              SizedBox(width: 8),
-                              Text('Reset Data?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                if (_authService.canManageCrud) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 42,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: Colors.red.shade300),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      icon: Icon(Icons.restore, size: 16, color: Colors.red.shade700),
+                      label: Text(
+                        'Reset Data ke Bawaan (195 Petani Asli)',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.red.shade700),
+                      ),
+                      onPressed: () {
+                        showDialog(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                            title: const Row(
+                              children: [
+                                Icon(Icons.warning_amber_rounded, color: Colors.orange),
+                                SizedBox(width: 8),
+                                Text('Reset Data?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                              ],
+                            ),
+                            content: const Text(
+                              'Kembalikan seluruh data petani & penggarap ke data awal e-RDKK (195 Petani)? Perubahan penambahan atau edit lokal akan dihapus.',
+                              style: TextStyle(fontSize: 13, color: GojekColors.textSecondary),
+                            ),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+                              ElevatedButton(
+                                style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                                onPressed: () async {
+                                  Navigator.pop(ctx);
+                                  await _dataService.resetToDefaultSeed();
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('Data berhasil di-reset ke 195 Petani e-RDKK asli!'), backgroundColor: GojekColors.primaryDark),
+                                    );
+                                  }
+                                },
+                                child: const Text('Ya, Reset Data', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                              ),
                             ],
                           ),
-                          content: const Text(
-                            'Kembalikan seluruh data petani & penggarap ke data awal e-RDKK (195 Petani)? Perubahan penambahan atau edit lokal akan dihapus.',
-                            style: TextStyle(fontSize: 13, color: GojekColors.textSecondary),
-                          ),
-                          actions: [
-                            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-                              onPressed: () async {
-                                Navigator.pop(ctx);
-                                await _dataService.resetToDefaultSeed();
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('Data berhasil di-reset ke 195 Petani e-RDKK asli!'), backgroundColor: GojekColors.primaryDark),
-                                  );
-                                }
-                              },
-                              child: const Text('Ya, Reset Data', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
 
           const SizedBox(height: 16),
 
-          // Info Aplikasi
-          const Center(
+          // Bersih: Footer Pengembang / Developer (Bukan Gojek)
+          Center(
             child: Column(
               children: [
-                Text(
-                  'Poktan Sri Mulyo Mobile v1.0.0 (Gojek Green Edition)',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: GojekColors.textMuted),
+                Container(height: 1, width: 120, color: GojekColors.divider),
+                const SizedBox(height: 12),
+                const Text(
+                  'Poktan Sri Mulyo Mobile v1.3.0',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: GojekColors.textPrimary),
                 ),
-                SizedBox(height: 2),
-                Text(
-                  'Dikembangkan untuk Kemudahan Petani Desa Kediren',
+                const SizedBox(height: 3),
+                const Text(
+                  'Dikembangkan oleh Developer: Abadi Jaya Copier',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: GojekColors.primaryDark),
+                ),
+                const SizedBox(height: 2),
+                const Text(
+                  'Kelompok Tani Sri Mulyo · Desa Kediren, Kec. Lembeyan, Kab. Magetan',
+                  textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 10, color: GojekColors.textMuted),
                 ),
               ],

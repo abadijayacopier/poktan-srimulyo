@@ -51,96 +51,19 @@ class _CekPetaniScreenState extends State<CekPetaniScreen> {
 
   void _applyFilter() {
     setState(() {
-      _filteredFarmers = _dataService.search(
-        _searchController.text,
-        statusFilter: _selectedFilter,
-      );
+      if (_authService.isPetani) {
+        final currentF = _authService.currentFarmer;
+        _filteredFarmers = currentF != null ? [currentF] : [];
+      } else {
+        _filteredFarmers = _dataService.search(
+          _searchController.text,
+          statusFilter: _selectedFilter,
+        );
+      }
     });
   }
 
-  // Verifikasi Hak Akses Pengurus (Admin Poktan)
-  void _ensurePengurusAccess(VoidCallback onGranted) {
-    if (_authService.isPengurus) {
-      onGranted();
-      return;
-    }
 
-    final pinController = TextEditingController();
-    bool obscure = true;
-    String? errorText;
-
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Row(
-            children: [
-              Icon(Icons.lock_outline, color: GojekColors.primary),
-              SizedBox(width: 8),
-              Text('Akses Pengurus Poktan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Fitur Tambah, Edit, Hapus, dan Ubah Status data hanya untuk Pengurus Poktan Sri Mulyo.',
-                style: TextStyle(fontSize: 12, color: GojekColors.textSecondary),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: pinController,
-                obscureText: obscure,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: 'PIN Pengurus (Default: 1234)',
-                  errorText: errorText,
-                  suffixIcon: IconButton(
-                    icon: Icon(obscure ? Icons.visibility : Icons.visibility_off, size: 18),
-                    onPressed: () => setDialogState(() => obscure = !obscure),
-                  ),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Batal', style: TextStyle(color: GojekColors.textSecondary)),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: GojekColors.primary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              onPressed: () {
-                final pin = pinController.text.trim();
-                final ok = _authService.loginAsAdmin(pin);
-                if (ok) {
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Akses Pengurus Poktan aktif!'),
-                      backgroundColor: GojekColors.primaryDark,
-                    ),
-                  );
-                  onGranted();
-                } else {
-                  setDialogState(() {
-                    errorText = 'PIN salah! Gunakan PIN default 1234';
-                  });
-                }
-              },
-              child: const Text('Buka Akses', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   // UPDATE CEPAT STATUS
   void _toggleFarmerStatus(Farmer farmer) async {
@@ -454,21 +377,24 @@ class _CekPetaniScreenState extends State<CekPetaniScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
-        return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          padding: EdgeInsets.fromLTRB(
-            20,
-            12,
-            20,
-            MediaQuery.of(ctx).viewInsets.bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+        return DraggableScrollableSheet(
+          initialChildSize: 0.90,
+          minChildSize: 0.5,
+          maxChildSize: 0.96,
+          builder: (ctx, scrollController) => Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            child: ListView(
+              controller: scrollController,
+              padding: EdgeInsets.fromLTRB(
+                20,
+                12,
+                20,
+                MediaQuery.of(ctx).viewInsets.bottom + 40,
+              ),
+              children: [
               Center(
                 child: Container(
                   width: 40,
@@ -751,102 +677,104 @@ Titik Serah: Kios Poktan Sri Mulyo, Kediren''';
                 ],
               ),
 
-              const SizedBox(height: 16),
-
-              // Panel Aksi Kelola Data Petani (CRUD Pengurus)
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: GojekColors.background,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: GojekColors.border),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Row(
-                          children: [
-                            Icon(Icons.admin_panel_settings, size: 16, color: GojekColors.primaryDark),
-                            SizedBox(width: 6),
-                            Text(
-                              'Kelola Data (Fitur CRUD)',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: GojekColors.textPrimary),
+              if (_authService.canManageCrud) ...[
+                const SizedBox(height: 16),
+                // Panel Aksi Kelola Data Petani (HANYA UNTUK ADMIN)
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: GojekColors.background,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: GojekColors.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(Icons.admin_panel_settings, size: 16, color: GojekColors.primaryDark),
+                              SizedBox(width: 6),
+                              Text(
+                                'Kelola Data (Fitur CRUD Admin)',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: GojekColors.textPrimary),
+                              ),
+                            ],
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(color: GojekColors.primarySoft, borderRadius: BorderRadius.circular(6)),
+                            child: const Text('Admin Poktan', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: GojekColors.primaryDark)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          // 1. Ubah Status Cepat
+                          Expanded(
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: farmer.isSudahAmbil ? GojekColors.orange : GojekColors.primary,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(vertical: 9),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                elevation: 0,
+                              ),
+                              icon: const Icon(Icons.swap_horiz, size: 16),
+                              label: Text(
+                                farmer.isSudahAmbil ? 'Tandai Belum' : 'Tandai Sudah',
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+                              ),
+                              onPressed: () {
+                                Navigator.pop(ctx);
+                                _toggleFarmerStatus(farmer);
+                              },
                             ),
-                          ],
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(color: GojekColors.primarySoft, borderRadius: BorderRadius.circular(6)),
-                          child: const Text('Admin Poktan', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: GojekColors.primaryDark)),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        // 1. Ubah Status Cepat
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: farmer.isSudahAmbil ? GojekColors.orange : GojekColors.primary,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 9),
+                          ),
+                          const SizedBox(width: 8),
+                          // 2. Edit Data
+                          IconButton(
+                            style: IconButton.styleFrom(
+                              backgroundColor: GojekColors.blue.withValues(alpha: 0.12),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                              elevation: 0,
                             ),
-                            icon: const Icon(Icons.swap_horiz, size: 16),
-                            label: Text(
-                              farmer.isSudahAmbil ? 'Tandai Belum' : 'Tandai Sudah',
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-                            ),
+                            icon: const Icon(Icons.edit, size: 18, color: GojekColors.blueDark),
+                            tooltip: 'Edit Data Petani',
                             onPressed: () {
                               Navigator.pop(ctx);
-                              _ensurePengurusAccess(() => _toggleFarmerStatus(farmer));
+                              _showFarmerFormModal(existing: farmer);
                             },
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        // 2. Edit Data
-                        IconButton(
-                          style: IconButton.styleFrom(
-                            backgroundColor: GojekColors.blue.withValues(alpha: 0.12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          const SizedBox(width: 4),
+                          // 3. Hapus Petani
+                          IconButton(
+                            style: IconButton.styleFrom(
+                              backgroundColor: Colors.red.withValues(alpha: 0.12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                            icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                            tooltip: 'Hapus Petani',
+                            onPressed: () {
+                              Navigator.pop(ctx);
+                              _confirmDeleteFarmer(farmer);
+                            },
                           ),
-                          icon: const Icon(Icons.edit, size: 18, color: GojekColors.blueDark),
-                          tooltip: 'Edit Data Petani',
-                          onPressed: () {
-                            Navigator.pop(ctx);
-                            _ensurePengurusAccess(() => _showFarmerFormModal(existing: farmer));
-                          },
-                        ),
-                        const SizedBox(width: 4),
-                        // 3. Hapus Petani
-                        IconButton(
-                          style: IconButton.styleFrom(
-                            backgroundColor: Colors.red.withValues(alpha: 0.12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          ),
-                          icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
-                          tooltip: 'Hapus Petani',
-                          onPressed: () {
-                            Navigator.pop(ctx);
-                            _ensurePengurusAccess(() => _confirmDeleteFarmer(farmer));
-                          },
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
-        );
-      },
-    );
-  }
+        ),
+      );
+    },
+  );
+}
 
   void _showWaConfirmation(Farmer farmer) {
     showDialog(
@@ -950,7 +878,13 @@ Titik Serah: Kios Poktan Sri Mulyo, Kediren''';
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('GoTani · Cek Kuota Pupuk'),
+        title: Text(
+          _authService.isPetani
+              ? 'Alokasi Pupuk Saya'
+              : _authService.isGiarno
+                  ? 'Distribusi Pupuk (Giarno)'
+                  : 'Kelola Distribusi Pupuk',
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.sync, color: GojekColors.primary),
@@ -976,62 +910,96 @@ Titik Serah: Kios Poktan Sri Mulyo, Kediren''';
       ),
       body: Column(
         children: [
-          // Search & Filter Header
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: Column(
-              children: [
-                GojekSearchBar(
-                  controller: _searchController,
-                  onChanged: (_) => _applyFilter(),
-                  onClear: () => _applyFilter(),
-                ),
-                const SizedBox(height: 12),
-                // Filter Chips
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _buildFilterChip('SEMUA', 'Semua (${_dataService.farmers.length})'),
-                      const SizedBox(width: 8),
-                      _buildFilterChip('SUDAH', 'Sudah Ambil'),
-                      const SizedBox(width: 8),
-                      _buildFilterChip('BELUM', 'Belum Ambil'),
-                      const SizedBox(width: 8),
-                      _buildFilterChip('KTP', 'Setor KTP'),
-                    ],
+          if (_authService.isPetani)
+            Container(
+              margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: GojekColors.primarySoft,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: GojekColors.primary.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.verified, color: GojekColors.primaryDark, size: 26),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Petani: ${_authService.displayName}',
+                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: GojekColors.primaryDark),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Menampilkan jatah alokasi pupuk resmi MT3 2026 Anda',
+                          style: TextStyle(fontSize: 11, color: GojekColors.textSecondary),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
+            )
+          else ...[
+            // Search & Filter Header (Admin & Giarno)
+            Container(
+              color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Column(
+                children: [
+                  GojekSearchBar(
+                    controller: _searchController,
+                    onChanged: (_) => _applyFilter(),
+                    onClear: () => _applyFilter(),
+                  ),
+                  const SizedBox(height: 12),
+                  // Filter Chips
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _buildFilterChip('SEMUA', 'Semua (${_dataService.farmers.length})'),
+                        const SizedBox(width: 8),
+                        _buildFilterChip('SUDAH', 'Sudah Ambil'),
+                        const SizedBox(width: 8),
+                        _buildFilterChip('BELUM', 'Belum Ambil'),
+                        const SizedBox(width: 8),
+                        _buildFilterChip('KTP', 'Setor KTP'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
 
-          // Total Count Banner
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  '${_filteredFarmers.length} Petani Terdata',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: GojekColors.textSecondary,
+            // Total Count Banner
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '${_filteredFarmers.length} Petani Terdata',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: GojekColors.textSecondary,
+                    ),
                   ),
-                ),
-                Text(
-                  _dataService.syncSource,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: GojekColors.primaryDark,
+                  Text(
+                    _dataService.syncSource,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: GojekColors.primaryDark,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
 
           // List of Farmers
           Expanded(
@@ -1068,16 +1036,18 @@ Titik Serah: Kios Poktan Sri Mulyo, Kediren''';
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: GojekColors.primary,
-        elevation: 4,
-        icon: const Icon(Icons.person_add_alt_1, color: Colors.white),
-        label: const Text(
-          'Tambah Petani',
-          style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white, fontSize: 13),
-        ),
-        onPressed: () => _ensurePengurusAccess(() => _showFarmerFormModal()),
-      ),
+      floatingActionButton: _authService.canManageCrud
+          ? FloatingActionButton.extended(
+              backgroundColor: GojekColors.primary,
+              elevation: 4,
+              icon: const Icon(Icons.person_add_alt_1, color: Colors.white),
+              label: const Text(
+                'Tambah Petani',
+                style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white, fontSize: 13),
+              ),
+              onPressed: () => _showFarmerFormModal(),
+            )
+          : null,
     );
   }
 

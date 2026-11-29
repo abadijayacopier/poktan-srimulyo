@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../constants/theme.dart';
@@ -140,6 +141,147 @@ Tanggal     : ${kloter.tanggal}''';
     );
   }
 
+  Future<void> _unduhRekapKloterCsv({bool allKloters = true}) async {
+    final kloters = _dataService.getKloters();
+    final buffer = StringBuffer();
+    buffer.writeln('Kloter,No,NIK,Nama Petani,Luas Lahan (Ha),Urea (Sak),NPK Phonska (Sak),Petroganik (Sak),Total Alokasi (Sak),Status Kios,Penerima Kuasa');
+
+    final targetKloters = allKloters
+        ? kloters
+        : (_selectedKloterIndex < kloters.length ? [kloters[_selectedKloterIndex]] : kloters);
+
+    int grandUrea = 0;
+    int grandNpk = 0;
+    int grandOrg = 0;
+    int grandPetani = 0;
+
+    for (final k in targetKloters) {
+      for (final f in k.members) {
+        final u = int.tryParse(f.ureaSak) ?? 0;
+        final n = int.tryParse(f.npkSak) ?? 0;
+        final o = int.tryParse(f.organikSak) ?? 0;
+        grandUrea += u;
+        grandNpk += n;
+        grandOrg += o;
+        grandPetani++;
+
+        buffer.writeln('"${k.nama}",${f.no},"${f.nik}","${f.nama}",${f.effectiveLahan},$u,$n,$o,${u + n + o},"${f.status}","SUPRIYANTO"');
+      }
+    }
+    buffer.writeln('"TOTAL REKAP",-,$grandPetani Petani,"Semua Anggota",-,$grandUrea,$grandNpk,$grandOrg,${grandUrea + grandNpk + grandOrg},"-","SUPRIYANTO"');
+
+    final csvContent = buffer.toString();
+    final filename = allKloters ? 'rekap_10_kloter_poktan_srimulyo.csv' : 'rekap_${targetKloters.first.nama.toLowerCase().replaceAll(" ", "_")}_srimulyo.csv';
+    String savedLocation = '';
+
+    try {
+      final downloadDir = Directory('/storage/emulated/0/Download');
+      if (await downloadDir.exists()) {
+        final file = File('${downloadDir.path}/$filename');
+        await file.writeAsString(csvContent);
+        savedLocation = file.path;
+      } else {
+        final internalDir = Directory('/data/data/com.example.poktan_srimulyo/files');
+        if (!await internalDir.exists()) {
+          await internalDir.create(recursive: true);
+        }
+        final file = File('${internalDir.path}/$filename');
+        await file.writeAsString(csvContent);
+        savedLocation = file.path;
+      }
+    } catch (_) {
+      savedLocation = 'Tersimpan di memori perangkat';
+    }
+
+    if (!mounted) return;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.all(20),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(color: GojekColors.border, borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                const Icon(Icons.check_circle, color: GojekColors.primary, size: 24),
+                const SizedBox(width: 10),
+                Text(
+                  allKloters ? 'Rekap 10 Kloter (CSV) Siap' : 'Rekap ${targetKloters.first.nama} (CSV) Siap',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Lokasi File: $savedLocation\nTotal: $grandPetani Petani · Penerima Kuasa: SUPRIYANTO',
+              style: const TextStyle(fontSize: 11, color: GojekColors.textSecondary, fontFamily: 'monospace'),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: GojekColors.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  elevation: 0,
+                ),
+                icon: const Icon(Icons.copy, size: 18),
+                label: const Text('Salin Seluruh Data CSV ke Clipboard', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: csvContent));
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Data CSV Kloter berhasil disalin! Siap dibuka di Excel / Google Sheets.'),
+                      backgroundColor: GojekColors.primaryDark,
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 10),
+            if (!allKloters)
+              SizedBox(
+                width: double.infinity,
+                height: 42,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: GojekColors.primary),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  icon: const Icon(Icons.download, size: 18, color: GojekColors.primary),
+                  label: const Text('Unduh Seluruh 10 Kloter (195 Petani)', style: TextStyle(color: GojekColors.primary, fontWeight: FontWeight.w800, fontSize: 12)),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _unduhRekapKloterCsv(allKloters: true);
+                  },
+                ),
+              ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final kloters = _dataService.getKloters();
@@ -162,6 +304,13 @@ Tanggal     : ${kloter.tanggal}''';
       backgroundColor: GojekColors.background,
       appBar: AppBar(
         title: const Text('GoKloter · Jadwal & Surat Kuasa F4'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.file_download, color: GojekColors.primary),
+            tooltip: 'Unduh Rekap 10 Kloter (CSV)',
+            onPressed: () => _unduhRekapKloterCsv(allKloters: true),
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -314,21 +463,41 @@ Tanggal     : ${kloter.tanggal}''';
 
                   const SizedBox(height: 12),
 
-                  // Tombol Lihat Surat Kuasa F4
-                  SizedBox(
-                    width: double.infinity,
-                    height: 40,
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: GojekColors.primary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        elevation: 0,
+                  // Action Buttons: Surat Kuasa F4 & Unduh Rekap CSV
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SizedBox(
+                          height: 40,
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: GojekColors.primary,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              elevation: 0,
+                            ),
+                            icon: const Icon(Icons.description, size: 16),
+                            label: Text('Format F4 ${activeKloter.nama}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
+                            onPressed: () => _showSuratKuasaModal(activeKloter),
+                          ),
+                        ),
                       ),
-                      icon: const Icon(Icons.description, size: 16),
-                      label: Text('Format Surat Kuasa ${activeKloter.nama} (F4)', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-                      onPressed: () => _showSuratKuasaModal(activeKloter),
-                    ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: SizedBox(
+                          height: 40,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: GojekColors.primary),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                            icon: const Icon(Icons.file_download, size: 16, color: GojekColors.primary),
+                            label: const Text('Unduh Rekap CSV', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: GojekColors.primary)),
+                            onPressed: () => _unduhRekapKloterCsv(allKloters: false),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

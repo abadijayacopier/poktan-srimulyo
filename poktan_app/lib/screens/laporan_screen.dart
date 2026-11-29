@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../constants/theme.dart';
@@ -81,6 +82,137 @@ Kecamatan Lembeyan, Kabupaten Magetan''';
       const SnackBar(
         content: Text('Ringkasan laporan resmi berhasil disalin! Siap dikirim ke WhatsApp pengurus.'),
         backgroundColor: GojekColors.primaryDark,
+      ),
+    );
+  }
+
+  Future<void> _unduhRekapLaporanCsv() async {
+    final list = _filteredList;
+    final buffer = StringBuffer();
+    buffer.writeln('No,NIK,Nama Petani,Luas Lahan (Ha),Urea (Sak),NPK Phonska (Sak),Petroganik (Sak),Total Alokasi (Sak),Status Kios,Alamat');
+
+    int totalUrea = 0;
+    int totalNpk = 0;
+    int totalOrg = 0;
+    double totalHa = 0.0;
+
+    for (final f in list) {
+      final u = int.tryParse(f.ureaSak) ?? 0;
+      final n = int.tryParse(f.npkSak) ?? 0;
+      final o = int.tryParse(f.organikSak) ?? 0;
+      totalUrea += u;
+      totalNpk += n;
+      totalOrg += o;
+      totalHa += f.effectiveLahan;
+
+      buffer.writeln('${f.no},"${f.nik}","${f.nama}",${f.effectiveLahan},$u,$n,$o,${u + n + o},"${f.status}","${f.alamat}"');
+    }
+    buffer.writeln('"TOTAL",-,"Total Keseluruhan",${totalHa.toStringAsFixed(2)},$totalUrea,$totalNpk,$totalOrg,${totalUrea + totalNpk + totalOrg},"-","-"');
+
+    final csvContent = buffer.toString();
+    String savedLocation = '';
+
+    try {
+      final downloadDir = Directory('/storage/emulated/0/Download');
+      if (await downloadDir.exists()) {
+        final file = File('${downloadDir.path}/rekap_laporan_poktan_srimulyo.csv');
+        await file.writeAsString(csvContent);
+        savedLocation = file.path;
+      } else {
+        final internalDir = Directory('/data/data/com.example.poktan_srimulyo/files');
+        if (!await internalDir.exists()) {
+          await internalDir.create(recursive: true);
+        }
+        final file = File('${internalDir.path}/rekap_laporan_poktan_srimulyo.csv');
+        await file.writeAsString(csvContent);
+        savedLocation = file.path;
+      }
+    } catch (_) {
+      savedLocation = 'Tersimpan di memori perangkat';
+    }
+
+    if (!mounted) return;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: const EdgeInsets.all(20),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(color: GojekColors.border, borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Row(
+              children: [
+                Icon(Icons.check_circle, color: GojekColors.primary, size: 24),
+                SizedBox(width: 10),
+                Text('Rekap Laporan CSV Siap Diunduh', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Lokasi File: $savedLocation',
+              style: const TextStyle(fontSize: 11, color: GojekColors.textSecondary, fontFamily: 'monospace'),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: GojekColors.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  elevation: 0,
+                ),
+                icon: const Icon(Icons.copy, size: 18),
+                label: const Text('Salin Seluruh Data CSV ke Clipboard', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: csvContent));
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Data CSV Laporan berhasil disalin! Siap dibuka di Excel / Spreadsheet.'),
+                      backgroundColor: GojekColors.primaryDark,
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              height: 42,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: Color(0xFF25D366)),
+                  foregroundColor: const Color(0xFF25D366),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                icon: const Icon(Icons.chat, size: 18),
+                label: const Text('Kirim Format Ringkasan WhatsApp', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _salinLaporan();
+                },
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
       ),
     );
   }
@@ -221,21 +353,42 @@ Kecamatan Lembeyan, Kabupaten Magetan''';
 
                 const SizedBox(height: 12),
 
-                // Button Salin Laporan
-                SizedBox(
-                  width: double.infinity,
-                  height: 38,
-                  child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: GojekColors.primary,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      elevation: 0,
+                // Button Unduh Rekap CSV & Salin Laporan
+                Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 38,
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: GojekColors.primary,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            elevation: 0,
+                          ),
+                          icon: const Icon(Icons.file_download, size: 16),
+                          label: const Text('Unduh Rekap CSV', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                          onPressed: _unduhRekapLaporanCsv,
+                        ),
+                      ),
                     ),
-                    icon: const Icon(Icons.share, size: 16),
-                    label: const Text('Salin Ringkasan Laporan WhatsApp', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-                    onPressed: _salinLaporan,
-                  ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: SizedBox(
+                        height: 38,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: Color(0xFF25D366)),
+                            foregroundColor: const Color(0xFF25D366),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          icon: const Icon(Icons.chat, size: 16),
+                          label: const Text('Salin Ringkasan WA', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                          onPressed: _salinLaporan,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
