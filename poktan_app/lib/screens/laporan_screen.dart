@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../constants/theme.dart';
 import '../models/farmer.dart';
 import '../services/data_service.dart';
+import '../services/pdf_service.dart';
 
 class LaporanScreen extends StatefulWidget {
   const LaporanScreen({super.key});
@@ -18,6 +19,94 @@ class _LaporanScreenState extends State<LaporanScreen> {
   String _filterStatus = 'SEMUA';
   String _filterKloter = 'SEMUA';
   final TextEditingController _searchController = TextEditingController();
+
+  void _unduhLaporanPdf() async {
+    final list = _filteredList;
+    if (list.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tidak ada data petani pada filter saat ini.'), backgroundColor: Colors.orange),
+      );
+      return;
+    }
+
+    try {
+      final file = await PdfService.generateLaporanPdf(
+        farmers: list,
+        filterStatus: _filterStatus,
+        filterKloter: _filterKloter,
+      );
+
+      if (!mounted) return;
+
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (ctx) => Container(
+          padding: const EdgeInsets.all(22),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(color: GojekColors.border, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Row(
+                children: [
+                  Icon(Icons.check_circle, color: GojekColors.primary, size: 24),
+                  SizedBox(width: 10),
+                  Text('Laporan PDF Resmi Siap', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Dokumen resmi dengan KOP dan tanda tangan telah disimpan di:\n${file.path}',
+                style: const TextStyle(fontSize: 11, color: GojekColors.textSecondary, fontFamily: 'monospace'),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 44,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: GojekColors.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    elevation: 0,
+                  ),
+                  icon: const Icon(Icons.copy, size: 18),
+                  label: const Text('Salin Lokasi Berkas PDF', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: file.path));
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Lokasi berkas PDF berhasil disalin!'), backgroundColor: GojekColors.primaryDark),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal membuat PDF: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
 
   List<Farmer> get _filteredList {
     final farmers = _dataService.farmers;
@@ -237,6 +326,13 @@ Kecamatan Lembeyan, Kabupaten Magetan''';
       backgroundColor: GojekColors.background,
       appBar: AppBar(
         title: const Text('GoLaporan · Dokumen Laporan Resmi'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.picture_as_pdf, color: GojekColors.primary),
+            tooltip: 'Unduh Laporan PDF Resmi',
+            onPressed: _unduhLaporanPdf,
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -353,10 +449,11 @@ Kecamatan Lembeyan, Kabupaten Magetan''';
 
                 const SizedBox(height: 12),
 
-                // Button Unduh Rekap CSV & Salin Laporan
+                // Button Unduh PDF Resmi, Rekap CSV, dan Salin Laporan WA
                 Row(
                   children: [
                     Expanded(
+                      flex: 5,
                       child: SizedBox(
                         height: 38,
                         child: ElevatedButton.icon(
@@ -366,14 +463,32 @@ Kecamatan Lembeyan, Kabupaten Magetan''';
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             elevation: 0,
                           ),
-                          icon: const Icon(Icons.file_download, size: 16),
-                          label: const Text('Unduh Rekap CSV', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                          icon: const Icon(Icons.picture_as_pdf, size: 16),
+                          label: const Text('Unduh PDF Resmi', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                          onPressed: _unduhLaporanPdf,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      flex: 4,
+                      child: SizedBox(
+                        height: 38,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: GojekColors.primary),
+                            foregroundColor: GojekColors.primary,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          icon: const Icon(Icons.file_download, size: 15),
+                          label: const Text('Rekap CSV', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                           onPressed: _unduhRekapLaporanCsv,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     Expanded(
+                      flex: 4,
                       child: SizedBox(
                         height: 38,
                         child: OutlinedButton.icon(
@@ -382,8 +497,8 @@ Kecamatan Lembeyan, Kabupaten Magetan''';
                             foregroundColor: const Color(0xFF25D366),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                           ),
-                          icon: const Icon(Icons.chat, size: 16),
-                          label: const Text('Salin Ringkasan WA', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                          icon: const Icon(Icons.chat, size: 15),
+                          label: const Text('Format WA', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
                           onPressed: _salinLaporan,
                         ),
                       ),

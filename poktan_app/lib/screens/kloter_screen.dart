@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../constants/theme.dart';
 import '../models/kloter.dart';
 import '../services/data_service.dart';
+import '../services/pdf_service.dart';
 import '../widgets/farmer_card.dart';
 
 class KloterScreen extends StatefulWidget {
@@ -16,6 +17,89 @@ class KloterScreen extends StatefulWidget {
 class _KloterScreenState extends State<KloterScreen> {
   final DataService _dataService = DataService();
   int _selectedKloterIndex = 0;
+
+  void _unduhKloterPdf(KloterGroup kloter) async {
+    if (kloter.isKosong) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Kloter 10 masih kosong / cadangan, belum ada anggota untuk dicetak.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+    try {
+      final file = await PdfService.generateKloterPdf(kloter);
+      if (!mounted) return;
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (ctx) => Container(
+          padding: const EdgeInsets.all(22),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(color: GojekColors.border, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  const Icon(Icons.check_circle, color: GojekColors.primary, size: 24),
+                  const SizedBox(width: 10),
+                  Text('PDF Surat Kuasa ${kloter.nama} Siap', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Berkas PDF resmi (Format F4/Folio) telah dibuat di:\n${file.path}',
+                style: const TextStyle(fontSize: 11, color: GojekColors.textSecondary, fontFamily: 'monospace'),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 44,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: GojekColors.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    elevation: 0,
+                  ),
+                  icon: const Icon(Icons.copy, size: 18),
+                  label: const Text('Salin Lokasi Berkas PDF', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: file.path));
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Lokasi berkas PDF berhasil disalin!'), backgroundColor: GojekColors.primaryDark),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal membuat PDF: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
 
   void _showSuratKuasaModal(KloterGroup kloter) {
     int totalUrea = 0;
@@ -416,23 +500,69 @@ Tanggal     : ${kloter.tanggal}''';
                   ),
                   const SizedBox(height: 10),
 
-                  // Penerima Kuasa Info (Sesuai cetak-kloter.html)
+                  // Pemberi & Penerima Kuasa Info (Sesuai cetak-kloter.html & Google Sheets)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(color: GojekColors.background, borderRadius: BorderRadius.circular(8)),
-                    child: const Row(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: GojekColors.background,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: GojekColors.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.badge, size: 14, color: GojekColors.primary),
-                        SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            'Penerima Kuasa Resmi: SUPRIYANTO (Ketua/Pengurus)',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: GojekColors.textPrimary),
-                          ),
+                        Row(
+                          children: [
+                            const Icon(Icons.person_pin, size: 14, color: GojekColors.primary),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'Pemberi Kuasa (Perwakilan): ${activeKloter.pemberiKuasa.isNotEmpty ? activeKloter.pemberiKuasa : "-"}',
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: GojekColors.textPrimary),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            const Icon(Icons.badge, size: 14, color: GojekColors.primary),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                'Penerima Kuasa: ${activeKloter.penerimaKuasa} (Ketua Poktan)',
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: GojekColors.textSecondary),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ),
+
+                  if (activeKloter.isKosong) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.shade50,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.amber.shade300),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.info_outline, color: Colors.amber.shade800, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Kloter 10 saat ini masih kosong / cadangan (0 Petani, 0 Sak). Disiapkan untuk alokasi susulan sesuai Google Sheets.',
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.amber.shade900),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
 
                   const SizedBox(height: 8),
                   Row(
@@ -463,27 +593,46 @@ Tanggal     : ${kloter.tanggal}''';
 
                   const SizedBox(height: 12),
 
-                  // Action Buttons: Surat Kuasa F4 & Unduh Rekap CSV
+                  // Action Buttons: Unduh PDF F4, Format WA, Unduh Rekap CSV
                   Row(
                     children: [
                       Expanded(
+                        flex: 5,
                         child: SizedBox(
                           height: 40,
                           child: ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: GojekColors.primary,
+                              backgroundColor: activeKloter.isKosong ? Colors.grey : GojekColors.primary,
                               foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                               elevation: 0,
                             ),
-                            icon: const Icon(Icons.description, size: 16),
-                            label: Text('Format F4 ${activeKloter.nama}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
+                            icon: const Icon(Icons.picture_as_pdf, size: 16),
+                            label: const Text('Unduh PDF F4', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
+                            onPressed: () => _unduhKloterPdf(activeKloter),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        flex: 4,
+                        child: SizedBox(
+                          height: 40,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: Color(0xFF25D366)),
+                              foregroundColor: const Color(0xFF25D366),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                            icon: const Icon(Icons.chat, size: 15),
+                            label: const Text('Format WA', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11)),
                             onPressed: () => _showSuratKuasaModal(activeKloter),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
                       Expanded(
+                        flex: 4,
                         child: SizedBox(
                           height: 40,
                           child: OutlinedButton.icon(
@@ -491,8 +640,8 @@ Tanggal     : ${kloter.tanggal}''';
                               side: const BorderSide(color: GojekColors.primary),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             ),
-                            icon: const Icon(Icons.file_download, size: 16, color: GojekColors.primary),
-                            label: const Text('Unduh Rekap CSV', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: GojekColors.primary)),
+                            icon: const Icon(Icons.file_download, size: 15, color: GojekColors.primary),
+                            label: const Text('Rekap CSV', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11, color: GojekColors.primary)),
                             onPressed: () => _unduhRekapKloterCsv(allKloters: false),
                           ),
                         ),
@@ -506,8 +655,31 @@ Tanggal     : ${kloter.tanggal}''';
           // Member List of active Kloter
           Expanded(
             child: activeKloter == null || activeKloter.members.isEmpty
-                ? const Center(
-                    child: Text('Tidak ada data anggota di kloter ini', style: TextStyle(color: GojekColors.textSecondary)),
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.inventory_2_outlined, size: 48, color: Colors.grey.shade400),
+                          const SizedBox(height: 12),
+                          Text(
+                            activeKloter?.nomor == 10
+                                ? 'Kloter 10 Masih Kosong / Cadangan'
+                                : 'Tidak ada data anggota di kloter ini',
+                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: GojekColors.textPrimary),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            activeKloter?.nomor == 10
+                                ? 'Belum ada anggota petani yang dialokasikan di Kloter 10 (Sesuai Google Sheets REKAP_KLOTER_CETAK).'
+                                : 'Silakan pilih kloter lain.',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 12, color: GojekColors.textSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
                   )
                 : ListView.builder(
                     padding: const EdgeInsets.only(bottom: 24),

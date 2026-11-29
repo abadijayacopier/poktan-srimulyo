@@ -73,6 +73,7 @@ class MainNavigationShell extends StatefulWidget {
 
 class _MainNavigationShellState extends State<MainNavigationShell> {
   int _currentIndex = 0;
+  final AuthService _authService = AuthService();
 
   void _onTabTapped(int index) {
     setState(() {
@@ -82,52 +83,75 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
   @override
   Widget build(BuildContext context) {
-    final screens = [
-      HomeScreen(onTabChange: _onTabTapped),
-      const CekPetaniScreen(),
-      const TanyaTaniScreen(),
-      const ProfilScreen(),
-    ];
+    return ListenableBuilder(
+      listenable: _authService,
+      builder: (context, _) {
+        final isPetani = _authService.isPetani;
 
-    return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: screens,
-      ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: const Border(
-            top: BorderSide(color: GojekColors.border, width: 1),
+        // Untuk Petani: Sembunyikan GoTani (pencarian semua petani). Hanya Jatah Saya, Tanya Tani, dan Profil
+        final screens = isPetani
+            ? [
+                HomeScreen(onTabChange: _onTabTapped),
+                const TanyaTaniScreen(),
+                const ProfilScreen(),
+              ]
+            : [
+                HomeScreen(onTabChange: _onTabTapped),
+                const CekPetaniScreen(),
+                const TanyaTaniScreen(),
+                const ProfilScreen(),
+              ];
+
+        // Pastikan currentIndex valid saat ganti role
+        final safeIndex = _currentIndex < screens.length ? _currentIndex : 0;
+
+        return Scaffold(
+          body: IndexedStack(
+            index: safeIndex,
+            children: screens,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, -3),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildNavItem(0, Icons.home_filled, 'Beranda'),
-                _buildNavItem(1, Icons.agriculture, 'GoTani'),
-                _buildNavItem(2, Icons.psychology, 'Tanya Tani'),
-                _buildNavItem(3, Icons.person, 'Profil'),
+          bottomNavigationBar: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: const Border(
+                top: BorderSide(color: GojekColors.border, width: 1),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, -3),
+                ),
               ],
             ),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: isPetani
+                      ? [
+                          _buildNavItem(0, safeIndex, Icons.badge_outlined, 'Jatah Saya'),
+                          _buildNavItem(1, safeIndex, Icons.psychology, 'Tanya Tani'),
+                          _buildNavItem(2, safeIndex, Icons.person, 'Profil'),
+                        ]
+                      : [
+                          _buildNavItem(0, safeIndex, Icons.home_filled, 'Beranda'),
+                          _buildNavItem(1, safeIndex, Icons.agriculture, 'GoTani'),
+                          _buildNavItem(2, safeIndex, Icons.psychology, 'Tanya Tani'),
+                          _buildNavItem(3, safeIndex, Icons.person, 'Profil'),
+                        ],
+                ),
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildNavItem(int index, IconData icon, String label) {
-    final isSelected = _currentIndex == index;
+  Widget _buildNavItem(int index, int activeIndex, IconData icon, String label) {
+    final isSelected = activeIndex == index;
     return InkWell(
       onTap: () => _onTabTapped(index),
       borderRadius: BorderRadius.circular(16),

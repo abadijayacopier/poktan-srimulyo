@@ -1,0 +1,1335 @@
+[
+  {
+    "nomor": 1,
+    "nama": "Kloter 1",
+    "tanggal": "Senin, 02 Nov 2026",
+    "pemberiKuasa": "RINI BUDI LESTARI",
+    "penerimaKuasa": "SUPRIYANTO",
+    "isKosong": false,
+    "status": "Selesai Distribusi",
+    "members": [
+      {
+        "no": "1",
+        "nama": "JANTU WARSITA",
+        "nik": "3520032809770001",
+        "urea": "52",
+        "npk": "48",
+        "organik": "0"
+      },
+      {
+        "no": "2",
+        "nama": "SUPRIONO",
+        "nik": "3520030307790001",
+        "urea": "20",
+        "npk": "18",
+        "organik": "0"
+      },
+      {
+        "no": "3",
+        "nama": "KADEMIN",
+        "nik": "3520031110460001",
+        "urea": "120",
+        "npk": "109",
+        "organik": "0"
+      },
+      {
+        "no": "4",
+        "nama": "SLAMET",
+        "nik": "3520031501680001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "5",
+        "nama": "SUYONO",
+        "nik": "3520030202770002",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "6",
+        "nama": "RINI BUDI LESTARI",
+        "nik": "3520036303860001",
+        "urea": "69",
+        "npk": "62",
+        "organik": "0"
+      },
+      {
+        "no": "7",
+        "nama": "SUPRIYONO",
+        "nik": "3520030807740001",
+        "urea": "74",
+        "npk": "67",
+        "organik": "0"
+      },
+      {
+        "no": "8",
+        "nama": "IMAM SUKADI",
+        "nik": "3520030705700001",
+        "urea": "31",
+        "npk": "28",
+        "organik": "0"
+      },
+      {
+        "no": "9",
+        "nama": "SURINI",
+        "nik": "3520035710810001",
+        "urea": "33",
+        "npk": "30",
+        "organik": "0"
+      },
+      {
+        "no": "10",
+        "nama": "SUMIRAN",
+        "nik": "3520030305500002",
+        "urea": "126",
+        "npk": "114",
+        "organik": "0"
+      },
+      {
+        "no": "11",
+        "nama": "SAMINGOEN",
+        "nik": "3520031805600001",
+        "urea": "74",
+        "npk": "67",
+        "organik": "0"
+      },
+      {
+        "no": "12",
+        "nama": "PUJIATI",
+        "nik": "3520035607820001",
+        "urea": "74",
+        "npk": "67",
+        "organik": "0"
+      },
+      {
+        "no": "13",
+        "nama": "SUTINI",
+        "nik": "3520034906630001",
+        "urea": "74",
+        "npk": "67",
+        "organik": "0"
+      },
+      {
+        "no": "14",
+        "nama": "PAIMIN",
+        "nik": "3520031708560001",
+        "urea": "74",
+        "npk": "67",
+        "organik": "0"
+      },
+      {
+        "no": "15",
+        "nama": "KASENO",
+        "nik": "3520030606670001",
+        "urea": "167",
+        "npk": "152",
+        "organik": "0"
+      },
+      {
+        "no": "16",
+        "nama": "HARJO LOSO",
+        "nik": "3520030604590001",
+        "urea": "88",
+        "npk": "80",
+        "organik": "0"
+      },
+      {
+        "no": "17",
+        "nama": "TUKIRAN",
+        "nik": "3520030104720001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "18",
+        "nama": "SUNARTI",
+        "nik": "3520035112870001",
+        "urea": "85",
+        "npk": "77",
+        "organik": "0"
+      },
+      {
+        "no": "19",
+        "nama": "ENDANG RETNO WINARSIH",
+        "nik": "3520036101870001",
+        "urea": "177",
+        "npk": "161",
+        "organik": "0"
+      },
+      {
+        "no": "20",
+        "nama": "YULIANA",
+        "nik": "3520034807860001",
+        "urea": "96",
+        "npk": "87",
+        "organik": "0"
+      }
+    ]
+  },
+  {
+    "nomor": 2,
+    "nama": "Kloter 2",
+    "tanggal": "Selasa, 03 Nov 2026",
+    "pemberiKuasa": "SUCIPTO",
+    "penerimaKuasa": "SUPRIYANTO",
+    "isKosong": false,
+    "status": "Selesai Distribusi",
+    "members": [
+      {
+        "no": "1",
+        "nama": "SARDI",
+        "nik": "3520030107530009",
+        "urea": "93",
+        "npk": "85",
+        "organik": "0"
+      },
+      {
+        "no": "2",
+        "nama": "SUKARDI",
+        "nik": "3520032702660001",
+        "urea": "47",
+        "npk": "43",
+        "organik": "0"
+      },
+      {
+        "no": "3",
+        "nama": "BOIRIN",
+        "nik": "3520031809730002",
+        "urea": "188",
+        "npk": "171",
+        "organik": "0"
+      },
+      {
+        "no": "4",
+        "nama": "JEMALI",
+        "nik": "3520030104550001",
+        "urea": "191",
+        "npk": "174",
+        "organik": "0"
+      },
+      {
+        "no": "5",
+        "nama": "SURATNO",
+        "nik": "3520031108800003",
+        "urea": "112",
+        "npk": "102",
+        "organik": "0"
+      },
+      {
+        "no": "6",
+        "nama": "NUR HADI TOMO",
+        "nik": "3520031204650001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "7",
+        "nama": "HERI GUNAWAN",
+        "nik": "1811070810900003",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "8",
+        "nama": "SUYITNO",
+        "nik": "3520031408670002",
+        "urea": "226",
+        "npk": "206",
+        "organik": "0"
+      },
+      {
+        "no": "9",
+        "nama": "SUGENG",
+        "nik": "3520030901750004",
+        "urea": "52",
+        "npk": "48",
+        "organik": "0"
+      },
+      {
+        "no": "10",
+        "nama": "PARNI",
+        "nik": "3520032808880001",
+        "urea": "109",
+        "npk": "100",
+        "organik": "0"
+      },
+      {
+        "no": "11",
+        "nama": "ERNA YULIATI",
+        "nik": "3520034407700005",
+        "urea": "243",
+        "npk": "221",
+        "organik": "0"
+      },
+      {
+        "no": "12",
+        "nama": "KASMIATI",
+        "nik": "3520034804710002",
+        "urea": "137",
+        "npk": "124",
+        "organik": "0"
+      },
+      {
+        "no": "13",
+        "nama": "SUWANTO",
+        "nik": "3520032807750002",
+        "urea": "142",
+        "npk": "129",
+        "organik": "0"
+      },
+      {
+        "no": "14",
+        "nama": "KARIMUN",
+        "nik": "3520030702710001",
+        "urea": "52",
+        "npk": "48",
+        "organik": "0"
+      },
+      {
+        "no": "15",
+        "nama": "KADEMUN",
+        "nik": "3520032602440001",
+        "urea": "74",
+        "npk": "67",
+        "organik": "0"
+      },
+      {
+        "no": "16",
+        "nama": "SUGIYANTO",
+        "nik": "3520031107610001",
+        "urea": "58",
+        "npk": "52",
+        "organik": "0"
+      },
+      {
+        "no": "17",
+        "nama": "SRI HIDAYATI",
+        "nik": "3520034802790001",
+        "urea": "50",
+        "npk": "45",
+        "organik": "0"
+      },
+      {
+        "no": "18",
+        "nama": "SUCIPTO",
+        "nik": "3520031504600001",
+        "urea": "58",
+        "npk": "52",
+        "organik": "0"
+      },
+      {
+        "no": "19",
+        "nama": "SUYADI",
+        "nik": "3502162705810004",
+        "urea": "93",
+        "npk": "85",
+        "organik": "0"
+      }
+    ]
+  },
+  {
+    "nomor": 3,
+    "nama": "Kloter 3",
+    "tanggal": "Rabu, 04 Nov 2026",
+    "pemberiKuasa": "SUTIKNO",
+    "penerimaKuasa": "SUPRIYANTO",
+    "isKosong": false,
+    "status": "Selesai Distribusi",
+    "members": [
+      {
+        "no": "1",
+        "nama": "SARIMIN",
+        "nik": "3520033112590001",
+        "urea": "112",
+        "npk": "102",
+        "organik": "0"
+      },
+      {
+        "no": "2",
+        "nama": "SARNI",
+        "nik": "3520031505650002",
+        "urea": "17",
+        "npk": "15",
+        "organik": "0"
+      },
+      {
+        "no": "3",
+        "nama": "SUTRISNO",
+        "nik": "3520032909800001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "4",
+        "nama": "BEJO",
+        "nik": "3520031003560002",
+        "urea": "101",
+        "npk": "92",
+        "organik": "0"
+      },
+      {
+        "no": "5",
+        "nama": "RIRIT ARMIYANTI",
+        "nik": "3520034503770001",
+        "urea": "68",
+        "npk": "67",
+        "organik": "0"
+      },
+      {
+        "no": "6",
+        "nama": "MISRATI",
+        "nik": "3520036202680002",
+        "urea": "28",
+        "npk": "25",
+        "organik": "0"
+      },
+      {
+        "no": "7",
+        "nama": "PARMI",
+        "nik": "3520034704580001",
+        "urea": "52",
+        "npk": "48",
+        "organik": "0"
+      },
+      {
+        "no": "8",
+        "nama": "SUTARTI",
+        "nik": "3520034406650001",
+        "urea": "63",
+        "npk": "57",
+        "organik": "0"
+      },
+      {
+        "no": "9",
+        "nama": "EDI MARGONO",
+        "nik": "3520020307790001",
+        "urea": "69",
+        "npk": "62",
+        "organik": "0"
+      },
+      {
+        "no": "10",
+        "nama": "TUKIRAN",
+        "nik": "3520030604650001",
+        "urea": "71",
+        "npk": "65",
+        "organik": "0"
+      },
+      {
+        "no": "11",
+        "nama": "JAMIRAN",
+        "nik": "3520030111660001",
+        "urea": "101",
+        "npk": "92",
+        "organik": "0"
+      },
+      {
+        "no": "12",
+        "nama": "PARTO SAMAN",
+        "nik": "3520031012640001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "13",
+        "nama": "SARDI",
+        "nik": "3520031106510001",
+        "urea": "101",
+        "npk": "92",
+        "organik": "0"
+      },
+      {
+        "no": "14",
+        "nama": "SUKAMTO",
+        "nik": "3520030205790004",
+        "urea": "150",
+        "npk": "137",
+        "organik": "0"
+      },
+      {
+        "no": "15",
+        "nama": "SUYATI",
+        "nik": "3520035710710002",
+        "urea": "31",
+        "npk": "28",
+        "organik": "0"
+      },
+      {
+        "no": "16",
+        "nama": "SARDI",
+        "nik": "3520031708570001",
+        "urea": "283",
+        "npk": "258",
+        "organik": "0"
+      },
+      {
+        "no": "17",
+        "nama": "SUTIKNO",
+        "nik": "3520033112650005",
+        "urea": "74",
+        "npk": "67",
+        "organik": "0"
+      },
+      {
+        "no": "18",
+        "nama": "SUDARNO",
+        "nik": "3520032305770002",
+        "urea": "58",
+        "npk": "52",
+        "organik": "0"
+      },
+      {
+        "no": "19",
+        "nama": "SADIRAN",
+        "nik": "3520032512400001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "20",
+        "nama": "SAMSITIN",
+        "nik": "3520034104520010",
+        "urea": "82",
+        "npk": "75",
+        "organik": "0"
+      }
+    ]
+  },
+  {
+    "nomor": 4,
+    "nama": "Kloter 4",
+    "tanggal": "Kamis, 05 Nov 2026",
+    "pemberiKuasa": "SUKAT",
+    "penerimaKuasa": "SUPRIYANTO",
+    "isKosong": false,
+    "status": "Selesai Distribusi",
+    "members": [
+      {
+        "no": "1",
+        "nama": "SARNO",
+        "nik": "3520031707710001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "2",
+        "nama": "SUKAT",
+        "nik": "3520031607570001",
+        "urea": "107",
+        "npk": "97",
+        "organik": "0"
+      },
+      {
+        "no": "3",
+        "nama": "SUWITO",
+        "nik": "3520030505610001",
+        "urea": "50",
+        "npk": "45",
+        "organik": "0"
+      },
+      {
+        "no": "4",
+        "nama": "KARNI",
+        "nik": "3520031112630004",
+        "urea": "44",
+        "npk": "40",
+        "organik": "0"
+      },
+      {
+        "no": "5",
+        "nama": "SAMINEM",
+        "nik": "3520035703770003",
+        "urea": "88",
+        "npk": "80",
+        "organik": "0"
+      },
+      {
+        "no": "6",
+        "nama": "MARSINI",
+        "nik": "3520037005650001",
+        "urea": "118",
+        "npk": "107",
+        "organik": "0"
+      },
+      {
+        "no": "7",
+        "nama": "WIJI",
+        "nik": "3520035604580001",
+        "urea": "90",
+        "npk": "82",
+        "organik": "0"
+      },
+      {
+        "no": "8",
+        "nama": "LASIMIN",
+        "nik": "3520030107740005",
+        "urea": "74",
+        "npk": "67",
+        "organik": "0"
+      },
+      {
+        "no": "9",
+        "nama": "KADIRUN",
+        "nik": "3520033006540001",
+        "urea": "207",
+        "npk": "189",
+        "organik": "0"
+      },
+      {
+        "no": "10",
+        "nama": "SUKIMAN",
+        "nik": "3520030107380072",
+        "urea": "74",
+        "npk": "67",
+        "organik": "0"
+      },
+      {
+        "no": "11",
+        "nama": "SUGIYONO",
+        "nik": "3520032012770003",
+        "urea": "101",
+        "npk": "92",
+        "organik": "0"
+      },
+      {
+        "no": "12",
+        "nama": "BARIYAH",
+        "nik": "3520034606650001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "13",
+        "nama": "MANTO",
+        "nik": "3520031005640001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "15",
+        "nama": "AGUS JAENURI",
+        "nik": "3520032402810001",
+        "urea": "85",
+        "npk": "77",
+        "organik": "0"
+      },
+      {
+        "no": "16",
+        "nama": "KASIMUN",
+        "nik": "3520033007610001",
+        "urea": "104",
+        "npk": "95",
+        "organik": "0"
+      },
+      {
+        "no": "17",
+        "nama": "SAMSUL MA'ARIF",
+        "nik": "3520030107910005",
+        "urea": "74",
+        "npk": "67",
+        "organik": "0"
+      },
+      {
+        "no": "18",
+        "nama": "WAGIMIN",
+        "nik": "3520031210540001",
+        "urea": "63",
+        "npk": "57",
+        "organik": "0"
+      },
+      {
+        "no": "19",
+        "nama": "WAGIMUN",
+        "nik": "3520031303630001",
+        "urea": "28",
+        "npk": "24",
+        "organik": "0"
+      },
+      {
+        "no": "20",
+        "nama": "SUMARTI",
+        "nik": "3520035105820001",
+        "urea": "82",
+        "npk": "75",
+        "organik": "0"
+      }
+    ]
+  },
+  {
+    "nomor": 5,
+    "nama": "Kloter 5",
+    "tanggal": "Jumat, 06 Nov 2026",
+    "pemberiKuasa": "SARIJO",
+    "penerimaKuasa": "SUPRIYANTO",
+    "isKosong": false,
+    "status": "Selesai Distribusi",
+    "members": [
+      {
+        "no": "1",
+        "nama": "SARIJO",
+        "nik": "3520032701690002",
+        "urea": "112",
+        "npk": "102",
+        "organik": "0"
+      },
+      {
+        "no": "2",
+        "nama": "ISWAHYUDI",
+        "nik": "3520032002720001",
+        "urea": "41",
+        "npk": "38",
+        "organik": "0"
+      },
+      {
+        "no": "3",
+        "nama": "JOKO WASKITO",
+        "nik": "3520032711850001",
+        "urea": "14",
+        "npk": "13",
+        "organik": "0"
+      },
+      {
+        "no": "4",
+        "nama": "KADIYEM",
+        "nik": "3520035007730001",
+        "urea": "63",
+        "npk": "57",
+        "organik": "0"
+      },
+      {
+        "no": "5",
+        "nama": "SAMAN",
+        "nik": "3520030509660001",
+        "urea": "25",
+        "npk": "23",
+        "organik": "0"
+      },
+      {
+        "no": "6",
+        "nama": "HERI SUSANTO",
+        "nik": "3520030305850001",
+        "urea": "44",
+        "npk": "40",
+        "organik": "0"
+      },
+      {
+        "no": "7",
+        "nama": "SUGITO",
+        "nik": "3520030707590001",
+        "urea": "88",
+        "npk": "80",
+        "organik": "0"
+      },
+      {
+        "no": "8",
+        "nama": "SUPARNO",
+        "nik": "3520033112640001",
+        "urea": "71",
+        "npk": "65",
+        "organik": "0"
+      },
+      {
+        "no": "9",
+        "nama": "PARNO",
+        "nik": "3520031006580001",
+        "urea": "207",
+        "npk": "189",
+        "organik": "0"
+      },
+      {
+        "no": "10",
+        "nama": "SAMIDI",
+        "nik": "3520030212520001",
+        "urea": "145",
+        "npk": "132",
+        "organik": "0"
+      },
+      {
+        "no": "11",
+        "nama": "SURATI",
+        "nik": "3520036707750001",
+        "urea": "93",
+        "npk": "85",
+        "organik": "0"
+      },
+      {
+        "no": "12",
+        "nama": "SUTRISNO",
+        "nik": "3520031506700001",
+        "urea": "134",
+        "npk": "122",
+        "organik": "0"
+      },
+      {
+        "no": "13",
+        "nama": "MISNI",
+        "nik": "3520033112660001",
+        "urea": "31",
+        "npk": "28",
+        "organik": "0"
+      },
+      {
+        "no": "14",
+        "nama": "KADIMIN",
+        "nik": "3520031201550001",
+        "urea": "52",
+        "npk": "48",
+        "organik": "0"
+      },
+      {
+        "no": "15",
+        "nama": "NGADINO",
+        "nik": "3520030101760002",
+        "urea": "82",
+        "npk": "75",
+        "organik": "0"
+      },
+      {
+        "no": "16",
+        "nama": "SABAR",
+        "nik": "3520030104640002",
+        "urea": "50",
+        "npk": "45",
+        "organik": "0"
+      },
+      {
+        "no": "17",
+        "nama": "SAMIJAN",
+        "nik": "3520033012690002",
+        "urea": "90",
+        "npk": "82",
+        "organik": "0"
+      },
+      {
+        "no": "18",
+        "nama": "AHMAD MUNIR",
+        "nik": "3520031308700002",
+        "urea": "77",
+        "npk": "70",
+        "organik": "0"
+      },
+      {
+        "no": "19",
+        "nama": "SIMIN",
+        "nik": "3520033107730002",
+        "urea": "188",
+        "npk": "171",
+        "organik": "0"
+      }
+    ]
+  },
+  {
+    "nomor": 6,
+    "nama": "Kloter 6",
+    "tanggal": "Sabtu, 07 Nov 2026",
+    "pemberiKuasa": "WARSIAT",
+    "penerimaKuasa": "SUPRIYANTO",
+    "isKosong": false,
+    "status": "Selesai Distribusi",
+    "members": [
+      {
+        "no": "1",
+        "nama": "SAMSURI",
+        "nik": "3520031809730001",
+        "urea": "74",
+        "npk": "67",
+        "organik": "0"
+      },
+      {
+        "no": "2",
+        "nama": "WARSIYAT",
+        "nik": "3520031208740005",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "3",
+        "nama": "SADIRAN",
+        "nik": "3520030101750001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "4",
+        "nama": "EMI PURWATI",
+        "nik": "3520025508910004",
+        "urea": "31",
+        "npk": "28",
+        "organik": "0"
+      },
+      {
+        "no": "5",
+        "nama": "MIREM",
+        "nik": "3520035704450001",
+        "urea": "52",
+        "npk": "48",
+        "organik": "0"
+      },
+      {
+        "no": "6",
+        "nama": "JUWITA ERNAWATI",
+        "nik": "3520036305880001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "7",
+        "nama": "MUH BIBIT",
+        "nik": "3520030101620016",
+        "urea": "25",
+        "npk": "23",
+        "organik": "0"
+      },
+      {
+        "no": "8",
+        "nama": "SAIFUDIN JUHRI",
+        "nik": "3520032212650001",
+        "urea": "69",
+        "npk": "62",
+        "organik": "0"
+      },
+      {
+        "no": "9",
+        "nama": "WAGINEM",
+        "nik": "3520036505570001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "10",
+        "nama": "SAMIRAN",
+        "nik": "3502150602630004",
+        "urea": "28",
+        "npk": "25",
+        "organik": "0"
+      },
+      {
+        "no": "11",
+        "nama": "KASIYO",
+        "nik": "3520030707450001",
+        "urea": "77",
+        "npk": "70",
+        "organik": "0"
+      },
+      {
+        "no": "12",
+        "nama": "SENEN",
+        "nik": "3520031406550001",
+        "urea": "14",
+        "npk": "13",
+        "organik": "0"
+      },
+      {
+        "no": "13",
+        "nama": "KAIRUN",
+        "nik": "3520031802580001",
+        "urea": "61",
+        "npk": "55",
+        "organik": "0"
+      },
+      {
+        "no": "14",
+        "nama": "MISLAN SARJIANTO",
+        "nik": "3520032411650001",
+        "urea": "58",
+        "npk": "52",
+        "organik": "0"
+      },
+      {
+        "no": "15",
+        "nama": "PARDI",
+        "nik": "3520031404540001",
+        "urea": "20",
+        "npk": "18",
+        "organik": "0"
+      },
+      {
+        "no": "16",
+        "nama": "ANIK RIYANA",
+        "nik": "3520034602850002",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "17",
+        "nama": "KIMAN",
+        "nik": "3520033006360001",
+        "urea": "112",
+        "npk": "102",
+        "organik": "0"
+      },
+      {
+        "no": "18",
+        "nama": "SAKIP",
+        "nik": "3520032909500001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "19",
+        "nama": "TUNGGUL HARDIYONO",
+        "nik": "3520030405850004",
+        "urea": "74",
+        "npk": "67",
+        "organik": "0"
+      }
+    ]
+  },
+  {
+    "nomor": 7,
+    "nama": "Kloter 7",
+    "tanggal": "Senin, 09 Nov 2026",
+    "pemberiKuasa": "BOIMIN",
+    "penerimaKuasa": "SUPRIYANTO",
+    "isKosong": false,
+    "status": "Selesai Distribusi",
+    "members": [
+      {
+        "no": "1",
+        "nama": "BOIMIN",
+        "nik": "3520031005710001",
+        "urea": "74",
+        "npk": "67",
+        "organik": "0"
+      },
+      {
+        "no": "2",
+        "nama": "MOH PANUDIN",
+        "nik": "3520030904560002",
+        "urea": "20",
+        "npk": "18",
+        "organik": "0"
+      },
+      {
+        "no": "3",
+        "nama": "BENI IRMAWAN",
+        "nik": "3520020410890001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "4",
+        "nama": "MARJI",
+        "nik": "3520030404640001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "5",
+        "nama": "JAMINEM",
+        "nik": "3520035405590001",
+        "urea": "55",
+        "npk": "50",
+        "organik": "0"
+      },
+      {
+        "no": "6",
+        "nama": "PARDI",
+        "nik": "3520021207700005",
+        "urea": "58",
+        "npk": "52",
+        "organik": "0"
+      },
+      {
+        "no": "7",
+        "nama": "SUPRIYANTO",
+        "nik": "3520033010900002",
+        "urea": "50",
+        "npk": "45",
+        "organik": "0"
+      },
+      {
+        "no": "8",
+        "nama": "BOIMIN",
+        "nik": "3520030701510001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "9",
+        "nama": "TRI WINDARTI",
+        "nik": "3520036606700001",
+        "urea": "31",
+        "npk": "28",
+        "organik": "0"
+      },
+      {
+        "no": "10",
+        "nama": "MOBIN",
+        "nik": "3520031204560001",
+        "urea": "80",
+        "npk": "72",
+        "organik": "0"
+      },
+      {
+        "no": "11",
+        "nama": "KAMIN SAMSULI",
+        "nik": "3520031507790001",
+        "urea": "128",
+        "npk": "117",
+        "organik": "0"
+      },
+      {
+        "no": "12",
+        "nama": "PANIJO",
+        "nik": "3520030304530001",
+        "urea": "77",
+        "npk": "70",
+        "organik": "0"
+      },
+      {
+        "no": "13",
+        "nama": "SUTRISNO",
+        "nik": "3520030607600001",
+        "urea": "115",
+        "npk": "104",
+        "organik": "0"
+      },
+      {
+        "no": "14",
+        "nama": "SEMUN",
+        "nik": "3520030101550011",
+        "urea": "55",
+        "npk": "50",
+        "organik": "0"
+      },
+      {
+        "no": "15",
+        "nama": "ARIF GUNAWAN",
+        "nik": "3520032211850001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "16",
+        "nama": "SUPRIYONO",
+        "nik": "3520030511720001",
+        "urea": "74",
+        "npk": "67",
+        "organik": "0"
+      },
+      {
+        "no": "17",
+        "nama": "YUWONO",
+        "nik": "3520030111500001",
+        "urea": "74",
+        "npk": "66",
+        "organik": "0"
+      },
+      {
+        "no": "18",
+        "nama": "DJAMI",
+        "nik": "3520035202490002",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "19",
+        "nama": "YITNO",
+        "nik": "3520030111760001",
+        "urea": "71",
+        "npk": "65",
+        "organik": "0"
+      },
+      {
+        "no": "20",
+        "nama": "KADIMUN",
+        "nik": "3520032506700001",
+        "urea": "74",
+        "npk": "67",
+        "organik": "0"
+      }
+    ]
+  },
+  {
+    "nomor": 8,
+    "nama": "Kloter 8",
+    "tanggal": "Selasa, 10 Nov 2026",
+    "pemberiKuasa": "SAMSURI",
+    "penerimaKuasa": "SUPRIYANTO",
+    "isKosong": false,
+    "status": "Siap Penebusan",
+    "members": [
+      {
+        "no": "1",
+        "nama": "SAMSURI",
+        "nik": "3520030308890001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "2",
+        "nama": "SUCIPTO",
+        "nik": "6474021405600003",
+        "urea": "66",
+        "npk": "60",
+        "organik": "0"
+      },
+      {
+        "no": "3",
+        "nama": "BAMBANG SUCIPTO",
+        "nik": "3520030810910001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "4",
+        "nama": "SAMIRAN",
+        "nik": "3520030905670001",
+        "urea": "99",
+        "npk": "90",
+        "organik": "0"
+      },
+      {
+        "no": "5",
+        "nama": "PURWANTO",
+        "nik": "3520030104740001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "6",
+        "nama": "KATIMUN",
+        "nik": "3520031403520001",
+        "urea": "131",
+        "npk": "119",
+        "organik": "0"
+      },
+      {
+        "no": "7",
+        "nama": "SULISTYOWATI",
+        "nik": "3520034703860003",
+        "urea": "150",
+        "npk": "137",
+        "organik": "0"
+      },
+      {
+        "no": "8",
+        "nama": "SAIRUN",
+        "nik": "3520031510560002",
+        "urea": "61",
+        "npk": "55",
+        "organik": "0"
+      },
+      {
+        "no": "9",
+        "nama": "SAMSUDIN",
+        "nik": "3520031109460001",
+        "urea": "74",
+        "npk": "67",
+        "organik": "0"
+      },
+      {
+        "no": "10",
+        "nama": "SUGIYONO",
+        "nik": "3520032005730001",
+        "urea": "36",
+        "npk": "33",
+        "organik": "0"
+      },
+      {
+        "no": "11",
+        "nama": "SUTOMO",
+        "nik": "3520031805700001",
+        "urea": "41",
+        "npk": "38",
+        "organik": "0"
+      },
+      {
+        "no": "12",
+        "nama": "PANIJO",
+        "nik": "3520032311630001",
+        "urea": "52",
+        "npk": "48",
+        "organik": "0"
+      },
+      {
+        "no": "13",
+        "nama": "SUPENO",
+        "nik": "3520031010550001",
+        "urea": "120",
+        "npk": "109",
+        "organik": "0"
+      }
+    ]
+  },
+  {
+    "nomor": 9,
+    "nama": "Kloter 9",
+    "tanggal": "Rabu, 11 Nov 2026",
+    "pemberiKuasa": "SUKAMTO",
+    "penerimaKuasa": "SUPRIYANTO",
+    "isKosong": false,
+    "status": "Siap Penebusan",
+    "members": [
+      {
+        "no": "1",
+        "nama": "SUKAMTO",
+        "nik": "3520031512420001",
+        "urea": "80",
+        "npk": "72",
+        "organik": "0"
+      },
+      {
+        "no": "2",
+        "nama": "SENEN",
+        "nik": "3520033012630001",
+        "urea": "44",
+        "npk": "40",
+        "organik": "0"
+      },
+      {
+        "no": "3",
+        "nama": "HARJO BOWOH",
+        "nik": "3520030107500011",
+        "urea": "50",
+        "npk": "45",
+        "organik": "0"
+      },
+      {
+        "no": "4",
+        "nama": "SAMSI",
+        "nik": "3520032202660001",
+        "urea": "177",
+        "npk": "161",
+        "organik": "0"
+      }
+    ]
+  },
+  {
+    "nomor": 10,
+    "nama": "Kloter 10",
+    "tanggal": "Kamis, 12 Nov 2026",
+    "pemberiKuasa": "-",
+    "penerimaKuasa": "SUPRIYANTO",
+    "isKosong": true,
+    "status": "Kosong / Cadangan",
+    "members": []
+  }
+]

@@ -331,23 +331,31 @@ _Terima kasih atas kerja sama irigasi sawah Poktan Sri Mulyo_''';
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('2. Durasi Waktu Lep', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: GojekColors.textPrimary)),
-                      SegmentedButton<String>(
-                        segments: const [
-                          ButtonSegment(value: 'JAM', label: Text('Jam Mulai', style: TextStyle(fontSize: 11))),
-                          ButtonSegment(value: 'DURASI', label: Text('Durasi', style: TextStyle(fontSize: 11))),
-                        ],
-                        selected: {_modeWaktu},
-                        onSelectionChanged: (set) {
-                          setState(() {
-                            _modeWaktu = set.first;
-                          });
-                        },
-                      ),
-                    ],
+                  const Text('2. Durasi Waktu Lep', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: GojekColors.textPrimary)),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<String>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(
+                          value: 'JAM',
+                          icon: Icon(Icons.schedule, size: 16),
+                          label: Text('Jam Mulai - Selesai', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                        ),
+                        ButtonSegment(
+                          value: 'DURASI',
+                          icon: Icon(Icons.timer_outlined, size: 16),
+                          label: Text('Durasi Langsung', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                        ),
+                      ],
+                      selected: {_modeWaktu},
+                      onSelectionChanged: (set) {
+                        setState(() {
+                          _modeWaktu = set.first;
+                        });
+                      },
+                    ),
                   ),
                   const SizedBox(height: 14),
 

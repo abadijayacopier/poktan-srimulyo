@@ -6,6 +6,8 @@ class KloterGroup {
   final String tanggal;
   final String lokasi;
   final String status;
+  final String pemberiKuasa;
+  final String penerimaKuasa;
   final List<Farmer> members;
 
   KloterGroup({
@@ -14,6 +16,8 @@ class KloterGroup {
     required this.tanggal,
     required this.lokasi,
     required this.status,
+    this.pemberiKuasa = '-',
+    this.penerimaKuasa = 'SUPRIYANTO',
     required this.members,
   });
 
@@ -21,4 +25,6 @@ class KloterGroup {
   int get totalSudahAmbil => members.where((m) => m.isSudahAmbil).length;
   int get totalBelumAmbil => totalPetani - totalSudahAmbil;
   double get persentase => totalPetani == 0 ? 0.0 : (totalSudahAmbil / totalPetani);
+  bool get isKosong => members.isEmpty;
 }
+

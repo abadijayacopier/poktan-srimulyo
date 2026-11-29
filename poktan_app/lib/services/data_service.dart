@@ -16,12 +16,14 @@ class DataService extends ChangeNotifier {
 
   List<Farmer> _farmers = [];
   List<Penggarap> _penggaraps = [];
+  List<KloterGroup> _kloters = [];
   bool _isLoading = false;
   DateTime? _lastSync;
   String _syncSource = 'Offline Seed';
 
   List<Farmer> get farmers => _farmers;
   List<Penggarap> get penggaraps => _penggaraps;
+  List<KloterGroup> get kloters => _kloters;
   bool get isLoading => _isLoading;
   DateTime? get lastSync => _lastSync;
   String get syncSource => _syncSource;
@@ -47,7 +49,7 @@ class DataService extends ChangeNotifier {
 
   // Inisialisasi: Load data dari penyimpanan lokal jika ada modifikasi CRUD, atau dari assets
   Future<void> init() async {
-    if (_farmers.isNotEmpty) return;
+    if (_farmers.isNotEmpty && _kloters.isNotEmpty) return;
     try {
       final fFile = _getLocalFile(_farmersFilename);
       if (fFile != null && fFile.existsSync()) {
@@ -85,10 +87,75 @@ class DataService extends ChangeNotifier {
           _penggaraps = pList.map((item) => Penggarap.fromJson(item)).toList();
         } catch (_) {}
       }
+
+      // Load Real Kloter Seed (Kloter 1-9 real 153 petani, Kloter 10 kosong 0 petani)
+      await _loadKloterSeed();
     } catch (e) {
       _farmers = _generateFallbackSeed();
       _syncSource = 'Data Bawaan Poktan';
     }
+  }
+
+  Future<void> _loadKloterSeed() async {
+    try {
+      final kloterStr = await rootBundle.loadString('assets/data/kloter_real_seed.json');
+      final List<dynamic> kloterList = json.decode(kloterStr);
+      final List<KloterGroup> parsed = [];
+
+      for (final item in kloterList) {
+        final nomor = item['nomor'] as int? ?? 1;
+        final nama = item['nama']?.toString() ?? 'Kloter $nomor';
+        final tanggal = item['tanggal']?.toString() ?? '-';
+        final pemberiKuasa = item['pemberiKuasa']?.toString() ?? '-';
+        final penerimaKuasa = item['penerimaKuasa']?.toString() ?? 'SUPRIYANTO';
+        final status = item['status']?.toString() ?? (nomor == 10 ? 'Kosong / Cadangan' : 'Selesai Distribusi');
+        final rawMembers = item['members'] as List<dynamic>? ?? [];
+
+        final List<Farmer> members = [];
+        for (final m in rawMembers) {
+          final mNik = m['nik']?.toString() ?? '';
+          final mNama = m['nama']?.toString() ?? '';
+          // Cek apakah ada di _farmers yang sudah terupdate
+          final matched = _farmers.cast<Farmer?>().firstWhere(
+            (f) => f != null && (f.nik == mNik || (f.nama.toUpperCase() == mNama.toUpperCase())),
+            orElse: () => null,
+          );
+
+          if (matched != null) {
+            members.add(matched);
+          } else {
+            members.add(Farmer(
+              no: m['no']?.toString() ?? '${members.length + 1}',
+              nik: mNik,
+              nama: mNama,
+              lahan: '0.25',
+              status: 'SUDAH AMBIL, SURAT KUASA',
+              urea: m['urea']?.toString() ?? '50',
+              npk: m['npk']?.toString() ?? '45',
+              organik: m['organik']?.toString() ?? '0',
+              ureaSak: '1',
+              npkSak: '1',
+              organikSak: '0',
+            ));
+          }
+        }
+
+        parsed.add(KloterGroup(
+          nomor: nomor,
+          nama: nama,
+          tanggal: tanggal,
+          lokasi: 'Kios Resmi Poktan Sri Mulyo, Kediren',
+          status: status,
+          pemberiKuasa: pemberiKuasa,
+          penerimaKuasa: penerimaKuasa,
+          members: members,
+        ));
+      }
+
+      if (parsed.isNotEmpty) {
+        _kloters = parsed;
+      }
+    } catch (_) {}
   }
 
   Future<void> _saveFarmersToFile() async {
@@ -197,21 +264,24 @@ class DataService extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Live Sync dari Google Sheets GViz API
+  // Live Sync dari Google Sheets GViz API (ALOKASI PEMBAGIAN & REKAP_KLOTER_CETAK)
   Future<bool> syncOnline() async {
     _isLoading = true;
+    notifyListeners();
+    bool success = false;
     try {
-      final url = Uri.parse(
+      final client = HttpClient();
+      client.connectionTimeout = const Duration(seconds: 12);
+
+      // 1. Sync Data Petani dari ALOKASI PEMBAGIAN
+      final urlAlokasi = Uri.parse(
         'https://docs.google.com/spreadsheets/d/1c7R1klPcFSZ7W1PLaZyayZxBUOrVyLh-Lwc24Cf6CEY/gviz/tq?tqx=out:json&sheet=ALOKASI%20PEMBAGIAN&range=A2:N245&headers=0',
       );
-      final client = HttpClient();
-      client.connectionTimeout = const Duration(seconds: 10);
-      final request = await client.getUrl(url);
-      final response = await request.close();
+      final requestAlokasi = await client.getUrl(urlAlokasi);
+      final responseAlokasi = await requestAlokasi.close();
 
-      if (response.statusCode == 200) {
-        final text = await response.transform(utf8.decoder).join();
-        // Bersihkan pembungkus google.visualization.Query.setResponse(...)
+      if (responseAlokasi.statusCode == 200) {
+        final text = await responseAlokasi.transform(utf8.decoder).join();
         final cleanJson = text.replaceAll(RegExp(r'^[^{]*'), '').replaceAll(RegExp(r'[^}]*$'), '');
         final data = json.decode(cleanJson);
 
@@ -270,20 +340,25 @@ class DataService extends ChangeNotifier {
 
           if (parsed.isNotEmpty) {
             _farmers = parsed;
-            _lastSync = DateTime.now();
-            _syncSource = 'Live Google Sheets (${_farmers.length} Petani)';
-            _isLoading = false;
             await _saveFarmersToFile();
-            notifyListeners();
-            return true;
+            success = true;
           }
         }
+      }
+
+      // 2. Re-load / Sync Kloter members dengan data petani terupdate
+      await _loadKloterSeed();
+
+      if (success) {
+        _lastSync = DateTime.now();
+        _syncSource = 'Live Google Sheets (${_farmers.length} Petani · 10 Kloter)';
       }
     } catch (_) {
       // Offline fallback aman
     }
     _isLoading = false;
-    return false;
+    notifyListeners();
+    return success;
   }
 
   // Cari Petani berdasarkan Nama atau NIK
@@ -337,41 +412,33 @@ class DataService extends ChangeNotifier {
     };
   }
 
-  // Bagi Kloter 1 s/d 10 (per 20 petani)
+  // Rekap 10 Kloter Real sesuai Google Sheets (153 Petani di Kloter 1-9, Kloter 10 Kosong)
   List<KloterGroup> getKloters() {
-    final List<KloterGroup> list = [];
-    const int perKloter = 20;
-    final totalKloter = (_farmers.length / perKloter).ceil();
-
-    final tanggalList = [
-      'Senin, 02 Nov 2026',
-      'Selasa, 03 Nov 2026',
-      'Rabu, 04 Nov 2026',
-      'Kamis, 05 Nov 2026',
-      'Jumat, 06 Nov 2026',
-      'Sabtu, 07 Nov 2026',
-      'Senin, 09 Nov 2026',
-      'Selasa, 10 Nov 2026',
-      'Rabu, 11 Nov 2026',
-      'Kamis, 12 Nov 2026',
-    ];
-
-    for (int i = 0; i < (totalKloter == 0 ? 1 : totalKloter); i++) {
-      final start = i * perKloter;
-      final end = (start + perKloter < _farmers.length) ? start + perKloter : _farmers.length;
-      final members = (start < _farmers.length) ? _farmers.sublist(start, end) : <Farmer>[];
-      final tgl = i < tanggalList.length ? tanggalList[i] : 'Sesuai Pengumuman';
-
-      list.add(KloterGroup(
-        nomor: i + 1,
-        nama: 'Kloter ${i + 1}',
-        tanggal: tgl,
-        lokasi: 'Kios Resmi Poktan Sri Mulyo, Kediren',
-        status: (i < 8) ? 'Selesai Distribusi' : 'Jadwal Penebusan',
-        members: members,
-      ));
+    if (_kloters.isNotEmpty) {
+      return _kloters;
     }
-    return list;
+
+    // Fallback jika belum terload dari seed
+    return [
+      KloterGroup(
+        nomor: 1,
+        nama: 'Kloter 1',
+        tanggal: 'Senin, 02 Nov 2026',
+        lokasi: 'Kios Resmi Poktan Sri Mulyo, Kediren',
+        status: 'Selesai Distribusi',
+        pemberiKuasa: 'RINI BUDI LESTARI',
+        members: _farmers.take(20).toList(),
+      ),
+      KloterGroup(
+        nomor: 10,
+        nama: 'Kloter 10',
+        tanggal: 'Kamis, 12 Nov 2026',
+        lokasi: 'Kios Resmi Poktan Sri Mulyo, Kediren',
+        status: 'Kosong / Cadangan',
+        pemberiKuasa: '-',
+        members: [],
+      ),
+    ];
   }
 
   List<Farmer> _generateFallbackSeed() {
