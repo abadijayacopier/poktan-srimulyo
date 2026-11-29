@@ -34,10 +34,12 @@ class _KuasaPenggarapScreenState extends State<KuasaPenggarapScreen> with Single
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _dataService.addListener(_onDataChanged);
   }
 
   @override
   void dispose() {
+    _dataService.removeListener(_onDataChanged);
     _tabController.dispose();
     _namaPemilikController.dispose();
     _nikPemilikController.dispose();
@@ -53,7 +55,53 @@ class _KuasaPenggarapScreenState extends State<KuasaPenggarapScreen> with Single
     super.dispose();
   }
 
-  void _showSuratKuasaDialog(Penggarap p) {
+  void _onDataChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _confirmDeletePenggarap(int idx, Penggarap p) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.delete_forever, color: Colors.red),
+            SizedBox(width: 8),
+            Text('Hapus Penggarap?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          ],
+        ),
+        content: Text(
+          'Hapus data kuasa penggarap ${p.namaPemilik} -> ${p.namaPenggarap} dari sistem?',
+          style: const TextStyle(fontSize: 13, color: GojekColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal', style: TextStyle(color: GojekColors.textSecondary)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await _dataService.deletePenggarap(idx);
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Data penggarap berhasil dihapus.'), backgroundColor: Colors.red),
+                );
+              }
+            },
+            child: const Text('Ya, Hapus', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showSuratKuasaDialog(Penggarap p, {bool isNew = false}) {
     final text = '''SURAT KUASA PENGGARAP SAWAH
 PENEBUSAN PUPUK BERSUBSIDI POKTAN "SRI MULYO"
 DESA KEDIREN, KEC. LEMBEYAN, KAB. MAGETAN
@@ -169,6 +217,35 @@ Penerima Kuasa,                    Pemberi Kuasa (Materai Rp 10.000),
                 ),
               ],
             ),
+            if (isNew) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                height: 44,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: GojekColors.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    elevation: 0,
+                  ),
+                  icon: const Icon(Icons.save_alt, size: 18),
+                  label: const Text('Simpan ke Daftar Penggarap', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                  onPressed: () async {
+                    await _dataService.addPenggarap(p);
+                    if (ctx.mounted) {
+                      Navigator.pop(ctx);
+                    }
+                    _tabController.animateTo(0);
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Penggarap ${p.namaPenggarap} berhasil disimpan!'), backgroundColor: GojekColors.primaryDark),
+                      );
+                    }
+                  },
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -205,7 +282,7 @@ Penerima Kuasa,                    Pemberi Kuasa (Materai Rp 10.000),
       statusPenebusan: 'BELUM AMBIL',
       statusBerkas: 'SURAT KUASA',
     );
-    _showSuratKuasaDialog(p);
+    _showSuratKuasaDialog(p, isNew: true);
   }
 
   @override
@@ -317,18 +394,31 @@ Penerima Kuasa,                    Pemberi Kuasa (Materai Rp 10.000),
 
                     const SizedBox(height: 12),
 
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: GojekColors.primaryDark,
-                          side: const BorderSide(color: GojekColors.primary),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: GojekColors.primaryDark,
+                              side: const BorderSide(color: GojekColors.primary),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                            icon: const Icon(Icons.description_outlined, size: 16),
+                            label: const Text('Format F4', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                            onPressed: () => _showSuratKuasaDialog(p),
+                          ),
                         ),
-                        icon: const Icon(Icons.description_outlined, size: 16),
-                        label: const Text('Buka Format Surat Kuasa F4', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-                        onPressed: () => _showSuratKuasaDialog(p),
-                      ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          style: IconButton.styleFrom(
+                            backgroundColor: Colors.red.withValues(alpha: 0.1),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                          tooltip: 'Hapus Data Penggarap',
+                          onPressed: () => _confirmDeletePenggarap(idx, p),
+                        ),
+                      ],
                     ),
                   ],
                 ),

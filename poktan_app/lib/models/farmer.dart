@@ -64,6 +64,48 @@ class Farmer {
     );
   }
 
+  Farmer copyWith({
+    String? no,
+    String? nik,
+    String? nama,
+    String? lahan,
+    String? revisi,
+    String? status,
+    String? urea,
+    String? npk,
+    String? organik,
+    String? ureaSak,
+    String? npkSak,
+    String? organikSak,
+    String? uang,
+    String? ket,
+    String? tempatLahir,
+    String? tanggalLahir,
+    String? ibuKandung,
+    String? alamat,
+  }) {
+    return Farmer(
+      no: no ?? this.no,
+      nik: nik ?? this.nik,
+      nama: nama ?? this.nama,
+      lahan: lahan ?? this.lahan,
+      revisi: revisi ?? this.revisi,
+      status: status ?? this.status,
+      urea: urea ?? this.urea,
+      npk: npk ?? this.npk,
+      organik: organik ?? this.organik,
+      ureaSak: ureaSak ?? this.ureaSak,
+      npkSak: npkSak ?? this.npkSak,
+      organikSak: organikSak ?? this.organikSak,
+      uang: uang ?? this.uang,
+      ket: ket ?? this.ket,
+      tempatLahir: tempatLahir ?? this.tempatLahir,
+      tanggalLahir: tanggalLahir ?? this.tanggalLahir,
+      ibuKandung: ibuKandung ?? this.ibuKandung,
+      alamat: alamat ?? this.alamat,
+    );
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'no': no,

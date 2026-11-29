@@ -1,14 +1,18 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../models/farmer.dart';
 import '../models/kloter.dart';
 import '../models/penggarap.dart';
 
-class DataService {
+class DataService extends ChangeNotifier {
   static final DataService _instance = DataService._internal();
   factory DataService() => _instance;
   DataService._internal();
+
+  static const String _farmersFilename = 'poktan_custom_farmers.json';
+  static const String _penggarapFilename = 'poktan_custom_penggarap.json';
 
   List<Farmer> _farmers = [];
   List<Penggarap> _penggaraps = [];
@@ -22,27 +26,175 @@ class DataService {
   DateTime? get lastSync => _lastSync;
   String get syncSource => _syncSource;
 
-  // Inisialisasi: Load data seed dari assets
+  File? _getLocalFile(String filename) {
+    try {
+      final candidates = [
+        '/data/data/com.example.poktan_srimulyo/files',
+        '/data/user/0/com.example.poktan_srimulyo/files',
+        Directory.systemTemp.path,
+      ];
+      for (final path in candidates) {
+        final dir = Directory(path);
+        if (dir.existsSync()) {
+          return File('${dir.path}/$filename');
+        }
+      }
+      return File('${Directory.systemTemp.path}/$filename');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // Inisialisasi: Load data dari penyimpanan lokal jika ada modifikasi CRUD, atau dari assets
   Future<void> init() async {
     if (_farmers.isNotEmpty) return;
     try {
-      final jsonString = await rootBundle.loadString('assets/data/farmers_seed.json');
-      final List<dynamic> list = json.decode(jsonString);
-      _farmers = list.map((item) => Farmer.fromJson(item)).toList();
-      _syncSource = 'Data Lokal (${_farmers.length} Petani)';
-      _lastSync = DateTime.now();
+      final fFile = _getLocalFile(_farmersFilename);
+      if (fFile != null && fFile.existsSync()) {
+        final content = await fFile.readAsString();
+        if (content.isNotEmpty) {
+          final List<dynamic> list = json.decode(content);
+          _farmers = list.map((item) => Farmer.fromJson(item)).toList();
+          _syncSource = 'Penyimpanan Lokal (${_farmers.length} Petani)';
+          _lastSync = DateTime.now();
+        }
+      }
 
-      // Load Penggarap seed
-      try {
-        final penggarapStr = await rootBundle.loadString('assets/data/penggarap_seed.json');
-        final List<dynamic> pList = json.decode(penggarapStr);
-        _penggaraps = pList.map((item) => Penggarap.fromJson(item)).toList();
-      } catch (_) {}
+      if (_farmers.isEmpty) {
+        final jsonString = await rootBundle.loadString('assets/data/farmers_seed.json');
+        final List<dynamic> list = json.decode(jsonString);
+        _farmers = list.map((item) => Farmer.fromJson(item)).toList();
+        _syncSource = 'Data Lokal (${_farmers.length} Petani)';
+        _lastSync = DateTime.now();
+      }
+
+      // Load Penggarap
+      final pFile = _getLocalFile(_penggarapFilename);
+      if (pFile != null && pFile.existsSync()) {
+        final pContent = await pFile.readAsString();
+        if (pContent.isNotEmpty) {
+          final List<dynamic> pList = json.decode(pContent);
+          _penggaraps = pList.map((item) => Penggarap.fromJson(item)).toList();
+        }
+      }
+
+      if (_penggaraps.isEmpty) {
+        try {
+          final penggarapStr = await rootBundle.loadString('assets/data/penggarap_seed.json');
+          final List<dynamic> pList = json.decode(penggarapStr);
+          _penggaraps = pList.map((item) => Penggarap.fromJson(item)).toList();
+        } catch (_) {}
+      }
     } catch (e) {
-      // Fallback data jika asset belum siap
       _farmers = _generateFallbackSeed();
       _syncSource = 'Data Bawaan Poktan';
     }
+  }
+
+  Future<void> _saveFarmersToFile() async {
+    try {
+      final fFile = _getLocalFile(_farmersFilename);
+      if (fFile != null) {
+        final encoded = json.encode(_farmers.map((f) => f.toJson()).toList());
+        await fFile.writeAsString(encoded, flush: true);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _savePenggarapToFile() async {
+    try {
+      final pFile = _getLocalFile(_penggarapFilename);
+      if (pFile != null) {
+        final encoded = json.encode(_penggaraps.map((p) => p.toJson()).toList());
+        await pFile.writeAsString(encoded, flush: true);
+      }
+    } catch (_) {}
+  }
+
+  // ==========================================
+  // OPERASI CRUD PETANI (CREATE, READ, UPDATE, DELETE)
+  // ==========================================
+
+  /// CREATE: Tambah data petani baru
+  Future<bool> addFarmer(Farmer farmer) async {
+    final existingIndex = _farmers.indexWhere((f) => f.nik == farmer.nik);
+    if (existingIndex >= 0) {
+      return false; // NIK sudah terdaftar
+    }
+    _farmers.insert(0, farmer);
+    await _saveFarmersToFile();
+    notifyListeners();
+    return true;
+  }
+
+  /// UPDATE: Perbarui data petani yang sudah ada
+  Future<bool> updateFarmer(String originalNik, Farmer updatedFarmer) async {
+    final index = _farmers.indexWhere((f) => f.nik == originalNik);
+    if (index >= 0) {
+      _farmers[index] = updatedFarmer;
+      await _saveFarmersToFile();
+      notifyListeners();
+      return true;
+    }
+    return false;
+  }
+
+  /// DELETE: Hapus data petani
+  Future<bool> deleteFarmer(String nik) async {
+    final before = _farmers.length;
+    _farmers.removeWhere((f) => f.nik == nik);
+    if (_farmers.length != before) {
+      await _saveFarmersToFile();
+      notifyListeners();
+      return true;
+    }
+    return false;
+  }
+
+  /// UPDATE CEPAT: Ubah status pengambilan pupuk
+  Future<void> toggleFarmerStatus(String nik) async {
+    final index = _farmers.indexWhere((f) => f.nik == nik);
+    if (index >= 0) {
+      final current = _farmers[index];
+      final newStatus = current.isSudahAmbil ? 'BELUM AMBIL' : 'SUDAH AMBIL, SETOR KTP';
+      _farmers[index] = current.copyWith(status: newStatus);
+      await _saveFarmersToFile();
+      notifyListeners();
+    }
+  }
+
+  // ==========================================
+  // OPERASI CRUD PENGGARAP
+  // ==========================================
+
+  /// CREATE: Tambah hubungan penggarap
+  Future<void> addPenggarap(Penggarap penggarap) async {
+    _penggaraps.insert(0, penggarap);
+    await _savePenggarapToFile();
+    notifyListeners();
+  }
+
+  /// DELETE: Hapus hubungan penggarap
+  Future<void> deletePenggarap(int index) async {
+    if (index >= 0 && index < _penggaraps.length) {
+      _penggaraps.removeAt(index);
+      await _savePenggarapToFile();
+      notifyListeners();
+    }
+  }
+
+  /// RESET: Kembalikan data ke data benih bawaan (195 Petani e-RDKK)
+  Future<void> resetToDefaultSeed() async {
+    try {
+      final fFile = _getLocalFile(_farmersFilename);
+      if (fFile != null && fFile.existsSync()) await fFile.delete();
+      final pFile = _getLocalFile(_penggarapFilename);
+      if (pFile != null && pFile.existsSync()) await pFile.delete();
+    } catch (_) {}
+    _farmers.clear();
+    _penggaraps.clear();
+    await init();
+    notifyListeners();
   }
 
   // Live Sync dari Google Sheets GViz API
@@ -121,6 +273,8 @@ class DataService {
             _lastSync = DateTime.now();
             _syncSource = 'Live Google Sheets (${_farmers.length} Petani)';
             _isLoading = false;
+            await _saveFarmersToFile();
+            notifyListeners();
             return true;
           }
         }

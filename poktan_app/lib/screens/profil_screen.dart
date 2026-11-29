@@ -339,6 +339,57 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     onPressed: _isSyncing ? null : _syncData,
                   ),
                 ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  height: 42,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: Colors.red.shade300),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    icon: Icon(Icons.restore, size: 16, color: Colors.red.shade700),
+                    label: Text(
+                      'Reset Data ke Bawaan (195 Petani Asli)',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.red.shade700),
+                    ),
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                          title: const Row(
+                            children: [
+                              Icon(Icons.warning_amber_rounded, color: Colors.orange),
+                              SizedBox(width: 8),
+                              Text('Reset Data?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                            ],
+                          ),
+                          content: const Text(
+                            'Kembalikan seluruh data petani & penggarap ke data awal e-RDKK (195 Petani)? Perubahan penambahan atau edit lokal akan dihapus.',
+                            style: TextStyle(fontSize: 13, color: GojekColors.textSecondary),
+                          ),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                              onPressed: () async {
+                                Navigator.pop(ctx);
+                                await _dataService.resetToDefaultSeed();
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Data berhasil di-reset ke 195 Petani e-RDKK asli!'), backgroundColor: GojekColors.primaryDark),
+                                  );
+                                }
+                              },
+                              child: const Text('Ya, Reset Data', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ],
             ),
           ),
