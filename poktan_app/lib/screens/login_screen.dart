@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../constants/theme.dart';
 import '../services/auth_service.dart';
+import '../services/data_service.dart';
+import '../services/update_service.dart';
 
 class LoginScreen extends StatefulWidget {
   final VoidCallback? onLoginSuccess;
@@ -23,6 +25,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   final TextEditingController _passwordController = TextEditingController();
 
   final AuthService _authService = AuthService();
+  final DataService _dataService = DataService();
 
   bool _obscurePassword = true;
   bool _isLoading = false;
@@ -39,6 +42,17 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
         });
       }
     });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Tarik data live Google Sheets di latar belakang sejak layar login
+      if (!_dataService.hasOnlineSynced && !_dataService.isLoading) {
+        _dataService.syncOnline();
+      }
+      // Cek pembaruan aplikasi otomatis saat aplikasi dibuka
+      if (mounted) {
+        UpdateService.checkAndPromptUpdate(context);
+      }
+    });
   }
 
   @override
@@ -50,7 +64,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     super.dispose();
   }
 
-  void _loginAsPetani() {
+  Future<void> _loginAsPetani() async {
     setState(() => _errorMessage = null);
     final nik = _nikController.text.trim();
     if (nik.isEmpty) {
@@ -61,6 +75,14 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     if (nik.length < 16) {
       setState(() => _errorMessage = 'NIK harus berjumlah 16 digit angka (saat ini ${nik.length} digit).');
       return;
+    }
+
+    // Pastikan data live Google Sheets sudah tertarik agar nominal, status, dan catatan 100% real-time!
+    if (!_dataService.hasOnlineSynced) {
+      setState(() => _isLoading = true);
+      await _dataService.syncOnline();
+      if (!mounted) return;
+      setState(() => _isLoading = false);
     }
 
     final farmer = _authService.loginByNik(nik);
@@ -92,6 +114,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     if (mounted) {
       setState(() => _isLoading = false);
       if (result['sukses'] == true) {
+        // Segarkan data live dari Apps Script / Google Sheets dengan sesi admin baru
+        _dataService.syncOnline();
         if (widget.onLoginSuccess != null) {
           widget.onLoginSuccess!();
         }
@@ -363,17 +387,26 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
         SizedBox(
           height: 48,
           child: ElevatedButton(
-            onPressed: _loginAsPetani,
+            onPressed: _isLoading ? null : _loginAsPetani,
             style: ElevatedButton.styleFrom(
               backgroundColor: GojekColors.primary,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               elevation: 0,
             ),
-            child: const Text(
-              'Periksa Alokasi Pupuk Saya',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
-            ),
+            child: _isLoading
+                ? const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)),
+                      SizedBox(width: 10),
+                      Text('Sinkronisasi Google Sheets...', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                    ],
+                  )
+                : const Text(
+                    'Periksa Alokasi Pupuk Saya',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+                  ),
           ),
         ),
       ],

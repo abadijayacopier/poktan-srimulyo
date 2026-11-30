@@ -4,6 +4,7 @@ import '../constants/theme.dart';
 import '../services/data_service.dart';
 
 import '../services/auth_service.dart';
+import '../services/update_service.dart';
 import 'login_screen.dart';
 
 class ProfilScreen extends StatefulWidget {
@@ -320,6 +321,31 @@ class _ProfilScreenState extends State<ProfilScreen> {
                   'Sumber Data: ${_dataService.syncSource}',
                   style: const TextStyle(fontSize: 12, color: GojekColors.textSecondary),
                 ),
+                if (_authService.isAdmin) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Icon(
+                        _authService.hasValidServerToken ? Icons.verified_user : Icons.cloud_off,
+                        size: 14,
+                        color: _authService.hasValidServerToken ? GojekColors.primaryDark : Colors.orange.shade800,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          _authService.hasValidServerToken
+                              ? 'Sesi Google Apps Script Aktif (Edit langsung ke Sheet aktif)'
+                              : 'Sesi Mode Offline (Login ulang online agar bisa menyimpan ke Sheet)',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: _authService.hasValidServerToken ? GojekColors.primaryDark : Colors.orange.shade800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 14),
                 SizedBox(
                   width: double.infinity,
@@ -340,6 +366,26 @@ class _ProfilScreenState extends State<ProfilScreen> {
                     onPressed: _isSyncing ? null : _syncData,
                   ),
                 ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: GojekColors.blueDark),
+                      foregroundColor: GojekColors.blueDark,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    icon: const Icon(Icons.system_update, size: 18),
+                    label: const Text(
+                      'Cek Pembaruan Aplikasi (Auto-Update)',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                    ),
+                    onPressed: () {
+                      UpdateService.checkAndPromptUpdate(context, isManualCheck: true);
+                    },
+                  ),
+                ),
                 if (_authService.canManageCrud) ...[
                   const SizedBox(height: 10),
                   SizedBox(
@@ -352,7 +398,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                       ),
                       icon: Icon(Icons.restore, size: 16, color: Colors.red.shade700),
                       label: Text(
-                        'Reset Data ke Bawaan (195 Petani Asli)',
+                        'Muat Ulang Total dari Google Sheets',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.red.shade700),
                       ),
                       onPressed: () {
@@ -364,27 +410,27 @@ class _ProfilScreenState extends State<ProfilScreen> {
                               children: [
                                 Icon(Icons.warning_amber_rounded, color: Colors.orange),
                                 SizedBox(width: 8),
-                                Text('Reset Data?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                                Text('Muat Ulang Cache?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                               ],
                             ),
                             content: const Text(
-                              'Kembalikan seluruh data petani & penggarap ke data awal e-RDKK (195 Petani)? Perubahan penambahan atau edit lokal akan dihapus.',
+                              'Bersihkan cache lokal dan tarik ulang seluruh data terbaru dari Google Sheets ALOKASI PEMBAGIAN?',
                               style: TextStyle(fontSize: 13, color: GojekColors.textSecondary),
                             ),
                             actions: [
                               TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
                               ElevatedButton(
-                                style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                                style: ElevatedButton.styleFrom(backgroundColor: GojekColors.primary),
                                 onPressed: () async {
                                   Navigator.pop(ctx);
                                   await _dataService.resetToDefaultSeed();
                                   if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Data berhasil di-reset ke 195 Petani e-RDKK asli!'), backgroundColor: GojekColors.primaryDark),
+                                      const SnackBar(content: Text('Seluruh data berhasil dimuat ulang dari Google Sheets!'), backgroundColor: GojekColors.primaryDark),
                                     );
                                   }
                                 },
-                                child: const Text('Ya, Reset Data', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                                child: const Text('Ya, Muat Ulang', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                               ),
                             ],
                           ),
@@ -406,7 +452,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                 Container(height: 1, width: 120, color: GojekColors.divider),
                 const SizedBox(height: 12),
                 const Text(
-                  'Poktan Sri Mulyo Mobile v1.3.0',
+                  'Poktan Sri Mulyo Mobile v1.5.0',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: GojekColors.textPrimary),
                 ),
                 const SizedBox(height: 3),

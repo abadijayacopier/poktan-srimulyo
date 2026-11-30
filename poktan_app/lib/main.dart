@@ -24,6 +24,9 @@ void main() async {
   final authService = AuthService();
   await authService.init();
 
+  // Tarik data live Google Sheets secara otomatis di latar belakang sejak aplikasi dibuka
+  dataService.syncOnline();
+
   runApp(const PoktanSriMulyoApp());
 }
 

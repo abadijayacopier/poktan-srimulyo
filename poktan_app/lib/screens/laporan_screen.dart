@@ -5,6 +5,7 @@ import '../constants/theme.dart';
 import '../models/farmer.dart';
 import '../services/data_service.dart';
 import '../services/pdf_service.dart';
+import '../services/update_service.dart';
 
 class LaporanScreen extends StatefulWidget {
   const LaporanScreen({super.key});
@@ -83,14 +84,18 @@ class _LaporanScreenState extends State<LaporanScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     elevation: 0,
                   ),
-                  icon: const Icon(Icons.copy, size: 18),
-                  label: const Text('Salin Lokasi Berkas PDF', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: file.path));
+                  icon: const Icon(Icons.open_in_new, size: 18),
+                  label: const Text('Buka Berkas PDF Sekarang', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
                     Navigator.pop(ctx);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Lokasi berkas PDF berhasil disalin!'), backgroundColor: GojekColors.primaryDark),
-                    );
+                    final opened = await UpdateService.openPdfFile(file.path);
+                    if (!opened && mounted) {
+                      Clipboard.setData(ClipboardData(text: file.path));
+                      messenger.showSnackBar(
+                        const SnackBar(content: Text('Lokasi berkas PDF disalin ke papan klip!'), backgroundColor: GojekColors.primaryDark),
+                      );
+                    }
                   },
                 ),
               ),

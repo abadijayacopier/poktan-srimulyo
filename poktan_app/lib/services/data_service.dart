@@ -5,34 +5,43 @@ import 'package:flutter/services.dart';
 import '../models/farmer.dart';
 import '../models/kloter.dart';
 import '../models/penggarap.dart';
+import 'auth_service.dart';
+import 'gas_api_service.dart';
 
 class DataService extends ChangeNotifier {
   static final DataService _instance = DataService._internal();
   factory DataService() => _instance;
   DataService._internal();
 
-  static const String _farmersFilename = 'poktan_custom_farmers.json';
+  static const String _farmersFilename = 'poktan_live_erdkk_v2.json';
+  static const String _nonErdkkFilename = 'poktan_live_non_erdkk_v2.json';
   static const String _penggarapFilename = 'poktan_custom_penggarap.json';
 
-  List<Farmer> _farmers = [];
+  List<Farmer> _erdkkFarmers = [];
+  List<Farmer> _nonErdkkFarmers = [];
   List<Penggarap> _penggaraps = [];
   List<KloterGroup> _kloters = [];
   bool _isLoading = false;
+  bool _hasOnlineSynced = false;
   DateTime? _lastSync;
-  String _syncSource = 'Offline Seed';
+  String _syncSource = 'Memuat data...';
 
-  List<Farmer> get farmers => _farmers;
+  List<Farmer> get farmers => _erdkkFarmers;
+  List<Farmer> get nonErdkkFarmers => _nonErdkkFarmers;
+  List<Farmer> get allFarmers => [..._erdkkFarmers, ..._nonErdkkFarmers];
   List<Penggarap> get penggaraps => _penggaraps;
   List<KloterGroup> get kloters => _kloters;
   bool get isLoading => _isLoading;
+  bool get hasOnlineSynced => _hasOnlineSynced;
   DateTime? get lastSync => _lastSync;
   String get syncSource => _syncSource;
 
   File? _getLocalFile(String filename) {
     try {
       final candidates = [
+        '/data/user/0/com.poktan.srimulyo.poktan_srimulyo/files',
+        '/data/data/com.poktan.srimulyo.poktan_srimulyo/files',
         '/data/data/com.example.poktan_srimulyo/files',
-        '/data/user/0/com.example.poktan_srimulyo/files',
         Directory.systemTemp.path,
       ];
       for (final path in candidates) {
@@ -47,27 +56,49 @@ class DataService extends ChangeNotifier {
     }
   }
 
-  // Inisialisasi: Load data dari penyimpanan lokal jika ada modifikasi CRUD, atau dari assets
+  /// Cari petani berdasarkan NIK di e-RDKK maupun Non-eRDKK
+  Farmer? findFarmerByNik(String nikInput) {
+    final clean = nikInput.replaceAll(RegExp(r'\s+'), '').replaceAll("'", '').trim();
+    if (clean.isEmpty) return null;
+    for (final f in allFarmers) {
+      if (f.nik.replaceAll(RegExp(r'\s+'), '').replaceAll("'", '').trim() == clean) {
+        return f;
+      }
+    }
+    return null;
+  }
+
+  /// Inisialisasi cepat dari cache lokal / seed (selalu dilanjutkan syncOnline otomatis)
   Future<void> init() async {
-    if (_farmers.isNotEmpty && _kloters.isNotEmpty) return;
+    if (_erdkkFarmers.isNotEmpty && _kloters.isNotEmpty) return;
     try {
       final fFile = _getLocalFile(_farmersFilename);
       if (fFile != null && fFile.existsSync()) {
         final content = await fFile.readAsString();
         if (content.isNotEmpty) {
           final List<dynamic> list = json.decode(content);
-          _farmers = list.map((item) => Farmer.fromJson(item)).toList();
-          _syncSource = 'Penyimpanan Lokal (${_farmers.length} Petani)';
-          _lastSync = DateTime.now();
+          _erdkkFarmers = list.map((item) => Farmer.fromJson(item)).toList();
+          _syncSource = 'Cache Google Sheets (${_erdkkFarmers.length} Petani)';
         }
       }
 
-      if (_farmers.isEmpty) {
+      final nonFile = _getLocalFile(_nonErdkkFilename);
+      if (nonFile != null && nonFile.existsSync()) {
+        final content = await nonFile.readAsString();
+        if (content.isNotEmpty) {
+          final List<dynamic> list = json.decode(content);
+          _nonErdkkFarmers = list.map((item) => Farmer.fromJson(item)).toList();
+        }
+      }
+
+      if (_erdkkFarmers.isEmpty) {
         final jsonString = await rootBundle.loadString('assets/data/farmers_seed.json');
         final List<dynamic> list = json.decode(jsonString);
-        _farmers = list.map((item) => Farmer.fromJson(item)).toList();
-        _syncSource = 'Data Lokal (${_farmers.length} Petani)';
-        _lastSync = DateTime.now();
+        _erdkkFarmers = list.asMap().entries.map((entry) {
+          final f = Farmer.fromJson(entry.value as Map<String, dynamic>);
+          return f.sheetRow == 0 ? f.copyWith(sheetRow: entry.key + 2) : f;
+        }).toList();
+        _syncSource = 'Data Bawaan (${_erdkkFarmers.length} Petani · Belum Sinkron)';
       }
 
       // Load Penggarap
@@ -88,10 +119,9 @@ class DataService extends ChangeNotifier {
         } catch (_) {}
       }
 
-      // Load Real Kloter Seed (Kloter 1-9 real 153 petani, Kloter 10 kosong 0 petani)
       await _loadKloterSeed();
-    } catch (e) {
-      _farmers = _generateFallbackSeed();
+    } catch (_) {
+      _erdkkFarmers = _generateFallbackSeed();
       _syncSource = 'Data Bawaan Poktan';
     }
   }
@@ -113,11 +143,10 @@ class DataService extends ChangeNotifier {
 
         final List<Farmer> members = [];
         for (final m in rawMembers) {
-          final mNik = m['nik']?.toString() ?? '';
-          final mNama = m['nama']?.toString() ?? '';
-          // Cek apakah ada di _farmers yang sudah terupdate
-          final matched = _farmers.cast<Farmer?>().firstWhere(
-            (f) => f != null && (f.nik == mNik || (f.nama.toUpperCase() == mNama.toUpperCase())),
+          final mNik = m['nik']?.toString().trim() ?? '';
+          final mNama = m['nama']?.toString().trim() ?? '';
+          final matched = _erdkkFarmers.cast<Farmer?>().firstWhere(
+            (f) => f != null && ((mNik.isNotEmpty && f.nik == mNik) || f.nama.toUpperCase() == mNama.toUpperCase()),
             orElse: () => null,
           );
 
@@ -128,10 +157,10 @@ class DataService extends ChangeNotifier {
               no: m['no']?.toString() ?? '${members.length + 1}',
               nik: mNik,
               nama: mNama,
-              lahan: '0.25',
+              lahan: '',
               status: 'SUDAH AMBIL, SURAT KUASA',
-              urea: m['urea']?.toString() ?? '50',
-              npk: m['npk']?.toString() ?? '45',
+              urea: m['urea']?.toString() ?? '0',
+              npk: m['npk']?.toString() ?? '0',
               organik: m['organik']?.toString() ?? '0',
               ureaSak: '1',
               npkSak: '1',
@@ -162,8 +191,13 @@ class DataService extends ChangeNotifier {
     try {
       final fFile = _getLocalFile(_farmersFilename);
       if (fFile != null) {
-        final encoded = json.encode(_farmers.map((f) => f.toJson()).toList());
+        final encoded = json.encode(_erdkkFarmers.map((f) => f.toJson()).toList());
         await fFile.writeAsString(encoded, flush: true);
+      }
+      final nonFile = _getLocalFile(_nonErdkkFilename);
+      if (nonFile != null) {
+        final encoded = json.encode(_nonErdkkFarmers.map((f) => f.toJson()).toList());
+        await nonFile.writeAsString(encoded, flush: true);
       }
     } catch (_) {}
   }
@@ -178,70 +212,315 @@ class DataService extends ChangeNotifier {
     } catch (_) {}
   }
 
-  // ==========================================
-  // OPERASI CRUD PETANI (CREATE, READ, UPDATE, DELETE)
-  // ==========================================
+  // =========================================================================
+  // SINKRONISASI LIVE 2-ARAH DENGAN GOOGLE SHEETS (ALOKASI PEMBAGIAN + ERDKK)
+  // =========================================================================
 
-  /// CREATE: Tambah data petani baru
-  Future<bool> addFarmer(Farmer farmer) async {
-    final existingIndex = _farmers.indexWhere((f) => f.nik == farmer.nik);
-    if (existingIndex >= 0) {
-      return false; // NIK sudah terdaftar
-    }
-    _farmers.insert(0, farmer);
-    await _saveFarmersToFile();
+  /// Tarik data live dari Google Sheets (prioritas Apps Script getAlokasi untuk admin, lalu GViz cache-busted)
+  Future<bool> syncOnline() async {
+    if (_isLoading) return false;
+    _isLoading = true;
     notifyListeners();
-    return true;
-  }
+    bool success = false;
 
-  /// UPDATE: Perbarui data petani yang sudah ada
-  Future<bool> updateFarmer(String originalNik, Farmer updatedFarmer) async {
-    final index = _farmers.indexWhere((f) => f.nik == originalNik);
-    if (index >= 0) {
-      _farmers[index] = updatedFarmer;
-      await _saveFarmersToFile();
-      notifyListeners();
-      return true;
+    try {
+      final List<Map<String, dynamic>> rawRows = []; // {row: int, values: List<String>}
+
+      // 1A. Jika Admin punya token server asli, tarik langsung dari Apps Script getAlokasi (0-delay real-time)
+      final auth = AuthService();
+      if (auth.isAdmin && auth.hasValidServerToken) {
+        try {
+          final gasRes = await GasApiService.post(
+            {'action': 'getAlokasi', 'token': auth.token},
+            timeout: const Duration(seconds: 10),
+          );
+          if (gasRes['sukses'] == true && gasRes['rows'] is List) {
+            for (final item in (gasRes['rows'] as List)) {
+              final map = item as Map<String, dynamic>;
+              final rowNum = int.tryParse(map['row']?.toString() ?? '0') ?? 0;
+              final vals = (map['values'] as List? ?? []).map((e) => e?.toString().trim() ?? '').toList();
+              if (rowNum >= 2) {
+                rawRows.add({'row': rowNum, 'values': vals});
+              }
+            }
+          }
+        } catch (_) {
+          // Fallback ke GViz live
+        }
+      }
+
+      // 1B. Jika belum terisi, tarik live dari Google Sheets GViz (dengan cache-buster timestamp)
+      if (rawRows.isEmpty) {
+        final gvizRows = await GasApiService.fetchGvizRows(
+          sheetName: 'ALOKASI PEMBAGIAN',
+          range: 'A2:N260',
+        );
+        for (int i = 0; i < gvizRows.length; i++) {
+          rawRows.add({'row': i + 2, 'values': gvizRows[i]});
+        }
+      }
+
+      if (rawRows.isNotEmpty) {
+        // 2. Partisi baris PERSIS seperti applyAlokasiPartition() di index.html:
+        //    - e-RDKK: baris 2 s/d sebelum baris TOTAL / TIDAK MASUK ERDKK
+        //    - Non-eRDKK: 2 baris setelah TIDAK MASUK ERDKK s/d sebelum baris TOTAL berikutnya
+        int nonHdrRow = -1;
+        int erdkkEndRow = 195;
+
+        for (final r in rawRows) {
+          final rowNum = r['row'] as int;
+          final vals = r['values'] as List<String>;
+          final colC = vals.length > 2 ? vals[2].toUpperCase().trim() : '';
+
+          if (colC.contains('TIDAK MASUK ERDKK')) {
+            nonHdrRow = rowNum;
+            break;
+          }
+          if (rowNum > 10 && colC.startsWith('TOTAL')) {
+            erdkkEndRow = rowNum - 1;
+          }
+        }
+
+        final int nonStartRow = nonHdrRow > 0 ? nonHdrRow + 2 : 200;
+        int nonEndRow = 250;
+        for (final r in rawRows) {
+          final rowNum = r['row'] as int;
+          final vals = r['values'] as List<String>;
+          final colC = vals.length > 2 ? vals[2].toUpperCase().trim() : '';
+          if (rowNum >= nonStartRow && colC.startsWith('TOTAL')) {
+            nonEndRow = rowNum - 1;
+            break;
+          }
+        }
+
+        String cellAt(List<String> vals, int idx) => idx < vals.length ? vals[idx].trim() : '';
+
+        final List<Farmer> parsedErdkk = [];
+        final List<Farmer> parsedNonErdkk = [];
+
+        for (final r in rawRows) {
+          final rowNum = r['row'] as int;
+          final vals = r['values'] as List<String>;
+          final no = cellAt(vals, 0);
+          final nik = cellAt(vals, 1).replaceAll("'", '').trim();
+          final nama = cellAt(vals, 2).toUpperCase().trim();
+
+          if (nama.isEmpty && nik.isEmpty) continue;
+          if (nik == 'NIK' || nama == 'NAMA' || nama.startsWith('TOTAL') || nama.contains('TIDAK MASUK ERDKK')) {
+            continue;
+          }
+
+          final isErdkkRow = rowNum >= 2 && rowNum <= erdkkEndRow && (nonHdrRow < 0 || rowNum < nonHdrRow);
+          final isNonRow = rowNum >= nonStartRow && rowNum <= nonEndRow;
+
+          if (!isErdkkRow && !isNonRow) continue;
+
+          final farmer = Farmer(
+            sheetRow: rowNum,
+            isNonErdkk: isNonRow,
+            no: no,
+            nik: nik,
+            nama: nama,
+            lahan: cellAt(vals, 3),
+            revisi: cellAt(vals, 4),
+            status: cellAt(vals, 5),
+            urea: cellAt(vals, 6),
+            npk: cellAt(vals, 7),
+            organik: cellAt(vals, 8),
+            ureaSak: cellAt(vals, 9),
+            npkSak: cellAt(vals, 10),
+            organikSak: cellAt(vals, 11),
+            uang: cellAt(vals, 12),
+            ket: cellAt(vals, 13),
+          );
+
+          if (isErdkkRow) {
+            parsedErdkk.add(farmer);
+          } else {
+            parsedNonErdkk.add(farmer);
+          }
+        }
+
+        if (parsedErdkk.isNotEmpty) {
+          // 3. Tarik Biodata Resmi & Luas Lahan Asli dari sheet "ALOKASI ERDKK"
+          final Map<String, Map<String, String>> bioByNik = {};
+          final Map<String, Map<String, String>> bioByNama = {};
+          try {
+            final bioRows = await GasApiService.fetchGvizRows(
+              sheetName: 'ALOKASI ERDKK',
+              range: 'A2:H240',
+            );
+            for (final cols in bioRows) {
+              String bCell(int i) => i < cols.length ? cols[i].trim() : '';
+              final bNik = bCell(1).replaceAll("'", '').trim();
+              final bNama = bCell(2).toUpperCase().trim();
+              if (bNik.isEmpty && bNama.isEmpty) continue;
+              if (bNik == 'NIK' || bNama == 'NAMA') continue;
+              final bio = {
+                'tempatLahir': bCell(3),
+                'tanggalLahir': bCell(4),
+                'ibuKandung': bCell(5),
+                'alamat': bCell(6),
+                'lahanErdkk': bCell(7),
+              };
+              if (bNik.isNotEmpty) bioByNik[bNik] = bio;
+              if (bNama.isNotEmpty) bioByNama[bNama] = bio;
+            }
+          } catch (_) {}
+
+          // Gabungkan biodata ke petani e-RDKK & Non-eRDKK
+          Farmer attachBio(Farmer f) {
+            final bio = (f.nik.isNotEmpty ? bioByNik[f.nik] : null) ?? bioByNama[f.nama];
+            if (bio == null) return f;
+            return f.copyWith(
+              tempatLahir: bio['tempatLahir'] ?? '',
+              tanggalLahir: bio['tanggalLahir'] ?? '',
+              ibuKandung: bio['ibuKandung'] ?? '',
+              alamat: bio['alamat'] ?? '',
+              lahanErdkk: bio['lahanErdkk'] ?? '',
+            );
+          }
+
+          _erdkkFarmers = parsedErdkk.map(attachBio).toList();
+          _nonErdkkFarmers = parsedNonErdkk.map(attachBio).toList();
+          await _saveFarmersToFile();
+          success = true;
+        }
+      }
+
+      // 4. Perbarui Kloter agar menunjuk ke objek petani live terbaru
+      await _loadKloterSeed();
+
+      if (success) {
+        _hasOnlineSynced = true;
+        _lastSync = DateTime.now();
+        _syncSource = 'Live Google Sheets (${_erdkkFarmers.length} e-RDKK · ${_nonErdkkFarmers.length} Non)';
+        AuthService().refreshCurrentFarmer();
+      }
+    } catch (_) {
+      // Offline fallback aman
     }
-    return false;
+
+    _isLoading = false;
+    notifyListeners();
+    return success;
   }
 
-  /// DELETE: Hapus data petani
-  Future<bool> deleteFarmer(String nik) async {
-    final before = _farmers.length;
-    _farmers.removeWhere((f) => f.nik == nik);
-    if (_farmers.length != before) {
-      await _saveFarmersToFile();
-      notifyListeners();
-      return true;
+  // =========================================================================
+  // TULIS LANGSUNG KE GOOGLE SHEETS (saveAlokasi & addAlokasi via Code.gs)
+  // =========================================================================
+
+  /// Simpan perubahan data petani (Edit Alokasi) LANGSUNG ke baris sheet ALOKASI PEMBAGIAN
+  Future<Map<String, dynamic>> saveFarmerToSheet(Farmer updatedFarmer) async {
+    final auth = AuthService();
+    if (!auth.isAdmin) {
+      return {'sukses': false, 'pesan': 'Akses ditolak. Hanya administrator dapat mengubah alokasi.'};
     }
-    return false;
-  }
+    if (!auth.hasValidServerToken) {
+      return {
+        'sukses': false,
+        'needRelogin': true,
+        'pesan': 'Sesi admin belum terhubung ke server Google Sheets (mode offline). Silakan keluar lalu login ulang dengan akun admin saat internet aktif.',
+      };
+    }
+    if (updatedFarmer.sheetRow < 2) {
+      return {
+        'sukses': false,
+        'pesan': 'Nomor baris Google Sheets belum terdeteksi. Silakan tekan tombol Sinkronkan terlebih dahulu.',
+      };
+    }
 
-  /// UPDATE CEPAT: Ubah status pengambilan pupuk
-  Future<void> toggleFarmerStatus(String nik) async {
-    final index = _farmers.indexWhere((f) => f.nik == nik);
-    if (index >= 0) {
-      final current = _farmers[index];
-      final newStatus = current.isSudahAmbil ? 'BELUM AMBIL' : 'SUDAH AMBIL, SETOR KTP';
-      _farmers[index] = current.copyWith(status: newStatus);
-      await _saveFarmersToFile();
-      notifyListeners();
+    try {
+      final res = await GasApiService.post({
+        'action': 'saveAlokasi',
+        'token': auth.token,
+        'row': updatedFarmer.sheetRow,
+        'values': updatedFarmer.toSheetValues(),
+      }, timeout: const Duration(seconds: 22));
+
+      if (res['sukses'] == true) {
+        // Perbarui list di memori secara instan
+        if (updatedFarmer.isNonErdkk) {
+          final idx = _nonErdkkFarmers.indexWhere((f) => f.sheetRow == updatedFarmer.sheetRow);
+          if (idx >= 0) _nonErdkkFarmers[idx] = updatedFarmer;
+        } else {
+          final idx = _erdkkFarmers.indexWhere((f) => f.sheetRow == updatedFarmer.sheetRow);
+          if (idx >= 0) _erdkkFarmers[idx] = updatedFarmer;
+        }
+        await _saveFarmersToFile();
+        await _loadKloterSeed();
+        AuthService().refreshCurrentFarmer();
+        notifyListeners();
+        return {
+          'sukses': true,
+          'pesan': res['pesan']?.toString() ?? 'Data berhasil diperbarui langsung di Google Sheets (Baris #${updatedFarmer.sheetRow})!',
+          'row': updatedFarmer.sheetRow,
+        };
+      } else {
+        final msg = res['pesan']?.toString() ?? 'Gagal menyimpan ke Google Sheets.';
+        final isSessionErr = msg.toLowerCase().contains('sesi');
+        return {'sukses': false, 'needRelogin': isSessionErr, 'pesan': msg};
+      }
+    } catch (e) {
+      return {
+        'sukses': false,
+        'pesan': 'Gagal menghubungi Google Sheets: $e. Periksa koneksi internet Anda.',
+      };
     }
   }
 
-  // ==========================================
-  // OPERASI CRUD PENGGARAP
-  // ==========================================
+  /// Tambah petani Non-eRDKK baru LANGSUNG ke Google Sheets (disisipkan di bawah TRI WAHYUNI)
+  Future<Map<String, dynamic>> addNonErdkkToSheet(Farmer newFarmer) async {
+    final auth = AuthService();
+    if (!auth.isAdmin) {
+      return {'sukses': false, 'pesan': 'Akses ditolak. Hanya administrator dapat menambah alokasi.'};
+    }
+    if (!auth.hasValidServerToken) {
+      return {
+        'sukses': false,
+        'needRelogin': true,
+        'pesan': 'Sesi admin belum terhubung ke server Google Sheets. Silakan keluar lalu login ulang dengan akun admin.',
+      };
+    }
 
-  /// CREATE: Tambah hubungan penggarap
+    try {
+      final res = await GasApiService.post({
+        'action': 'addAlokasi',
+        'token': auth.token,
+        'values': newFarmer.toSheetValues(),
+      }, timeout: const Duration(seconds: 22));
+
+      if (res['sukses'] == true) {
+        // Sinkron ulang dari sheet agar nomor baris seluruh Non-eRDKK terbaru akurat
+        await syncOnline();
+        return {
+          'sukses': true,
+          'pesan': res['pesan']?.toString() ?? 'Petani Non-eRDKK berhasil ditambahkan ke Google Sheets!',
+          'insertedRow': res['insertedRow'],
+        };
+      } else {
+        final msg = res['pesan']?.toString() ?? 'Gagal menambah petani ke Google Sheets.';
+        final isSessionErr = msg.toLowerCase().contains('sesi');
+        return {'sukses': false, 'needRelogin': isSessionErr, 'pesan': msg};
+      }
+    } catch (e) {
+      return {
+        'sukses': false,
+        'pesan': 'Gagal menghubungi Google Sheets: $e',
+      };
+    }
+  }
+
+  // =========================================================================
+  // OPERASI PENGGARAP
+  // =========================================================================
+
   Future<void> addPenggarap(Penggarap penggarap) async {
     _penggaraps.insert(0, penggarap);
     await _savePenggarapToFile();
     notifyListeners();
   }
 
-  /// DELETE: Hapus hubungan penggarap
   Future<void> deletePenggarap(int index) async {
     if (index >= 0 && index < _penggaraps.length) {
       _penggaraps.removeAt(index);
@@ -250,151 +529,63 @@ class DataService extends ChangeNotifier {
     }
   }
 
-  /// RESET: Kembalikan data ke data benih bawaan (195 Petani e-RDKK)
+  /// RESET: Bersihkan cache lokal lalu tarik ulang live dari Google Sheets
   Future<void> resetToDefaultSeed() async {
     try {
       final fFile = _getLocalFile(_farmersFilename);
       if (fFile != null && fFile.existsSync()) await fFile.delete();
+      final nonFile = _getLocalFile(_nonErdkkFilename);
+      if (nonFile != null && nonFile.existsSync()) await nonFile.delete();
       final pFile = _getLocalFile(_penggarapFilename);
       if (pFile != null && pFile.existsSync()) await pFile.delete();
     } catch (_) {}
-    _farmers.clear();
+    _erdkkFarmers.clear();
+    _nonErdkkFarmers.clear();
     _penggaraps.clear();
+    _hasOnlineSynced = false;
     await init();
+    await syncOnline();
     notifyListeners();
   }
 
-  // Live Sync dari Google Sheets GViz API (ALOKASI PEMBAGIAN & REKAP_KLOTER_CETAK)
-  Future<bool> syncOnline() async {
-    _isLoading = true;
-    notifyListeners();
-    bool success = false;
-    try {
-      final client = HttpClient();
-      client.connectionTimeout = const Duration(seconds: 12);
+  // =========================================================================
+  // PENCARIAN & STATISTIK (IDENTIK DENGAN WEB APP)
+  // =========================================================================
 
-      // 1. Sync Data Petani dari ALOKASI PEMBAGIAN
-      final urlAlokasi = Uri.parse(
-        'https://docs.google.com/spreadsheets/d/1c7R1klPcFSZ7W1PLaZyayZxBUOrVyLh-Lwc24Cf6CEY/gviz/tq?tqx=out:json&sheet=ALOKASI%20PEMBAGIAN&range=A2:N245&headers=0',
-      );
-      final requestAlokasi = await client.getUrl(urlAlokasi);
-      final responseAlokasi = await requestAlokasi.close();
-
-      if (responseAlokasi.statusCode == 200) {
-        final text = await responseAlokasi.transform(utf8.decoder).join();
-        final cleanJson = text.replaceAll(RegExp(r'^[^{]*'), '').replaceAll(RegExp(r'[^}]*$'), '');
-        final data = json.decode(cleanJson);
-
-        if (data['table'] != null && data['table']['rows'] is List) {
-          final List rows = data['table']['rows'];
-          final List<Farmer> parsed = [];
-
-          for (final r in rows) {
-            final c = r['c'] as List?;
-            if (c == null) continue;
-
-            String getCell(int idx) {
-              if (idx >= c.length || c[idx] == null) return '';
-              final cell = c[idx];
-              if (cell['f'] != null) return cell['f'].toString().trim();
-              if (cell['v'] != null) return cell['v'].toString().trim();
-              return '';
-            }
-
-            final no = getCell(0);
-            final nik = getCell(1).replaceAll("'", '');
-            final nama = getCell(2).toUpperCase();
-
-            if (nama.isEmpty && nik.isEmpty) continue;
-            if (nik == 'NIK' || nama == 'NAMA') continue;
-
-            final lahan = getCell(3);
-            final revisi = getCell(4);
-            final status = getCell(5);
-            final urea = getCell(6);
-            final npk = getCell(7);
-            final organik = getCell(8);
-            final ureaSak = getCell(9);
-            final npkSak = getCell(10);
-            final organikSak = getCell(11);
-            final uang = getCell(12);
-            final ket = getCell(13);
-
-            parsed.add(Farmer(
-              no: no,
-              nik: nik,
-              nama: nama,
-              lahan: lahan,
-              revisi: revisi,
-              status: status.isEmpty ? 'BELUM AMBIL' : status,
-              urea: urea,
-              npk: npk,
-              organik: organik,
-              ureaSak: ureaSak,
-              npkSak: npkSak,
-              organikSak: organikSak,
-              uang: uang,
-              ket: ket,
-            ));
-          }
-
-          if (parsed.isNotEmpty) {
-            _farmers = parsed;
-            await _saveFarmersToFile();
-            success = true;
-          }
-        }
-      }
-
-      // 2. Re-load / Sync Kloter members dengan data petani terupdate
-      await _loadKloterSeed();
-
-      if (success) {
-        _lastSync = DateTime.now();
-        _syncSource = 'Live Google Sheets (${_farmers.length} Petani · 10 Kloter)';
-      }
-    } catch (_) {
-      // Offline fallback aman
-    }
-    _isLoading = false;
-    notifyListeners();
-    return success;
-  }
-
-  // Cari Petani berdasarkan Nama atau NIK
-  List<Farmer> search(String query, {String statusFilter = 'SEMUA'}) {
+  List<Farmer> search(
+    String query, {
+    String statusFilter = 'SEMUA',
+    bool isNonErdkk = false,
+  }) {
     final q = query.trim().toLowerCase();
-    return _farmers.where((f) {
+    final source = isNonErdkk ? _nonErdkkFarmers : _erdkkFarmers;
+    return source.where((f) {
       final matchesQuery = q.isEmpty ||
           f.nama.toLowerCase().contains(q) ||
-          f.nik.contains(q) ||
-          f.no.contains(q);
+          f.nik.toLowerCase().contains(q) ||
+          f.no.toLowerCase().contains(q) ||
+          f.lahan.toLowerCase().contains(q) ||
+          f.ket.toLowerCase().contains(q);
 
       if (!matchesQuery) return false;
-
-      if (statusFilter == 'SEMUA') return true;
-      if (statusFilter == 'SUDAH') return f.isSudahAmbil;
-      if (statusFilter == 'BELUM') return f.isBelumAmbil;
-      if (statusFilter == 'KTP') return f.hasSetorKtp;
-      return true;
+      return f.matchesStatusFilter(statusFilter);
     }).toList();
   }
 
-  // Statistik Realisasi Penebusan
   Map<String, dynamic> getStats() {
-    final total = _farmers.length;
-    final sudah = _farmers.where((f) => f.isSudahAmbil).length;
+    final total = _erdkkFarmers.length;
+    final sudah = _erdkkFarmers.where((f) => f.isSudahAmbil).length;
     final belum = total - sudah;
 
     int totalSakUrea = 0;
     int totalSakNpk = 0;
     int totalSakOrganik = 0;
 
-    for (final f in _farmers) {
+    for (final f in _erdkkFarmers) {
       if (f.isSudahAmbil) {
-        totalSakUrea += int.tryParse(f.ureaSak) ?? 0;
-        totalSakNpk += int.tryParse(f.npkSak) ?? 0;
-        totalSakOrganik += int.tryParse(f.organikSak) ?? 0;
+        totalSakUrea += f.ureaSakInt;
+        totalSakNpk += f.npkSakInt;
+        totalSakOrganik += f.organikSakInt;
       }
     }
 
@@ -402,6 +593,7 @@ class DataService extends ChangeNotifier {
 
     return {
       'total': total,
+      'totalNonErdkk': _nonErdkkFarmers.length,
       'sudah': sudah,
       'belum': belum,
       'persen': persen,
@@ -412,13 +604,11 @@ class DataService extends ChangeNotifier {
     };
   }
 
-  // Rekap 10 Kloter Real sesuai Google Sheets (153 Petani di Kloter 1-9, Kloter 10 Kosong)
   List<KloterGroup> getKloters() {
     if (_kloters.isNotEmpty) {
       return _kloters;
     }
 
-    // Fallback jika belum terload dari seed
     return [
       KloterGroup(
         nomor: 1,
@@ -427,7 +617,7 @@ class DataService extends ChangeNotifier {
         lokasi: 'Kios Resmi Poktan Sri Mulyo, Kediren',
         status: 'Selesai Distribusi',
         pemberiKuasa: 'RINI BUDI LESTARI',
-        members: _farmers.take(20).toList(),
+        members: _erdkkFarmers.take(20).toList(),
       ),
       KloterGroup(
         nomor: 10,
@@ -444,10 +634,11 @@ class DataService extends ChangeNotifier {
   List<Farmer> _generateFallbackSeed() {
     return [
       Farmer(
+        sheetRow: 2,
         no: '1',
         nik: '3520032402810001',
         nama: 'AGUS JAENURI',
-        lahan: '0.32',
+        lahan: '0,32',
         status: 'SUDAH AMBIL, SETOR KTP',
         urea: '80',
         npk: '75',
@@ -455,19 +646,7 @@ class DataService extends ChangeNotifier {
         ureaSak: '1',
         npkSak: '1',
         organikSak: '1',
-      ),
-      Farmer(
-        no: '2',
-        nik: '3520030510650001',
-        nama: 'WIR SADIRUN',
-        lahan: '0.41',
-        status: 'SUDAH AMBIL, SURAT KUASA',
-        urea: '102',
-        npk: '96',
-        organik: '76',
-        ureaSak: '2',
-        npkSak: '2',
-        organikSak: '2',
+        uang: 'Rp 250.000',
       ),
     ];
   }

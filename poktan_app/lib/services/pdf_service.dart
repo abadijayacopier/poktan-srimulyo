@@ -381,16 +381,15 @@ class PdfService {
     return _savePdfFile('surat_kuasa_${kloter.nama.toLowerCase().replaceAll(' ', '_')}.pdf', bytes);
   }
 
-  /// Ekspor Kartu Jatah Alokasi Petani ke format PDF Resmi (Ukuran KTP / A5)
+  /// Ekspor Kartu Jatah Alokasi Petani ke format PDF Resmi (Ukuran A5) - Murni Data Google Sheets
   static Future<File> generateFarmerPdf(Farmer farmer, {String? kloterNama}) async {
     final pdf = pw.Document();
     final now = DateTime.now();
     final tglCetak = '${now.day.toString().padLeft(2, '0')}-${now.month.toString().padLeft(2, '0')}-${now.year}';
-    final uSak = int.tryParse(farmer.ureaSak) ?? 0;
-    final nSak = int.tryParse(farmer.npkSak) ?? 0;
-    final oSak = int.tryParse(farmer.organikSak) ?? 0;
+    final uSak = farmer.ureaSakInt;
+    final nSak = farmer.npkSakInt;
+    final oSak = farmer.organikSakInt;
     final totalSak = uSak + nSak + oSak;
-    final biayaHet = (uSak * 112500) + (nSak * 115000) + (oSak * 32000);
 
     pdf.addPage(
       pw.Page(
@@ -432,40 +431,51 @@ class PdfService {
                       mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                       children: [
                         pw.Text('NAMA PETANI : ${farmer.nama}', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
-                        pw.Text('No. Urut: ${farmer.no}', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.green900)),
+                        if (farmer.no.isNotEmpty)
+                          pw.Text('No. Urut: ${farmer.no}', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.green900)),
                       ],
                     ),
                     pw.SizedBox(height: 3),
-                    pw.Text('NIK         : ${farmer.nik}', style: const pw.TextStyle(fontSize: 9)),
-                    pw.Text('Luas Lahan  : ${farmer.effectiveLahan.toStringAsFixed(2)} Ha (${(farmer.effectiveLahan * 700).toStringAsFixed(0)} Ru / Bata)', style: const pw.TextStyle(fontSize: 9)),
+                    pw.Text('NIK         : ${farmer.nik.isNotEmpty ? farmer.nik : "-"}', style: const pw.TextStyle(fontSize: 9)),
+                    if (farmer.ibuKandung.isNotEmpty)
+                      pw.Text('Ibu Kandung : ${farmer.ibuKandung.toUpperCase()}', style: const pw.TextStyle(fontSize: 8.5)),
+                    pw.Text('Alamat      : ${farmer.displayAlamat}', style: const pw.TextStyle(fontSize: 8.5)),
+                    pw.Text(
+                      farmer.effectiveLahan > 0
+                          ? 'Luas Lahan  : ${farmer.effectiveLahan.toStringAsFixed(2)} Ha (${(farmer.effectiveLahan * 700).toStringAsFixed(0)} Ru)'
+                          : 'Luas Lahan  : ${farmer.displayLahanErdkk}',
+                      style: const pw.TextStyle(fontSize: 9),
+                    ),
                     pw.Text('Kloter      : ${kloterNama ?? "Kloter e-RDKK Poktan Sri Mulyo"}', style: const pw.TextStyle(fontSize: 9)),
-                    pw.Text('Status Kios : ${farmer.status}', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: farmer.isSudahAmbil ? PdfColors.green900 : PdfColors.orange800)),
+                    pw.Text('Status Kios : ${farmer.status.isNotEmpty ? farmer.status : "-"}', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: farmer.isSudahAmbil ? PdfColors.green900 : PdfColors.orange800)),
+                    if (farmer.hasUang)
+                      pw.Text('Nominal     : ${farmer.uang}', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.green900)),
+                    if (farmer.ket.isNotEmpty)
+                      pw.Text('Catatan     : ${farmer.ket}', style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey800)),
                   ],
                 ),
               ),
 
               pw.SizedBox(height: 12),
 
-              // Tabel Jatah Pupuk
-              pw.Text('RINCIAN KUOTA PUPUK BERSUBSIDI:', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
+              // Tabel Jatah Pupuk (Murni Kolom G-L Sheet ALOKASI PEMBAGIAN)
+              pw.Text('RINCIAN KUOTA PUPUK BERSUBSIDI (SHEET ALOKASI PEMBAGIAN):', style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold)),
               pw.SizedBox(height: 6),
               pw.TableHelper.fromTextArray(
-                headers: ['Jenis Pupuk', 'Alokasi (Kg)', 'Jatah (Sak)', 'HET Kios @ Sak', 'Subtotal Estimasi'],
+                headers: ['Jenis Pupuk', 'Alokasi (Kg)', 'Jatah Fisik (Sak)'],
                 data: [
-                  ['Urea (50 kg)', '${farmer.urea} kg', '$uSak Sak', 'Rp 112.500', 'Rp ${uSak * 112500}'],
-                  ['NPK Phonska (50 kg)', '${farmer.npk} kg', '$nSak Sak', 'Rp 115.000', 'Rp ${nSak * 115000}'],
-                  ['Petroganik (40 kg)', '${farmer.organik} kg', '$oSak Sak', 'Rp 32.000', 'Rp ${oSak * 32000}'],
-                  ['TOTAL KESELURUHAN', '-', '$totalSak Sak', '-', 'Rp $biayaHet'],
+                  ['Urea (50 kg)', farmer.urea.isEmpty ? '-' : '${farmer.urea} kg', '$uSak Sak'],
+                  ['NPK Phonska (50 kg)', farmer.npk.isEmpty ? '-' : '${farmer.npk} kg', '$nSak Sak'],
+                  ['Organik (40 kg)', farmer.organik.isEmpty ? '-' : '${farmer.organik} kg', '$oSak Sak'],
+                  ['TOTAL KESELURUHAN', '-', '$totalSak Sak'],
                 ],
-                headerStyle: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+                headerStyle: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
                 headerDecoration: const pw.BoxDecoration(color: PdfColors.green800),
-                cellStyle: const pw.TextStyle(fontSize: 7.5),
+                cellStyle: const pw.TextStyle(fontSize: 8),
                 cellAlignments: {
                   0: pw.Alignment.centerLeft,
                   1: pw.Alignment.center,
                   2: pw.Alignment.center,
-                  3: pw.Alignment.centerRight,
-                  4: pw.Alignment.centerRight,
                 },
               ),
 
@@ -481,10 +491,10 @@ class PdfService {
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Text('PETUNJUK PENEBUSAN DI KIOS POKTAN SRI MULYO:', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold)),
+                    pw.Text('ALOKASI RESMI DARI KEMENTERIAN PERTANIAN:', style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold)),
                     pw.SizedBox(height: 2),
-                    pw.Text('1. Wajib membawa KTP Asli / Surat Kuasa yang telah ditandatangani perwakilan kloter.', style: const pw.TextStyle(fontSize: 7)),
-                    pw.Text('2. Menyiapkan uang pas sesuai HET resmi pemerintah pada saat pengambilan di kios.', style: const pw.TextStyle(fontSize: 7)),
+                    pw.Text('1. Wajib membawa KTP Asli / Surat Kuasa saat penebusan di Kios Poktan Sri Mulyo.', style: const pw.TextStyle(fontSize: 7)),
+                    pw.Text('2. Alokasi dihitung resmi dari luas lahan e-RDKK MT3 2026.', style: const pw.TextStyle(fontSize: 7)),
                     pw.Text('3. Kios berlokasi di Dusun Selungguh RT 006 RW 001 Desa Kediren (Ketua Poktan: SUPRIYANTO).', style: const pw.TextStyle(fontSize: 7)),
                   ],
                 ),
@@ -533,12 +543,25 @@ class PdfService {
       }
     } catch (_) {}
 
-    // Fallback ke penyimpanan aplikasi
-    final appDir = Directory('/data/data/com.example.poktan_srimulyo/files');
-    if (!await appDir.exists()) {
-      await appDir.create(recursive: true);
+    // Fallback ke penyimpanan internal aplikasi yang terdaftar di FileProvider
+    final candidates = [
+      '/data/user/0/com.poktan.srimulyo.poktan_srimulyo/files',
+      '/data/data/com.poktan.srimulyo.poktan_srimulyo/files',
+      Directory.systemTemp.path,
+    ];
+    for (final path in candidates) {
+      try {
+        final dir = Directory(path);
+        if (!await dir.exists()) {
+          await dir.create(recursive: true);
+        }
+        final file = File('${dir.path}/$filename');
+        await file.writeAsBytes(bytes);
+        return file;
+      } catch (_) {}
     }
-    final file = File('${appDir.path}/$filename');
+
+    final file = File('${Directory.systemTemp.path}/$filename');
     await file.writeAsBytes(bytes);
     return file;
   }

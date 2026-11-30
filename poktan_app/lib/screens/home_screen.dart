@@ -6,10 +6,12 @@ import '../models/kloter.dart';
 import '../services/auth_service.dart';
 import '../services/data_service.dart';
 import '../services/pdf_service.dart';
+import '../services/update_service.dart';
 import '../widgets/farmer_card.dart';
 import '../widgets/gojek_search_bar.dart';
 import '../widgets/gojek_service_icon.dart';
 import '../widgets/gojek_wallet_card.dart';
+import '../widgets/status_badge.dart';
 import 'cek_petani_screen.dart';
 import 'drop_gudang_screen.dart';
 import 'kalkulator_lep_screen.dart';
@@ -36,10 +38,13 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    // Otomatis sinkron online di latar belakang saat aplikasi dibuka
+    // Otomatis sinkron live Google Sheets & cek pembaruan aplikasi saat dibuka
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_dataService.lastSync == null) {
+      if (!_dataService.hasOnlineSynced && !_dataService.isLoading) {
         _dataService.syncOnline();
+      }
+      if (mounted) {
+        UpdateService.checkAndPromptUpdate(context);
       }
     });
   }
@@ -100,17 +105,20 @@ class _HomeScreenState extends State<HomeScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     elevation: 0,
                   ),
-                  icon: const Icon(Icons.copy, size: 18),
-                  label: const Text('Salin Lokasi Berkas PDF', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: file.path));
+                  icon: const Icon(Icons.open_in_new, size: 18),
+                  label: const Text('Buka Berkas PDF Sekarang', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                  onPressed: () async {
                     Navigator.pop(ctx);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Lokasi berkas PDF berhasil disalin!'),
-                        backgroundColor: GojekColors.primaryDark,
-                      ),
-                    );
+                    final opened = await UpdateService.openPdfFile(file.path);
+                    if (!opened && mounted) {
+                      Clipboard.setData(ClipboardData(text: file.path));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Lokasi berkas PDF disalin ke papan klip.'),
+                          backgroundColor: GojekColors.primaryDark,
+                        ),
+                      );
+                    }
                   },
                 ),
               ),
@@ -137,8 +145,8 @@ class _HomeScreenState extends State<HomeScreen> {
         final farmer = _authService.currentFarmer;
         final isAdminOrOperator = _authService.isAdmin || _authService.isGiarno;
         final stats = _dataService.getStats();
-        final totalPetani = stats['total'] as int? ?? 195;
-        final persenPenyaluran = stats['persen'] as double? ?? 88.0;
+        final totalPetani = stats['total'] as int? ?? 194;
+        final persenPenyaluran = stats['persen'] as double? ?? 84.0;
         final recentFarmers = _dataService.farmers.take(4).toList();
 
         return Scaffold(
@@ -162,7 +170,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Baris Profil & Sinkronisasi
+                          // Baris Profil & Akun
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
@@ -211,11 +219,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ),
                                 ],
                               ),
-                              // Tombol Akun / Keluar
                               InkWell(
                                 onTap: () {
                                   if (_authService.isLoggedIn) {
-                                    widget.onTabChange(isPetani ? 2 : 3); // Ke Profil
+                                    widget.onTabChange(isPetani ? 2 : 3);
                                   } else {
                                     _authService.logout();
                                   }
@@ -255,24 +262,42 @@ class _HomeScreenState extends State<HomeScreen> {
 
                           const SizedBox(height: 10),
 
-                          // Indikator Sinkronisasi Google Sheets
+                          // Indikator Sinkronisasi Live Google Sheets
                           InkWell(
                             onTap: () async {
-                              ScaffoldMessenger.of(context).showSnackBar(
+                              final messenger = ScaffoldMessenger.of(context);
+                              messenger.showSnackBar(
                                 const SnackBar(
-                                  content: Text('Menyinkronkan data langsung dengan Google Sheets...'),
+                                  content: Text('Menyinkronkan data live langsung dengan Google Sheets...'),
                                   duration: Duration(seconds: 1),
                                 ),
                               );
-                              await _dataService.syncOnline();
+                              final ok = await _dataService.syncOnline();
+                              if (mounted) {
+                                messenger.showSnackBar(
+                                  SnackBar(
+                                    content: Text(ok
+                                        ? 'Sinkronisasi Google Sheets berhasil!'
+                                        : 'Gagal terhubung ke Google Sheets, menggunakan data tersimpan.'),
+                                    backgroundColor: ok ? GojekColors.primaryDark : GojekColors.orange,
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              }
                             },
                             borderRadius: BorderRadius.circular(8),
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                               decoration: BoxDecoration(
-                                color: GojekColors.primarySoft.withValues(alpha: 0.6),
+                                color: _dataService.hasOnlineSynced
+                                    ? GojekColors.primarySoft.withValues(alpha: 0.7)
+                                    : Colors.amber.shade50,
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: GojekColors.primary.withValues(alpha: 0.2)),
+                                border: Border.all(
+                                  color: _dataService.hasOnlineSynced
+                                      ? GojekColors.primary.withValues(alpha: 0.25)
+                                      : Colors.amber.shade300,
+                                ),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -284,16 +309,33 @@ class _HomeScreenState extends State<HomeScreen> {
                                       child: CircularProgressIndicator(strokeWidth: 2, color: GojekColors.primaryDark),
                                     )
                                   else
-                                    const Icon(Icons.sync, size: 12, color: GojekColors.primaryDark),
+                                    Icon(
+                                      _dataService.hasOnlineSynced ? Icons.cloud_done : Icons.sync,
+                                      size: 13,
+                                      color: _dataService.hasOnlineSynced ? GojekColors.primaryDark : Colors.amber.shade900,
+                                    ),
                                   const SizedBox(width: 6),
-                                  Text(
-                                    _dataService.isLoading
-                                        ? 'Sinkronisasi Google Sheets...'
-                                        : '● Google Sheets: Tersinkron (${_dataService.farmers.length} Petani)',
-                                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: GojekColors.primaryDark),
+                                  Flexible(
+                                    child: Text(
+                                      _dataService.isLoading
+                                          ? 'Menyinkronkan Google Sheets...'
+                                          : _dataService.hasOnlineSynced
+                                              ? '● Live Google Sheets (${_dataService.farmers.length} e-RDKK)'
+                                              : '● Ketuk untuk Sinkron Google Sheets',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        color: _dataService.hasOnlineSynced ? GojekColors.primaryDark : Colors.amber.shade900,
+                                      ),
+                                    ),
                                   ),
                                   const SizedBox(width: 4),
-                                  const Icon(Icons.refresh, size: 11, color: GojekColors.primaryDark),
+                                  Icon(
+                                    Icons.refresh,
+                                    size: 11,
+                                    color: _dataService.hasOnlineSynced ? GojekColors.primaryDark : Colors.amber.shade900,
+                                  ),
                                 ],
                               ),
                             ),
@@ -323,15 +365,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
 
                     // ========================================================
-                    // TAMPILAN 1: KHUSUS PETANI ANGGOTA
-                    // Menu admin / grid tidak tampil, hanya alokasi petani tsb
+                    // TAMPILAN 1: KHUSUS PETANI ANGGOTA (MURNI DATA SHEET PETANI)
                     // ========================================================
                     if (isPetani && farmer != null) ...[
                       _buildPortalPetani(farmer),
                     ] else if (isAdminOrOperator) ...[
                       // ========================================================
                       // TAMPILAN 2: ADMIN & OPERATOR (GIARNO)
-                      // Tampilkan Dashboard Lengkap (Kantong Tani & 8-Grid Menu)
                       // ========================================================
                       _buildAdminDashboard(stats, totalPetani, persenPenyaluran, recentFarmers),
                     ] else ...[
@@ -350,26 +390,27 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ==========================================================
-  // WIDGET PORTAL PETANI (HANYA MENAMPILKAN DATA PETANI LOGIN)
+  // PORTAL PETANI: 100% SESUAI DATA SHEET ALOKASI PEMBAGIAN
+  // Nominal uang HANYA tampil jika memang ada di sheet (Kolom M)!
   // ==========================================================
   Widget _buildPortalPetani(Farmer farmer) {
-    final uSak = int.tryParse(farmer.ureaSak) ?? 0;
-    final nSak = int.tryParse(farmer.npkSak) ?? 0;
-    final oSak = int.tryParse(farmer.organikSak) ?? 0;
+    final uSak = farmer.ureaSakInt;
+    final nSak = farmer.npkSakInt;
+    final oSak = farmer.organikSakInt;
     final totalSak = uSak + nSak + oSak;
-    final estimasiBiaya = (uSak * 112500) + (nSak * 115000) + (oSak * 32000);
 
     // Cari kloter petani
     final kloters = _dataService.getKloters();
     KloterGroup? myKloter;
     for (final k in kloters) {
-      if (k.members.any((m) => m.nik == farmer.nik || m.nama.toUpperCase() == farmer.nama.toUpperCase())) {
+      if (k.members.any((m) => (farmer.nik.isNotEmpty && m.nik == farmer.nik) || m.nama.toUpperCase() == farmer.nama.toUpperCase())) {
         myKloter = k;
         break;
       }
     }
 
     final isSudahAmbil = farmer.isSudahAmbil;
+    final hasTtl = farmer.tempatLahir.isNotEmpty || farmer.tanggalLahir.isNotEmpty;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -378,15 +419,15 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           const SizedBox(height: 14),
 
-          // 1. KARTU STATUS PENEBUSAN & KTP
+          // 1. KARTU STATUS PENEBUSAN (MURNI DARI KOLOM F & N GOOGLE SHEET)
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: isSudahAmbil ? const Color(0xFFE8F5E9) : const Color(0xFFFFF3E0),
+              color: isSudahAmbil ? const Color(0xFFE8F5E9) : const Color(0xFFFFF7ED),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: isSudahAmbil ? const Color(0xFF81C784) : const Color(0xFFFFB74D),
-                width: 1.5,
+                color: isSudahAmbil ? const Color(0xFF81C784) : const Color(0xFFFDBA74),
+                width: 1.4,
               ),
               boxShadow: [
                 BoxShadow(
@@ -403,8 +444,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
-                      isSudahAmbil ? Icons.verified : Icons.error_outline,
-                      color: isSudahAmbil ? GojekColors.primaryDark : Colors.deepOrange,
+                      isSudahAmbil ? Icons.verified : Icons.schedule,
+                      color: isSudahAmbil ? GojekColors.primaryDark : const Color(0xFFC2410C),
                       size: 26,
                     ),
                     const SizedBox(width: 10),
@@ -413,22 +454,25 @@ class _HomeScreenState extends State<HomeScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            isSudahAmbil ? 'STATUS: SUDAH DIAMBIL / SELESAI' : 'STATUS: BELUM DIAMBIL (SETOR KTP)',
+                            isSudahAmbil ? 'STATUS PENEBUSAN: SUDAH AMBIL' : 'STATUS PENEBUSAN: BELUM AMBIL',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: 12.5,
                               fontWeight: FontWeight.w900,
-                              color: isSudahAmbil ? GojekColors.primaryDark : Colors.deepOrange.shade900,
+                              color: isSudahAmbil ? GojekColors.primaryDark : const Color(0xFF9A3412),
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 6),
+                          // Tampilkan SEMUA status chip dari Kolom F Google Sheet secara akurat
+                          StatusChipsWrap(tags: farmer.statusTags, fontSize: 10),
+                          const SizedBox(height: 8),
                           Text(
                             isSudahAmbil
-                                ? 'Alokasi pupuk bersubsidi MT3 2026 Anda telah diserahkan di Kios Poktan Sri Mulyo.'
+                                ? 'Alokasi pupuk bersubsidi MT3 2026 Anda tercatat sudah ditebus di Kios Poktan Sri Mulyo.'
                                 : 'Silakan datang ke Kios Poktan Sri Mulyo di Dusun Selungguh RT 006 dengan membawa KTP Asli / Surat Kuasa untuk verifikasi penebusan.',
                             style: TextStyle(
                               fontSize: 11,
                               height: 1.35,
-                              color: isSudahAmbil ? Colors.green.shade900 : Colors.deepOrange.shade800,
+                              color: isSudahAmbil ? Colors.green.shade900 : const Color(0xFF9A3412),
                             ),
                           ),
                         ],
@@ -436,23 +480,23 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                 ),
-                if (farmer.ket.isNotEmpty) ...[
+                if (farmer.ket.trim().isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: Colors.black12),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.info_outline, size: 14, color: Colors.blueGrey),
+                        const Icon(Icons.sticky_note_2_outlined, size: 15, color: Color(0xFFB45309)),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             'Catatan Kios: ${farmer.ket}',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.black87),
+                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.black87),
                           ),
                         ),
                       ],
@@ -463,9 +507,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
-          // 2. KARTU RINCIAN JATAH ALOKASI RESMI (e-RDKK MT3 2026)
+          // 2. KARTU RINCIAN JATAH ALOKASI RESMI (100% SESUAI GOOGLE SHEET ALOKASI PEMBAGIAN)
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
@@ -490,35 +534,86 @@ class _HomeScreenState extends State<HomeScreen> {
                       'Jatah Alokasi Pupuk Resmi',
                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: GojekColors.textPrimary),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: GojekColors.primarySoft,
-                        borderRadius: BorderRadius.circular(8),
+                    if (farmer.no.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: GojekColors.primarySoft,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          'No. Urut: ${farmer.no}',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: GojekColors.primaryDark),
+                        ),
                       ),
-                      child: Text(
-                        'No. Urut: ${farmer.no}',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: GojekColors.primaryDark),
-                      ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'NIK: ${farmer.nik} · Luas Lahan: ${farmer.effectiveLahan} Ha (${(farmer.effectiveLahan * 700).toStringAsFixed(0)} Ru)',
+                  farmer.effectiveLahan > 0
+                      ? 'NIK: ${farmer.nik} · Luas Lahan: ${farmer.effectiveLahan.toStringAsFixed(2)} Ha (${(farmer.effectiveLahan * 700).toStringAsFixed(0)} Ru)'
+                      : 'NIK: ${farmer.nik} · Luas Lahan: ${farmer.displayLahanErdkk}',
                   style: const TextStyle(fontSize: 11, color: GojekColors.textSecondary),
                 ),
+
+                // Biodata e-RDKK dari sheet ALOKASI ERDKK (jika ada)
+                if (hasTtl || farmer.ibuKandung.isNotEmpty || farmer.alamat.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: GojekColors.background,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: GojekColors.border),
+                    ),
+                    child: Column(
+                      children: [
+                        if (hasTtl)
+                          _buildMiniRow(
+                            'Tempat, Tgl Lahir',
+                            [farmer.tempatLahir, farmer.tanggalLahir].where((e) => e.isNotEmpty).join(', '),
+                          ),
+                        if (farmer.ibuKandung.isNotEmpty)
+                          _buildMiniRow('Nama Ibu Kandung', farmer.ibuKandung.toUpperCase()),
+                        _buildMiniRow('Alamat Domisili', farmer.displayAlamat),
+                      ],
+                    ),
+                  ),
+                ],
+
                 const SizedBox(height: 14),
                 Container(height: 1, color: GojekColors.divider),
                 const SizedBox(height: 14),
 
-                // 3 Kolom Pupuk: Urea, NPK, Petroganik
+                // 3 Kolom Pupuk: Urea, NPK, Organik (Murni sesuai Kolom G–L Sheet)
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _buildPupukBox('Urea (50kg)', '${farmer.urea} kg', '$uSak Sak', Colors.green),
-                    _buildPupukBox('NPK (50kg)', '${farmer.npk} kg', '$nSak Sak', Colors.orange),
-                    _buildPupukBox('Organik (40kg)', '${farmer.organik} kg', '$oSak Sak', Colors.brown),
+                    Expanded(
+                      child: _buildPupukBox(
+                        'Urea (50kg)',
+                        farmer.urea.isEmpty ? '-' : '${farmer.urea} kg',
+                        '$uSak Sak',
+                        Colors.green.shade700,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildPupukBox(
+                        'NPK (50kg)',
+                        farmer.npk.isEmpty ? '-' : '${farmer.npk} kg',
+                        '$nSak Sak',
+                        Colors.orange.shade800,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _buildPupukBox(
+                        'Organik (40kg)',
+                        farmer.organik.isEmpty ? '-' : '${farmer.organik} kg',
+                        '$oSak Sak',
+                        Colors.brown.shade700,
+                      ),
+                    ),
                   ],
                 ),
 
@@ -526,39 +621,57 @@ class _HomeScreenState extends State<HomeScreen> {
                 Container(height: 1, color: GojekColors.divider),
                 const SizedBox(height: 12),
 
-                // Total Sak & Estimasi Biaya HET
+                // Total Sak + Nominal Uang HANYA MUNCUL JIKA ADA DI SHEET ALOKASI PEMBAGIAN (Kolom M)!
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Total Pupuk Diterima', style: TextStyle(fontSize: 11, color: GojekColors.textSecondary)),
+                        const Text('Total Alokasi Pupuk', style: TextStyle(fontSize: 11, color: GojekColors.textSecondary)),
                         Text('$totalSak Sak Pupuk', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: GojekColors.textPrimary)),
                       ],
                     ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        const Text('Estimasi Biaya HET', style: TextStyle(fontSize: 11, color: GojekColors.textSecondary)),
-                        Text(
-                          farmer.uang.isNotEmpty ? farmer.uang : 'Rp ${estimasiBiaya.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (m) => '${m[1]}.')}',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: GojekColors.primaryDark),
-                        ),
-                      ],
-                    ),
+                    if (farmer.hasUang)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          const Text('Nominal Pembayaran (Kios)', style: TextStyle(fontSize: 11, color: GojekColors.textSecondary)),
+                          Text(
+                            farmer.uang,
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: GojekColors.primaryDark, fontFamily: 'monospace'),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                const Text(
-                  '* Sesuai HET Pemerintah: Urea Rp 112.500/sak (Rp 2.250/kg) • NPK Rp 115.000/sak (Rp 2.300/kg) • Organik Rp 32.000/sak (Rp 800/kg)',
-                  style: TextStyle(fontSize: 9.5, color: GojekColors.textMuted, fontStyle: FontStyle.italic),
+
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    color: GojekColors.background,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.gavel, size: 13, color: GojekColors.primaryDark),
+                      SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Alokasi resmi dari Kementerian Pertanian berdasarkan luas lahan e-RDKK MT3 2026. Data ditampilkan murni sesuai sheet ALOKASI PEMBAGIAN Poktan Sri Mulyo.',
+                          style: TextStyle(fontSize: 9.5, color: GojekColors.textSecondary, height: 1.3),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
           // 3. KARTU INFO KLOTER PENEBUSAN
           Container(
@@ -590,7 +703,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
 
           // 4. TOMBOL AKSI PETANI
           SizedBox(
@@ -621,11 +734,11 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: const Icon(Icons.chat, size: 18),
               label: const Text('Hubungi Kios / Admin WhatsApp', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
               onPressed: () {
-                const waPesan = 'Halo Pengurus Poktan Sri Mulyo, saya ingin menanyakan penebusan pupuk bersubsidi MT3.';
-                Clipboard.setData(const ClipboardData(text: waPesan));
+                final waPesan = 'Halo Pengurus Poktan Sri Mulyo, saya ${farmer.nama} (NIK: ${farmer.nik}) ingin menanyakan penebusan pupuk bersubsidi MT3.';
+                Clipboard.setData(ClipboardData(text: waPesan));
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('Nomor Kios Poktan: +62 856-5562-0979 (Teks disalin ke papan klip)'),
+                    content: Text('Nomor Kios Poktan: 0856-5562-0979 (Pesan disalin ke papan klip)'),
                     backgroundColor: Color(0xFF25D366),
                   ),
                 );
@@ -659,9 +772,27 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildMiniRow(String label, String val) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 10.5, color: GojekColors.textSecondary)),
+          Flexible(
+            child: Text(
+              val,
+              textAlign: TextAlign.end,
+              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: GojekColors.textPrimary),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildPupukBox(String label, String kg, String sak, Color color) {
     return Container(
-      width: 95,
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
@@ -727,7 +858,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           child: Column(
             children: [
-              // Row 1 of 4 Services (Distribusi, Kloter, Drop Gudang DP, Laporan)
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
@@ -735,7 +865,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     title: 'GoTani',
                     icon: Icons.search,
                     backgroundColor: const Color(0xFF00AA13),
-                    badgeText: 'Distribusi',
+                    badgeText: 'Alokasi',
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CekPetaniScreen())),
                   ),
                   GojekServiceIcon(
@@ -772,7 +902,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               const SizedBox(height: 18),
-              // Row 2 of 4 Services
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
@@ -839,11 +968,11 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Row(
             children: [
               _buildPromoCard(
-                title: 'Penebusan Pupuk MT3 Dibuka',
-                desc: 'Bawa KTP Asli atau Surat Kuasa ke Kios Poktan Sri Mulyo.',
-                badge: 'Wajib KTP',
+                title: 'Edit Alokasi Live Google Sheets',
+                desc: 'Ubah status multi-pilihan, Revisi Lahan, Uang & Keterangan langsung sinkron ke sheet.',
+                badge: 'Sinkron 2-Arah',
                 color: const Color(0xFF00AA13),
-                icon: Icons.verified_user,
+                icon: Icons.sync,
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CekPetaniScreen())),
               ),
               const SizedBox(width: 12),

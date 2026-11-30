@@ -1,0 +1,12 @@
+{
+  "version": "1.5.0",
+  "versionCode": 5,
+  "apkUrl": "https://github.com/abadijayacopier/poktan-srimulyo/raw/main/poktan-srimulyo-release.apk",
+  "changelog": [
+    "Sinkronisasi 2-arah (Baca & Simpan langsung) ke Google Sheets ALOKASI PEMBAGIAN & ALOKASI ERDKK",
+    "Nominal Uang pada portal Petani murni mengikuti data Google Sheets (jika kosong tidak menampilkan harga estimasi)",
+    "Form Edit Alokasi GoTani persis aplikasi web (multi-pilihan status, Revisi Lahan Asli, Sak, Uang, Keterangan, Tab e-RDKK & Non-eRDKK)",
+    "Fitur Pembaruan Otomatis Dalam Aplikasi (notifikasi update, progress download APK, dan langsung install)"
+  ],
+  "updatedAt": "2026-11-30"
+}
