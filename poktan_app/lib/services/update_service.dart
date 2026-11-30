@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../constants/theme.dart';
+import 'notification_service.dart';
 
 class AppUpdateInfo {
   final String version;
@@ -28,7 +29,7 @@ class AppUpdateInfo {
       }
     }
     return AppUpdateInfo(
-      version: json['version']?.toString() ?? '1.5.0',
+      version: json['version']?.toString() ?? '1.6.0',
       versionCode: int.tryParse(json['versionCode']?.toString() ?? '0') ?? 0,
       apkUrl: json['apkUrl']?.toString() ??
           'https://github.com/abadijayacopier/poktan-srimulyo/raw/main/poktan-srimulyo-release.apk',
@@ -44,8 +45,8 @@ class UpdateService {
   static const String versionJsonUrl =
       'https://raw.githubusercontent.com/abadijayacopier/poktan-srimulyo/main/version.json';
 
-  static const String fallbackVersionName = '1.5.0';
-  static const int fallbackVersionCode = 5;
+  static const String fallbackVersionName = '1.6.0';
+  static const int fallbackVersionCode = 6;
 
   static bool _hasCheckedThisLaunch = false;
 
@@ -130,6 +131,15 @@ class UpdateService {
       }
       return;
     }
+
+    NotificationService().addNotification(
+      id: 'app_update_${updateInfo.versionCode}',
+      title: 'Pembaruan Tersedia (v${updateInfo.version})',
+      message: 'Versi terbaru Poktan Sri Mulyo siap diunduh dan dipasang langsung dari aplikasi.',
+      icon: Icons.system_update,
+      color: const Color(0xFF1565C0),
+      actionRoute: 'update',
+    );
 
     _showUpdateDialog(context, updateInfo);
   }

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../constants/theme.dart';
-import '../services/data_service.dart';
-
 import '../services/auth_service.dart';
+import '../services/bluetooth_printer_service.dart';
+import '../services/data_service.dart';
 import '../services/update_service.dart';
+import 'kasir_screen.dart';
+import 'log_aktivitas_screen.dart';
 import 'login_screen.dart';
+import 'printer_settings_screen.dart';
 
 class ProfilScreen extends StatefulWidget {
   const ProfilScreen({super.key});
@@ -17,6 +20,7 @@ class ProfilScreen extends StatefulWidget {
 class _ProfilScreenState extends State<ProfilScreen> {
   final DataService _dataService = DataService();
   final AuthService _authService = AuthService();
+  final BluetoothPrinterService _printerService = BluetoothPrinterService();
   bool _isSyncing = false;
 
   void _syncData() async {
@@ -43,7 +47,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: _authService,
+      listenable: Listenable.merge([_authService, _printerService]),
       builder: (context, _) {
         final isPetani = _authService.isPetani;
         final isPengurus = _authService.isPengurus;
@@ -194,6 +198,52 @@ class _ProfilScreenState extends State<ProfilScreen> {
                   ],
                 ),
               ),
+
+              if (isPengurus) ...[
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: GojekColors.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Perangkat Kios & Audit', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 12),
+                      _buildContactTile(
+                        icon: Icons.point_of_sale,
+                        title: 'Kasir & Nota Pupuk (GoKasir)',
+                        subtitle: 'Transaksi kios, hitung kembalian & cetak struk',
+                        color: const Color(0xFF00AA13),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KasirScreen())),
+                      ),
+                      const SizedBox(height: 8),
+                      _buildContactTile(
+                        icon: _printerService.isConnected ? Icons.bluetooth_connected : Icons.print,
+                        title: 'Pengaturan Printer Bluetooth',
+                        subtitle: _printerService.isConnected
+                            ? 'Terhubung: ${_printerService.savedName ?? "Printer Thermal"} (${_printerService.paperMm}mm)'
+                            : (_printerService.savedName != null
+                                ? 'Tersimpan: ${_printerService.savedName} · Ketuk untuk hubungkan'
+                                : 'Atur printer thermal 58mm/80mm & kop nota'),
+                        color: _printerService.isConnected ? GojekColors.primary : const Color(0xFF1565C0),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrinterSettingsScreen())),
+                      ),
+                      const SizedBox(height: 8),
+                      _buildContactTile(
+                        icon: Icons.history_edu,
+                        title: 'Log Aktivitas & Audit Sistem',
+                        subtitle: 'Rekam jejak login, kasir, ubah alokasi & kloter',
+                        color: const Color(0xFF334155),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LogAktivitasScreen())),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
 
               const SizedBox(height: 16),
 
@@ -452,7 +502,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                 Container(height: 1, width: 120, color: GojekColors.divider),
                 const SizedBox(height: 12),
                 const Text(
-                  'Poktan Sri Mulyo Mobile v1.5.0',
+                  'Poktan Sri Mulyo Mobile v1.6.0',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: GojekColors.textPrimary),
                 ),
                 const SizedBox(height: 3),

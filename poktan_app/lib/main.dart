@@ -6,7 +6,9 @@ import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/profil_screen.dart';
 import 'screens/tanya_tani_screen.dart';
+import 'services/activity_log_service.dart';
 import 'services/auth_service.dart';
+import 'services/bluetooth_printer_service.dart';
 import 'services/data_service.dart';
 
 void main() async {
@@ -23,6 +25,9 @@ void main() async {
 
   final authService = AuthService();
   await authService.init();
+
+  await BluetoothPrinterService().init();
+  await ActivityLogService().init();
 
   // Tarik data live Google Sheets secara otomatis di latar belakang sejak aplikasi dibuka
   dataService.syncOnline();

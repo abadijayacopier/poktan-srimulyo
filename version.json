@@ -1,12 +1,14 @@
 {
-  "version": "1.5.0",
-  "versionCode": 5,
+  "version": "1.6.0",
+  "versionCode": 6,
   "apkUrl": "https://github.com/abadijayacopier/poktan-srimulyo/raw/main/poktan-srimulyo-release.apk",
   "changelog": [
-    "Sinkronisasi 2-arah (Baca & Simpan langsung) ke Google Sheets ALOKASI PEMBAGIAN & ALOKASI ERDKK",
-    "Nominal Uang pada portal Petani murni mengikuti data Google Sheets (jika kosong tidak menampilkan harga estimasi)",
-    "Form Edit Alokasi GoTani persis aplikasi web (multi-pilihan status, Revisi Lahan Asli, Sak, Uang, Keterangan, Tab e-RDKK & Non-eRDKK)",
-    "Fitur Pembaruan Otomatis Dalam Aplikasi (notifikasi update, progress download APK, dan langsung install)"
+    "Fitur GoKasir & Cetak Nota Thermal Bluetooth (pilih petani e-RDKK, hitung kembalian, sinkron status & nominal ke Google Sheets, cetak struk ESC/POS & kirim WhatsApp)",
+    "Menu Pengaturan Printer Bluetooth Thermal 58mm/80mm (scan perangkat, tes cetak, atur kop kios, alamat, footer, auto-print & auto-cut)",
+    "Ikon Lonceng Pusat Notifikasi dengan badge jumlah belum dibaca di halaman utama",
+    "Fitur Log Aktivitas & Audit Keamanan (tersinkron 2-arah ke tab LOG_AKTIVITAS Google Sheets + ekspor CSV)",
+    "Grafik Analitik Interaktif di halaman utama (Donut Realisasi Penebusan, Batang Alokasi Pupuk Urea/NPK/Organik, dan Kapasitas Kloter 1-10)",
+    "Fitur Tambah Kloter Surat Kuasa langsung ke Google Sheets seperti aplikasi web (validasi NIK duplikat & batas maksimal 20 petani per kloter)"
   ],
   "updatedAt": "2026-11-30"
 }

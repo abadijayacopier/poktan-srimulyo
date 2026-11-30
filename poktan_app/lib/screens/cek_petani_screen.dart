@@ -10,8 +10,9 @@ import '../widgets/status_badge.dart';
 
 class CekPetaniScreen extends StatefulWidget {
   final String? initialQuery;
+  final String? initialFilter;
 
-  const CekPetaniScreen({super.key, this.initialQuery});
+  const CekPetaniScreen({super.key, this.initialQuery, this.initialFilter});
 
   @override
   State<CekPetaniScreen> createState() => _CekPetaniScreenState();
@@ -31,6 +32,9 @@ class _CekPetaniScreenState extends State<CekPetaniScreen> {
     super.initState();
     if (widget.initialQuery != null) {
       _searchController.text = widget.initialQuery!;
+    }
+    if (widget.initialFilter != null && widget.initialFilter!.isNotEmpty) {
+      _selectedFilter = widget.initialFilter!;
     }
     _dataService.addListener(_onDataChanged);
     _authService.addListener(_onDataChanged);

@@ -1,12 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/farmer.dart';
 import '../models/kloter.dart';
 import '../models/penggarap.dart';
+import 'activity_log_service.dart';
 import 'auth_service.dart';
 import 'gas_api_service.dart';
+import 'notification_service.dart';
 
 class DataService extends ChangeNotifier {
   static final DataService _instance = DataService._internal();
@@ -21,6 +23,7 @@ class DataService extends ChangeNotifier {
   List<Farmer> _nonErdkkFarmers = [];
   List<Penggarap> _penggaraps = [];
   List<KloterGroup> _kloters = [];
+  Map<String, String> _farmerKloterMap = {}; // nik -> 'Kloter 4' / 'Mandiri / Belum'
   bool _isLoading = false;
   bool _hasOnlineSynced = false;
   DateTime? _lastSync;
@@ -31,10 +34,25 @@ class DataService extends ChangeNotifier {
   List<Farmer> get allFarmers => [..._erdkkFarmers, ..._nonErdkkFarmers];
   List<Penggarap> get penggaraps => _penggaraps;
   List<KloterGroup> get kloters => _kloters;
+  Map<String, String> get farmerKloterMap => _farmerKloterMap;
   bool get isLoading => _isLoading;
   bool get hasOnlineSynced => _hasOnlineSynced;
   DateTime? get lastSync => _lastSync;
   String get syncSource => _syncSource;
+
+  /// Cek status kloter seorang petani berdasar NIK (misal 'Kloter 7' atau 'Mandiri / Belum')
+  String getKloterStatusForNik(String nik) {
+    final clean = nik.replaceAll(RegExp(r'\s+'), '').replaceAll("'", '').trim();
+    if (_farmerKloterMap.containsKey(clean)) {
+      return _farmerKloterMap[clean]!;
+    }
+    for (final k in _kloters) {
+      if (k.members.any((m) => m.nik.replaceAll("'", '').trim() == clean)) {
+        return k.nama;
+      }
+    }
+    return 'Mandiri / Belum';
+  }
 
   File? _getLocalFile(String filename) {
     try {
@@ -388,14 +406,18 @@ class DataService extends ChangeNotifier {
         }
       }
 
-      // 4. Perbarui Kloter agar menunjuk ke objek petani live terbaru
-      await _loadKloterSeed();
+      // 4. Tarik Live Kloter 1-10 dari REKAP_KLOTER_CETAK (fallback ke seed bila gagal)
+      final kloterOk = await _syncLiveKloters();
+      if (!kloterOk) {
+        await _loadKloterSeed();
+      }
 
       if (success) {
         _hasOnlineSynced = true;
         _lastSync = DateTime.now();
         _syncSource = 'Live Google Sheets (${_erdkkFarmers.length} e-RDKK · ${_nonErdkkFarmers.length} Non)';
         AuthService().refreshCurrentFarmer();
+        _populateNotifications();
       }
     } catch (_) {
       // Offline fallback aman
@@ -406,8 +428,162 @@ class DataService extends ChangeNotifier {
     return success;
   }
 
+  /// Tarik data Kloter 1–10 secara live dari sheet REKAP_KLOTER_CETAK (B14:I23 & B36:I235)
+  Future<bool> _syncLiveKloters() async {
+    try {
+      final metaRows = await GasApiService.fetchGvizRows(
+        sheetName: 'REKAP_KLOTER_CETAK',
+        range: 'B14:I23',
+      );
+      final memberRows = await GasApiService.fetchGvizRows(
+        sheetName: 'REKAP_KLOTER_CETAK',
+        range: 'B36:I235',
+      );
+      if (metaRows.isEmpty) return false;
+
+      final Map<String, List<Farmer>> grouped = {};
+      final Map<String, String> kloterStatusMap = {};
+
+      for (final cols in memberRows) {
+        String c(int i) => i < cols.length ? cols[i].trim() : '';
+        final nik = c(1).replaceAll("'", '').trim();
+        final nama = c(2).toUpperCase().trim();
+        final statusKloter = c(3).trim();
+        if (nik.isEmpty || nik == 'NIK' || nama == 'NAMA PETANI') continue;
+
+        kloterStatusMap[nik] = statusKloter.isEmpty ? 'Mandiri / Belum' : statusKloter;
+
+        if (statusKloter.toLowerCase().contains('kloter')) {
+          final key = statusKloter.toUpperCase();
+          final matched = _erdkkFarmers.cast<Farmer?>().firstWhere(
+                (f) => f != null && (f.nik == nik || f.nama.toUpperCase() == nama),
+                orElse: () => null,
+              );
+          final memberObj = matched ??
+              Farmer(
+                no: c(0),
+                nik: nik,
+                nama: nama,
+                lahan: '',
+                status: 'SUDAH AMBIL, SURAT KUASA',
+                urea: c(5),
+                npk: c(6),
+                organik: c(7),
+                ureaSak: '1',
+                npkSak: '1',
+                organikSak: '0',
+              );
+          grouped.putIfAbsent(key, () => []).add(memberObj);
+        }
+      }
+
+      final tanggalList = [
+        'Senin, 02 Nov 2026',
+        'Selasa, 03 Nov 2026',
+        'Rabu, 04 Nov 2026',
+        'Kamis, 05 Nov 2026',
+        'Jumat, 06 Nov 2026',
+        'Sabtu, 07 Nov 2026',
+        'Senin, 09 Nov 2026',
+        'Selasa, 10 Nov 2026',
+        'Rabu, 11 Nov 2026',
+        'Kamis, 12 Nov 2026',
+      ];
+
+      final List<KloterGroup> parsed = [];
+      for (int i = 0; i < metaRows.length; i++) {
+        final cols = metaRows[i];
+        String c(int idx) => idx < cols.length ? cols[idx].trim() : '';
+        final nomor = int.tryParse(c(0).replaceAll(RegExp(r'[^0-9]'), '')) ?? (i + 1);
+        final nama = c(1).isNotEmpty ? c(1) : 'Kloter $nomor';
+        final pemberi = c(2).isNotEmpty ? c(2) : '-';
+        final penerima = c(3).isNotEmpty ? c(3) : 'SUPRIYANTO';
+        final members = grouped[nama.toUpperCase()] ?? <Farmer>[];
+
+        String statusLabel;
+        if (members.isEmpty) {
+          statusLabel = 'Kosong / Cadangan';
+        } else if (members.length >= 20) {
+          statusLabel = 'Penuh (20/20)';
+        } else if (nomor <= 7) {
+          statusLabel = 'Selesai Distribusi';
+        } else {
+          statusLabel = 'Terbuka (${members.length}/20)';
+        }
+
+        parsed.add(KloterGroup(
+          nomor: nomor,
+          nama: nama,
+          tanggal: i < tanggalList.length ? tanggalList[i] : 'Jadwal Penebusan',
+          lokasi: 'Kios Resmi Poktan Sri Mulyo, Kediren',
+          status: statusLabel,
+          pemberiKuasa: pemberi,
+          penerimaKuasa: penerima,
+          members: members,
+        ));
+      }
+
+      if (parsed.isNotEmpty) {
+        _kloters = parsed;
+        _farmerKloterMap = kloterStatusMap;
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  void _populateNotifications() {
+    final notif = NotificationService();
+    final auth = AuthService();
+
+    notif.addNotification(
+      id: 'sync_live',
+      title: 'Sinkronisasi Google Sheets Aktif',
+      message: 'Data terbaru tersinkron: ${_erdkkFarmers.length} Petani e-RDKK & ${_nonErdkkFarmers.length} Non-eRDKK.',
+      icon: Icons.cloud_done,
+      color: const Color(0xFF00AA13),
+    );
+
+    if (auth.isAdmin || auth.isGiarno) {
+      final belumAmbil = _erdkkFarmers.where((f) => f.isBelumAmbil).length;
+      final belumKtp = _erdkkFarmers.where((f) => f.hasBelumSetorKtp).length;
+      if (belumAmbil > 0) {
+        notif.addNotification(
+          id: 'belum_ambil_alert',
+          title: '$belumAmbil Petani Belum Ambil Pupuk',
+          message: 'Terdapat $belumAmbil petani e-RDKK yang belum mengambil jatah MT3 2026 ($belumKtp belum setor KTP). Ketuk untuk lihat daftar.',
+          icon: Icons.pending_actions,
+          color: const Color(0xFFFF6B00),
+          actionRoute: 'gotani_belum',
+        );
+      }
+      final belumKloter = _erdkkFarmers.where((f) => !getKloterStatusForNik(f.nik).toLowerCase().contains('kloter')).length;
+      if (belumKloter > 0) {
+        notif.addNotification(
+          id: 'kloter_open_alert',
+          title: 'Kloter 8, 9 & 10 Siap Diisi',
+          message: 'Masih ada $belumKloter petani belum masuk Surat Kuasa Kloter. Ketuk untuk tambah kloter.',
+          icon: Icons.group_add,
+          color: const Color(0xFF0081A0),
+          actionRoute: 'kloter',
+        );
+      }
+    } else if (auth.isPetani && auth.currentFarmer != null) {
+      final f = auth.currentFarmer!;
+      notif.addNotification(
+        id: 'petani_status_${f.nik}',
+        title: f.isSudahAmbil ? 'Alokasi Pupuk Sudah Ditebus' : 'Jatah Pupuk Siap Ditebus',
+        message: f.ket.isNotEmpty
+            ? 'Status: ${f.status} · Catatan Kios: ${f.ket}'
+            : 'Status Anda saat ini: ${f.status} (${f.totalSak} Sak).',
+        icon: f.isSudahAmbil ? Icons.verified : Icons.notifications_active,
+        color: f.isSudahAmbil ? const Color(0xFF00AA13) : const Color(0xFFFF6B00),
+      );
+    }
+  }
+
   // =========================================================================
-  // TULIS LANGSUNG KE GOOGLE SHEETS (saveAlokasi & addAlokasi via Code.gs)
+  // TULIS LANGSUNG KE GOOGLE SHEETS (saveAlokasi, addAlokasi, tambahKloter)
   // =========================================================================
 
   /// Simpan perubahan data petani (Edit Alokasi) LANGSUNG ke baris sheet ALOKASI PEMBAGIAN
@@ -439,7 +615,6 @@ class DataService extends ChangeNotifier {
       }, timeout: const Duration(seconds: 22));
 
       if (res['sukses'] == true) {
-        // Perbarui list di memori secara instan
         if (updatedFarmer.isNonErdkk) {
           final idx = _nonErdkkFarmers.indexWhere((f) => f.sheetRow == updatedFarmer.sheetRow);
           if (idx >= 0) _nonErdkkFarmers[idx] = updatedFarmer;
@@ -448,8 +623,18 @@ class DataService extends ChangeNotifier {
           if (idx >= 0) _erdkkFarmers[idx] = updatedFarmer;
         }
         await _saveFarmersToFile();
-        await _loadKloterSeed();
         AuthService().refreshCurrentFarmer();
+        ActivityLogService().record(
+          aktivitas: 'Ubah Alokasi',
+          detail: 'Update ${updatedFarmer.nama} (Baris #${updatedFarmer.sheetRow}) · Status: ${updatedFarmer.status}${updatedFarmer.hasUang ? " · ${updatedFarmer.uang}" : ""}',
+        );
+        NotificationService().addNotification(
+          id: 'edit_${updatedFarmer.sheetRow}_${DateTime.now().millisecondsSinceEpoch}',
+          title: 'Alokasi ${updatedFarmer.nama} Diperbarui',
+          message: 'Baris #${updatedFarmer.sheetRow} tersimpan ke Google Sheets (${updatedFarmer.status}).',
+          icon: Icons.check_circle,
+          color: const Color(0xFF00AA13),
+        );
         notifyListeners();
         return {
           'sukses': true,
@@ -491,7 +676,10 @@ class DataService extends ChangeNotifier {
       }, timeout: const Duration(seconds: 22));
 
       if (res['sukses'] == true) {
-        // Sinkron ulang dari sheet agar nomor baris seluruh Non-eRDKK terbaru akurat
+        ActivityLogService().record(
+          aktivitas: 'Tambah Non-eRDKK',
+          detail: 'Menambahkan ${newFarmer.nama} di bawah TRI WAHYUNI (Baris #${res['insertedRow'] ?? "-"})',
+        );
         await syncOnline();
         return {
           'sukses': true,
@@ -507,6 +695,68 @@ class DataService extends ChangeNotifier {
       return {
         'sukses': false,
         'pesan': 'Gagal menghubungi Google Sheets: $e',
+      };
+    }
+  }
+
+  /// Tambah Petani ke Kloter Surat Kuasa LANGSUNG ke Google Sheets (persis prosesSimpanKloter di index.html & Code.gs)
+  Future<Map<String, dynamic>> tambahPetaniKeKloter({
+    required String nik,
+    required String namaPetani,
+    required String kloterTujuan,
+  }) async {
+    final auth = AuthService();
+    if (!auth.isAdmin) {
+      return {'sukses': false, 'pesan': 'Akses ditolak. Hanya administrator yang dapat menambahkan anggota kloter.'};
+    }
+    if (!auth.hasValidServerToken) {
+      return {
+        'sukses': false,
+        'needRelogin': true,
+        'pesan': 'Sesi admin Google Sheets belum aktif. Silakan keluar dan login ulang online sebagai admin.',
+      };
+    }
+
+    try {
+      final res = await GasApiService.post({
+        'action': 'tambahKloter',
+        'token': auth.token,
+        'nik': nik.trim(),
+        'kloterTujuan': kloterTujuan.trim(),
+      }, timeout: const Duration(seconds: 25));
+
+      if (res['sukses'] == true) {
+        ActivityLogService().record(
+          aktivitas: 'Tambah Kloter',
+          detail: 'Menambahkan $namaPetani ($nik) ke $kloterTujuan (Urutan #${res['urutan'] ?? "-"}, Sheet ${res['sheet'] ?? kloterTujuan})',
+        );
+        NotificationService().addNotification(
+          id: 'kloter_add_${nik}_${DateTime.now().millisecondsSinceEpoch}',
+          title: 'Anggota Baru di $kloterTujuan',
+          message: '$namaPetani berhasil dimasukkan ke $kloterTujuan (Urutan #${res['urutan'] ?? "-"}) di Google Sheets.',
+          icon: Icons.group_add,
+          color: const Color(0xFF0081A0),
+          actionRoute: 'kloter',
+        );
+        // Tarik ulang Kloter live dari REKAP_KLOTER_CETAK agar langsung ter-update!
+        await _syncLiveKloters();
+        notifyListeners();
+        return {
+          'sukses': true,
+          'pesan': res['pesan']?.toString() ?? 'Berhasil menambahkan $namaPetani ke $kloterTujuan!',
+          'sheet': res['sheet'],
+          'baris': res['baris'],
+          'urutan': res['urutan'],
+        };
+      } else {
+        final msg = res['pesan']?.toString() ?? 'Gagal menambahkan petani ke kloter.';
+        final isSessionErr = msg.toLowerCase().contains('sesi');
+        return {'sukses': false, 'needRelogin': isSessionErr, 'pesan': msg};
+      }
+    } catch (e) {
+      return {
+        'sukses': false,
+        'pesan': 'Gagal terhubung ke Google Sheets: $e',
       };
     }
   }
@@ -549,7 +799,7 @@ class DataService extends ChangeNotifier {
   }
 
   // =========================================================================
-  // PENCARIAN & STATISTIK (IDENTIK DENGAN WEB APP)
+  // PENCARIAN & STATISTIK (IDENTIK DENGAN WEB APP + DATA GRAFIK UTAMA)
   // =========================================================================
 
   List<Farmer> search(
@@ -576,12 +826,23 @@ class DataService extends ChangeNotifier {
     final total = _erdkkFarmers.length;
     final sudah = _erdkkFarmers.where((f) => f.isSudahAmbil).length;
     final belum = total - sudah;
+    final setorKtp = _erdkkFarmers.where((f) => f.hasSetorKtp).length;
+    final belumSetorKtp = _erdkkFarmers.where((f) => f.hasBelumSetorKtp).length;
+    final suratKuasa = _erdkkFarmers.where((f) => f.hasSuratKuasa).length;
+    final fotoKios = _erdkkFarmers.where((f) => f.hasFotoDiKios).length;
 
     int totalSakUrea = 0;
     int totalSakNpk = 0;
     int totalSakOrganik = 0;
 
+    int allocUrea = 0;
+    int allocNpk = 0;
+    int allocOrganik = 0;
+
     for (final f in _erdkkFarmers) {
+      allocUrea += f.ureaSakInt;
+      allocNpk += f.npkSakInt;
+      allocOrganik += f.organikSakInt;
       if (f.isSudahAmbil) {
         totalSakUrea += f.ureaSakInt;
         totalSakNpk += f.npkSakInt;
@@ -596,11 +857,19 @@ class DataService extends ChangeNotifier {
       'totalNonErdkk': _nonErdkkFarmers.length,
       'sudah': sudah,
       'belum': belum,
+      'setorKtp': setorKtp,
+      'belumSetorKtp': belumSetorKtp,
+      'suratKuasa': suratKuasa,
+      'fotoKios': fotoKios,
       'persen': persen,
       'sakUrea': totalSakUrea,
       'sakNpk': totalSakNpk,
       'sakOrganik': totalSakOrganik,
+      'allocUrea': allocUrea,
+      'allocNpk': allocNpk,
+      'allocOrganik': allocOrganik,
       'totalSak': totalSakUrea + totalSakNpk + totalSakOrganik,
+      'totalAllocSak': allocUrea + allocNpk + allocOrganik,
     };
   }
 

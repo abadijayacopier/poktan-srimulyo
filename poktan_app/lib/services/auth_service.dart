@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import '../models/farmer.dart';
+import 'activity_log_service.dart';
 import 'data_service.dart';
 import 'gas_api_service.dart';
 
@@ -172,6 +173,10 @@ class AuthService extends ChangeNotifier {
       _username = matched.nama;
       _token = 'token-petani-$cleanNik';
       _saveSession();
+      ActivityLogService().record(
+        aktivitas: 'Login Petani',
+        detail: 'Petani ${matched.nama} masuk via NIK (${matched.maskedNik})',
+      );
       notifyListeners();
       return matched;
     }
@@ -207,6 +212,10 @@ class AuthService extends ChangeNotifier {
         _token = res['token']?.toString() ?? '';
         _currentFarmer = null;
         await _saveSession();
+        ActivityLogService().record(
+          aktivitas: 'Login Mobile',
+          detail: '$_username berhasil masuk via Google Apps Script (Live)',
+        );
         notifyListeners();
         return {
           'sukses': true,
@@ -229,6 +238,10 @@ class AuthService extends ChangeNotifier {
         _token = 'local-admin-${DateTime.now().millisecondsSinceEpoch}';
         _currentFarmer = null;
         await _saveSession();
+        ActivityLogService().record(
+          aktivitas: 'Login Offline',
+          detail: '$_username masuk dalam mode offline',
+        );
         notifyListeners();
         return {'sukses': true, 'role': 'admin', 'username': 'admin', 'serverAuth': false};
       }
@@ -239,6 +252,10 @@ class AuthService extends ChangeNotifier {
         _token = 'local-giarno-${DateTime.now().millisecondsSinceEpoch}';
         _currentFarmer = null;
         await _saveSession();
+        ActivityLogService().record(
+          aktivitas: 'Login Offline',
+          detail: '$_username masuk dalam mode offline',
+        );
         notifyListeners();
         return {'sukses': true, 'role': 'giarno', 'username': 'giarno', 'serverAuth': false};
       }
