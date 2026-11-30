@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../constants/theme.dart';
 import '../models/farmer.dart';
+import '../services/auth_service.dart';
 import '../services/data_service.dart';
 import '../services/pdf_service.dart';
 import '../services/update_service.dart';
@@ -16,6 +17,7 @@ class LaporanScreen extends StatefulWidget {
 
 class _LaporanScreenState extends State<LaporanScreen> {
   final DataService _dataService = DataService();
+  final AuthService _authService = AuthService();
 
   String _filterStatus = 'SEMUA';
   String _filterKloter = 'SEMUA';
@@ -35,6 +37,7 @@ class _LaporanScreenState extends State<LaporanScreen> {
         farmers: list,
         filterStatus: _filterStatus,
         filterKloter: _filterKloter,
+        showSak: _authService.isAdmin,
       );
 
       if (!mounted) return;
@@ -129,11 +132,10 @@ class _LaporanScreenState extends State<LaporanScreen> {
       if (_filterStatus == 'KTP' && !f.hasSetorKtp) return false;
       if (_filterStatus == 'KUASA' && !f.hasSuratKuasa) return false;
 
-      // Filter Kloter (per 20 petani)
+      // Filter Kloter (berdasarkan data live REKAP_KLOTER_CETAK)
       if (_filterKloter != 'SEMUA') {
-        final noIdx = int.tryParse(f.no) ?? 1;
-        final kloterNum = ((noIdx - 1) ~/ 20) + 1;
-        if ('Kloter $kloterNum' != _filterKloter) return false;
+        final realKloter = _dataService.getKloterStatusForNik(f.nik).trim().toUpperCase();
+        if (realKloter != _filterKloter.toUpperCase()) return false;
       }
 
       return true;
@@ -142,17 +144,34 @@ class _LaporanScreenState extends State<LaporanScreen> {
 
   void _salinLaporan() {
     final list = _filteredList;
-    int totalUrea = 0;
-    int totalNpk = 0;
-    int totalOrg = 0;
+    final showSak = _authService.isAdmin;
+    int totalUreaSak = 0;
+    int totalNpkSak = 0;
+    int totalOrgSak = 0;
+    int totalUreaKg = 0;
+    int totalNpkKg = 0;
+    int totalOrgKg = 0;
     double totalHa = 0.0;
 
     for (final f in list) {
-      totalUrea += int.tryParse(f.ureaSak) ?? 0;
-      totalNpk += int.tryParse(f.npkSak) ?? 0;
-      totalOrg += int.tryParse(f.organikSak) ?? 0;
+      totalUreaSak += f.ureaSakInt;
+      totalNpkSak += f.npkSakInt;
+      totalOrgSak += f.organikSakInt;
+      totalUreaKg += f.ureaKgInt;
+      totalNpkKg += f.npkKgInt;
+      totalOrgKg += f.organikKgInt;
       totalHa += f.effectiveLahan;
     }
+
+    final rekapLines = showSak
+        ? '''• Urea (50kg)   : $totalUreaSak Sak ($totalUreaKg kg)
+• NPK Phonska   : $totalNpkSak Sak ($totalNpkKg kg)
+• Petroganik    : $totalOrgSak Sak ($totalOrgKg kg)
+• Total Seluruh : ${totalUreaSak + totalNpkSak + totalOrgSak} Sak'''
+        : '''• Urea (50kg)   : $totalUreaKg kg
+• NPK Phonska   : $totalNpkKg kg
+• Petroganik    : $totalOrgKg kg
+• Total Seluruh : ${totalUreaKg + totalNpkKg + totalOrgKg} kg''';
 
     final text = '''*LAPORAN RESMI PENYALURAN PUPUK BERSUBSIDI*
 *POKTAN "SRI MULYO" DESA KEDIREN - MT3 2026*
@@ -163,10 +182,7 @@ Jumlah Petani   : ${list.length} Petani
 Total Luas Lahan: ${totalHa.toStringAsFixed(2)} Ha
 -------------------------------------------
 REKAPITULASI REALISASI PUPUK:
-• Urea (50kg)   : $totalUrea Sak (${totalUrea * 50} kg)
-• NPK Phonska   : $totalNpk Sak (${totalNpk * 50} kg)
-• Petroganik    : $totalOrg Sak (${totalOrg * 40} kg)
-• Total Seluruh : ${totalUrea + totalNpk + totalOrg} Sak
+$rekapLines
 ===========================================
 Laporan dibuat otomatis via Sistem Mobile Poktan Sri Mulyo
 Kecamatan Lembeyan, Kabupaten Magetan''';
@@ -182,8 +198,13 @@ Kecamatan Lembeyan, Kabupaten Magetan''';
 
   Future<void> _unduhRekapLaporanCsv() async {
     final list = _filteredList;
+    final showSak = _authService.isAdmin;
     final buffer = StringBuffer();
-    buffer.writeln('No,NIK,Nama Petani,Luas Lahan (Ha),Urea (Sak),NPK Phonska (Sak),Petroganik (Sak),Total Alokasi (Sak),Status Kios,Alamat');
+    buffer.writeln(
+      showSak
+          ? 'No,NIK,Nama Petani,Luas Lahan (Ha),Urea (Sak),NPK Phonska (Sak),Petroganik (Sak),Total Alokasi (Sak),Status Kios,Alamat'
+          : 'No,NIK,Nama Petani,Luas Lahan (Ha),Urea (Kg),NPK Phonska (Kg),Petroganik (Kg),Total Alokasi (Kg),Status Kios,Alamat',
+    );
 
     int totalUrea = 0;
     int totalNpk = 0;
@@ -191,9 +212,9 @@ Kecamatan Lembeyan, Kabupaten Magetan''';
     double totalHa = 0.0;
 
     for (final f in list) {
-      final u = int.tryParse(f.ureaSak) ?? 0;
-      final n = int.tryParse(f.npkSak) ?? 0;
-      final o = int.tryParse(f.organikSak) ?? 0;
+      final u = showSak ? f.ureaSakInt : f.ureaKgInt;
+      final n = showSak ? f.npkSakInt : f.npkKgInt;
+      final o = showSak ? f.organikSakInt : f.organikKgInt;
       totalUrea += u;
       totalNpk += n;
       totalOrg += o;
@@ -314,6 +335,7 @@ Kecamatan Lembeyan, Kabupaten Magetan''';
   @override
   Widget build(BuildContext context) {
     final list = _filteredList;
+    final showSak = _authService.isAdmin;
 
     int totalUrea = 0;
     int totalNpk = 0;
@@ -321,11 +343,12 @@ Kecamatan Lembeyan, Kabupaten Magetan''';
     double totalHa = 0.0;
 
     for (final f in list) {
-      totalUrea += int.tryParse(f.ureaSak) ?? 0;
-      totalNpk += int.tryParse(f.npkSak) ?? 0;
-      totalOrg += int.tryParse(f.organikSak) ?? 0;
+      totalUrea += showSak ? f.ureaSakInt : f.ureaKgInt;
+      totalNpk += showSak ? f.npkSakInt : f.npkKgInt;
+      totalOrg += showSak ? f.organikSakInt : f.organikKgInt;
       totalHa += f.effectiveLahan;
     }
+    final unit = showSak ? 'Sak' : 'kg';
 
     return Scaffold(
       backgroundColor: GojekColors.background,
@@ -368,7 +391,7 @@ Kecamatan Lembeyan, Kabupaten Magetan''';
                     // Status Filter
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: _filterStatus,
+                        initialValue: _filterStatus,
                         decoration: InputDecoration(
                           labelText: 'Status Kios',
                           filled: true,
@@ -393,7 +416,7 @@ Kecamatan Lembeyan, Kabupaten Magetan''';
                     // Kloter Filter
                     Expanded(
                       child: DropdownButtonFormField<String>(
-                        value: _filterKloter,
+                        initialValue: _filterKloter,
                         decoration: InputDecoration(
                           labelText: 'Kloter',
                           filled: true,
@@ -445,10 +468,10 @@ Kecamatan Lembeyan, Kabupaten Magetan''';
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _buildStatCol('Urea', '$totalUrea Sak', Colors.green),
-                    _buildStatCol('NPK', '$totalNpk Sak', Colors.orange),
-                    _buildStatCol('Organik', '$totalOrg Sak', Colors.brown),
-                    _buildStatCol('Total Sak', '${totalUrea + totalNpk + totalOrg} Sak', GojekColors.primaryDark),
+                    _buildStatCol('Urea', '$totalUrea $unit', Colors.green),
+                    _buildStatCol('NPK', '$totalNpk $unit', Colors.orange),
+                    _buildStatCol('Organik', '$totalOrg $unit', Colors.brown),
+                    _buildStatCol(showSak ? 'Total Sak' : 'Total Kg', '${totalUrea + totalNpk + totalOrg} $unit', GojekColors.primaryDark),
                   ],
                 ),
 
@@ -546,7 +569,12 @@ Kecamatan Lembeyan, Kabupaten Magetan''';
                                   Text(f.nama, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: GojekColors.textPrimary)),
                                   Text('NIK: ${f.maskedNik} • Lahan: ${f.effectiveLahan} Ha', style: const TextStyle(fontSize: 11, color: GojekColors.textSecondary)),
                                   const SizedBox(height: 2),
-                                  Text('Alokasi: ${f.ureaSak} Urea • ${f.npkSak} NPK • ${f.organikSak} Org (${f.totalSak} Sak)', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: GojekColors.primaryDark)),
+                                  Text(
+                                    showSak
+                                        ? 'Alokasi: ${f.ureaSakInt} Urea • ${f.npkSakInt} NPK • ${f.organikSakInt} Org (${f.totalSak} Sak)'
+                                        : 'Alokasi: ${f.ureaKgInt} kg Urea • ${f.npkKgInt} kg NPK • ${f.organikKgInt} kg Org',
+                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: GojekColors.primaryDark),
+                                  ),
                                 ],
                               ),
                             ),
@@ -557,7 +585,7 @@ Kecamatan Lembeyan, Kabupaten Magetan''';
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
-                                f.status.contains('SUDAH') ? 'SUDAH' : 'BELUM',
+                                f.isSudahAmbil ? 'SUDAH' : 'BELUM',
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,

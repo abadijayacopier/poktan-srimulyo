@@ -1048,8 +1048,13 @@ class _CekPetaniScreenState extends State<CekPetaniScreen> {
 
                 const SizedBox(height: 14),
 
-                // Rincian Alokasi Pupuk
-                const Text('Alokasi Pupuk Subsidi (Kolom G–L Sheet)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: GojekColors.textPrimary)),
+                // Rincian Alokasi Pupuk (Admin: Sak & Kg, Giarno/Petani: Kg Saja tanpa Sak)
+                Text(
+                  _authService.isAdmin
+                      ? 'Alokasi Pupuk Subsidi (Kolom G–L Sheet)'
+                      : 'Alokasi Pupuk Subsidi Resmi (Kg)',
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: GojekColors.textPrimary),
+                ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -1057,9 +1062,10 @@ class _CekPetaniScreenState extends State<CekPetaniScreen> {
                       child: _buildDetailBox(
                         title: 'Urea (50kg)',
                         sak: '${farmer.ureaSakInt}',
-                        kg: farmer.urea.isEmpty ? '-' : farmer.urea,
+                        kg: farmer.urea.isEmpty ? '-' : '${farmer.ureaKgInt}',
                         color: Colors.green.shade800,
                         bg: Colors.green.shade50,
+                        showSak: _authService.isAdmin,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1067,9 +1073,10 @@ class _CekPetaniScreenState extends State<CekPetaniScreen> {
                       child: _buildDetailBox(
                         title: 'NPK Phonska',
                         sak: '${farmer.npkSakInt}',
-                        kg: farmer.npk.isEmpty ? '-' : farmer.npk,
+                        kg: farmer.npk.isEmpty ? '-' : '${farmer.npkKgInt}',
                         color: Colors.orange.shade800,
                         bg: Colors.orange.shade50,
+                        showSak: _authService.isAdmin,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1077,9 +1084,10 @@ class _CekPetaniScreenState extends State<CekPetaniScreen> {
                       child: _buildDetailBox(
                         title: 'Organik',
                         sak: '${farmer.organikSakInt}',
-                        kg: farmer.organik.isEmpty ? '-' : farmer.organik,
+                        kg: farmer.organik.isEmpty ? '-' : '${farmer.organikKgInt}',
                         color: Colors.brown.shade800,
                         bg: Colors.brown.shade50,
+                        showSak: _authService.isAdmin,
                       ),
                     ),
                   ],
@@ -1163,6 +1171,14 @@ class _CekPetaniScreenState extends State<CekPetaniScreen> {
                         onPressed: () {
                           final uangLine = farmer.hasUang ? '\nNominal     : ${farmer.uang}' : '';
                           final ketLine = farmer.ket.isNotEmpty ? '\nCatatan     : ${farmer.ket}' : '';
+                          final showSak = _authService.isAdmin;
+                          final pupukLines = showSak
+                              ? '''• Urea      : ${farmer.ureaSakInt} Sak (${farmer.ureaKgInt} kg)
+• NPK       : ${farmer.npkSakInt} Sak (${farmer.npkKgInt} kg)
+• Organik   : ${farmer.organikSakInt} Sak (${farmer.organikKgInt} kg)'''
+                              : '''• Urea      : ${farmer.ureaKgInt} kg
+• NPK       : ${farmer.npkKgInt} kg
+• Organik   : ${farmer.organikKgInt} kg''';
                           final text = '''BUKTI ALOKASI PUPUK BERSUBSIDI MT3 2026
 KELOMPOK TANI "SRI MULYO" DESA KEDIREN
 ==================================
@@ -1171,9 +1187,7 @@ NIK KTP     : ${farmer.nik.isNotEmpty ? farmer.nik : '-'}
 Luas Lahan  : ${farmer.displayLahanErdkk} Ha
 ----------------------------------
 Alokasi Pupuk:
-• Urea      : ${farmer.ureaSakInt} Sak (${farmer.urea} kg)
-• NPK       : ${farmer.npkSakInt} Sak (${farmer.npk} kg)
-• Organik   : ${farmer.organikSakInt} Sak (${farmer.organik} kg)
+$pupukLines
 ----------------------------------
 Status Kios : ${farmer.status}$uangLine$ketLine
 ==================================
@@ -1246,6 +1260,7 @@ Titik Serah: Kios Poktan Sri Mulyo, Kediren''';
     required String kg,
     required Color color,
     required Color bg,
+    bool showSak = true,
   }) {
     return Container(
       padding: const EdgeInsets.all(10),
@@ -1255,8 +1270,11 @@ Titik Serah: Kios Poktan Sri Mulyo, Kediren''';
         children: [
           Text(title, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: color)),
           const SizedBox(height: 4),
-          Text('$sak Sak', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: color)),
-          Text(kg == '-' ? '-' : '$kg kg', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color.withValues(alpha: 0.8))),
+          if (showSak) ...[
+            Text('$sak Sak', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: color)),
+            Text(kg == '-' ? '-' : '$kg kg', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color.withValues(alpha: 0.8))),
+          ] else
+            Text(kg == '-' ? '-' : '$kg kg', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: color)),
         ],
       ),
     );
@@ -1355,75 +1373,76 @@ Titik Serah: Kios Poktan Sri Mulyo, Kediren''';
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: Column(
                 children: [
-                  // Tab Toggle: e-RDKK vs Non-eRDKK
-                  Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      color: GojekColors.background,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: GojekColors.border),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                _isNonErdkkTab = false;
-                                _selectedFilter = 'SEMUA';
-                                _applyFilter();
-                              });
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              decoration: BoxDecoration(
-                                color: !_isNonErdkkTab ? GojekColors.primaryDark : Colors.transparent,
-                                borderRadius: BorderRadius.circular(9),
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                'e-RDKK ($erdkkCount)',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  color: !_isNonErdkkTab ? Colors.white : GojekColors.textSecondary,
+                  // Tab Toggle: e-RDKK vs Non-eRDKK (khusus Admin; Giarno fokus e-RDKK tanpa Sak)
+                  if (_authService.isAdmin) ...[
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: GojekColors.background,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: GojekColors.border),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _isNonErdkkTab = false;
+                                  _selectedFilter = 'SEMUA';
+                                  _applyFilter();
+                                });
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: !_isNonErdkkTab ? GojekColors.primaryDark : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  'e-RDKK ($erdkkCount)',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: !_isNonErdkkTab ? Colors.white : GojekColors.textSecondary,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                _isNonErdkkTab = true;
-                                _selectedFilter = 'SEMUA';
-                                _applyFilter();
-                              });
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              decoration: BoxDecoration(
-                                color: _isNonErdkkTab ? GojekColors.blueDark : Colors.transparent,
-                                borderRadius: BorderRadius.circular(9),
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                'Non-eRDKK ($nonErdkkCount)',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  color: _isNonErdkkTab ? Colors.white : GojekColors.textSecondary,
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _isNonErdkkTab = true;
+                                  _selectedFilter = 'SEMUA';
+                                  _applyFilter();
+                                });
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: _isNonErdkkTab ? GojekColors.blueDark : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  'Non-eRDKK ($nonErdkkCount)',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: _isNonErdkkTab ? Colors.white : GojekColors.textSecondary,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-
-                  const SizedBox(height: 10),
+                    const SizedBox(height: 10),
+                  ],
 
                   GojekSearchBar(
                     controller: _searchController,
@@ -1511,6 +1530,7 @@ Titik Serah: Kios Poktan Sri Mulyo, Kediren''';
                         final farmer = _filteredFarmers[idx];
                         return FarmerCard(
                           farmer: farmer,
+                          showSak: _authService.isAdmin,
                           onTap: () => _showDetailBottomSheet(farmer),
                           onEdit: _authService.canManageCrud ? () => _showEditAlokasiModal(farmer) : null,
                         );

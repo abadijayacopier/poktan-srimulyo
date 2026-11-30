@@ -8,6 +8,10 @@ class GojekWalletCard extends StatelessWidget {
   final VoidCallback onStokPupuk;
   final VoidCallback onKloter;
   final VoidCallback onSuratKuasa;
+  final String secondLabel;
+  final IconData secondIcon;
+  final String fourthLabel;
+  final IconData fourthIcon;
 
   const GojekWalletCard({
     super.key,
@@ -17,6 +21,10 @@ class GojekWalletCard extends StatelessWidget {
     required this.onStokPupuk,
     required this.onKloter,
     required this.onSuratKuasa,
+    this.secondLabel = 'Stok Pupuk',
+    this.secondIcon = Icons.inventory_2,
+    this.fourthLabel = 'Kuasa Tani',
+    this.fourthIcon = Icons.description,
   });
 
   @override
@@ -139,8 +147,8 @@ class GojekWalletCard extends StatelessWidget {
                   onTap: onCekKuota,
                 ),
                 _buildActionItem(
-                  icon: Icons.inventory_2,
-                  label: 'Stok Pupuk',
+                  icon: secondIcon,
+                  label: secondLabel,
                   badgeColor: Colors.white,
                   iconColor: const Color(0xFF006C7A),
                   onTap: onStokPupuk,
@@ -153,8 +161,8 @@ class GojekWalletCard extends StatelessWidget {
                   onTap: onKloter,
                 ),
                 _buildActionItem(
-                  icon: Icons.description,
-                  label: 'Kuasa Tani',
+                  icon: fourthIcon,
+                  label: fourthLabel,
                   badgeColor: Colors.white,
                   iconColor: const Color(0xFF006C7A),
                   onTap: onSuratKuasa,

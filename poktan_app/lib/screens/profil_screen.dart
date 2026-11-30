@@ -154,11 +154,11 @@ class _ProfilScreenState extends State<ProfilScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceAround,
                           children: [
-                            _buildQuotaItem('Urea', '${farmer.urea} kg'),
+                            _buildQuotaItem('Urea', '${farmer.ureaKgInt} kg'),
                             Container(height: 24, width: 1, color: GojekColors.border),
-                            _buildQuotaItem('NPK', '${farmer.npk} kg'),
+                            _buildQuotaItem('NPK', '${farmer.npkKgInt} kg'),
                             Container(height: 24, width: 1, color: GojekColors.border),
-                            _buildQuotaItem('Total Sak', '${farmer.totalSak} Sak'),
+                            _buildQuotaItem('Organik', '${farmer.organikKgInt} kg'),
                           ],
                         ),
                       ),
@@ -199,7 +199,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                 ),
               ),
 
-              if (isPengurus) ...[
+              if (_authService.isAdmin) ...[
                 const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.all(16),
@@ -502,7 +502,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                 Container(height: 1, width: 120, color: GojekColors.divider),
                 const SizedBox(height: 12),
                 const Text(
-                  'Poktan Sri Mulyo Mobile v1.6.0',
+                  'Poktan Sri Mulyo Mobile v1.7.0',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: GojekColors.textPrimary),
                 ),
                 const SizedBox(height: 3),

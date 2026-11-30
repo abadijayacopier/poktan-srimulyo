@@ -1,3 +1,5 @@
+import '../services/auth_service.dart';
+import '../widgets/admin_only_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../constants/theme.dart';
@@ -287,6 +289,7 @@ Penerima Kuasa,                    Pemberi Kuasa (Materai Rp 10.000),
 
   @override
   Widget build(BuildContext context) {
+    if (!AuthService().isAdmin) return const AdminOnlyView(fitur: 'Surat Kuasa');
     final penggaraps = _dataService.penggaraps;
 
     return Scaffold(

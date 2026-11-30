@@ -1,3 +1,5 @@
+import '../services/auth_service.dart';
+import '../widgets/admin_only_view.dart';
 import 'package:flutter/material.dart';
 import '../constants/theme.dart';
 import '../services/bluetooth_printer_service.dart';
@@ -51,6 +53,7 @@ class _PrinterSettingsScreenState extends State<PrinterSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!AuthService().isAdmin) return const AdminOnlyView(fitur: 'Printer Bluetooth');
     return ListenableBuilder(
       listenable: _printer,
       builder: (context, _) {

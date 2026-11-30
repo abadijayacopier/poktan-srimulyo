@@ -1,3 +1,4 @@
+import '../widgets/admin_only_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../constants/theme.dart';
@@ -650,6 +651,7 @@ class _KasirScreenState extends State<KasirScreen> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
+    if (!AuthService().isAdmin) return const AdminOnlyView(fitur: 'GoKasir');
     return ListenableBuilder(
       listenable: _printer,
       builder: (context, _) {

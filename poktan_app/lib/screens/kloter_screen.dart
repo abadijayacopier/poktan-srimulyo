@@ -49,7 +49,7 @@ class _KloterScreenState extends State<KloterScreen> {
       return;
     }
     try {
-      final file = await PdfService.generateKloterPdf(kloter);
+      final file = await PdfService.generateKloterPdf(kloter, showSak: _authService.isAdmin);
       if (!mounted) return;
       showModalBottomSheet(
         context: context,
@@ -126,15 +126,24 @@ class _KloterScreenState extends State<KloterScreen> {
   }
 
   void _showSuratKuasaModal(KloterGroup kloter) {
+    final showSak = _authService.isAdmin;
     int totalUrea = 0;
     int totalNpk = 0;
     int totalOrg = 0;
 
     for (final f in kloter.members) {
-      totalUrea += int.tryParse(f.ureaSak) ?? 0;
-      totalNpk += int.tryParse(f.npkSak) ?? 0;
-      totalOrg += int.tryParse(f.organikSak) ?? 0;
+      totalUrea += showSak ? f.ureaSakInt : f.ureaKgInt;
+      totalNpk += showSak ? f.npkSakInt : f.npkKgInt;
+      totalOrg += showSak ? f.organikSakInt : f.organikKgInt;
     }
+    final unit = showSak ? 'Sak' : 'kg';
+
+    final memberLines = kloter.members.asMap().entries.map((e) {
+      final f = e.value;
+      return showSak
+          ? '${e.key + 1}. ${f.nama} (NIK: ${f.nik}) - Urea: ${f.ureaSakInt} Sak, NPK: ${f.npkSakInt} Sak'
+          : '${e.key + 1}. ${f.nama} (NIK: ${f.nik}) - Urea: ${f.ureaKgInt} kg, NPK: ${f.npkKgInt} kg';
+    }).join('\n');
 
     final draft = '''SURAT KUASA PENEBUSAN PUPUK BERSUBSIDI
 KELOMPOK TANI "SRI MULYO" DESA KEDIREN
@@ -148,14 +157,14 @@ Kelompok     : POKTAN SRI MULYO
 Alamat       : DSN SELUNGGUH RT 006 RW 001 DESA KEDIREN, KEC. LEMBEYAN, KAB. MAGETAN
 
 PEMBERI KUASA (${kloter.members.length} Petani Anggota ${kloter.nama}):
-${kloter.members.asMap().entries.map((e) => '${e.key + 1}. ${e.value.nama} (NIK: ${e.value.nik}) - Urea: ${e.value.ureaSak} Sak, NPK: ${e.value.npkSak} Sak').join('\n')}
+$memberLines
 
 ---------------------------------------------------
 TOTAL ALOKASI ${kloter.nama.toUpperCase()}:
-• Total Urea    : $totalUrea Sak
-• Total NPK     : $totalNpk Sak
-• Total Organik : $totalOrg Sak
-• Total Sak     : ${totalUrea + totalNpk + totalOrg} Sak
+• Total Urea    : $totalUrea $unit
+• Total NPK     : $totalNpk $unit
+• Total Organik : $totalOrg $unit
+• Total Pupuk   : ${totalUrea + totalNpk + totalOrg} $unit
 ===================================================
 Titik Serah : Kios Resmi Poktan Sri Mulyo, Kediren
 Tanggal     : ${kloter.tanggal}''';
@@ -251,8 +260,13 @@ Tanggal     : ${kloter.tanggal}''';
 
   Future<void> _unduhRekapKloterCsv({bool allKloters = true}) async {
     final kloters = _dataService.getKloters();
+    final showSak = _authService.isAdmin;
     final buffer = StringBuffer();
-    buffer.writeln('Kloter,No,NIK,Nama Petani,Luas Lahan (Ha),Urea (Sak),NPK Phonska (Sak),Petroganik (Sak),Total Alokasi (Sak),Status Kios,Penerima Kuasa');
+    buffer.writeln(
+      showSak
+          ? 'Kloter,No,NIK,Nama Petani,Luas Lahan (Ha),Urea (Sak),NPK Phonska (Sak),Petroganik (Sak),Total Alokasi (Sak),Status Kios,Penerima Kuasa'
+          : 'Kloter,No,NIK,Nama Petani,Luas Lahan (Ha),Urea (Kg),NPK Phonska (Kg),Petroganik (Kg),Total Alokasi (Kg),Status Kios,Penerima Kuasa',
+    );
 
     final targetKloters = allKloters
         ? kloters
@@ -265,9 +279,9 @@ Tanggal     : ${kloter.tanggal}''';
 
     for (final k in targetKloters) {
       for (final f in k.members) {
-        final u = int.tryParse(f.ureaSak) ?? 0;
-        final n = int.tryParse(f.npkSak) ?? 0;
-        final o = int.tryParse(f.organikSak) ?? 0;
+        final u = showSak ? f.ureaSakInt : f.ureaKgInt;
+        final n = showSak ? f.npkSakInt : f.npkKgInt;
+        final o = showSak ? f.organikSakInt : f.organikKgInt;
         grandUrea += u;
         grandNpk += n;
         grandOrg += o;
@@ -1063,11 +1077,12 @@ Tanggal     : ${kloter.tanggal}''';
         int totalOrg = 0;
         if (activeKloter != null) {
           for (final f in activeKloter.members) {
-            totalUrea += f.ureaSakInt;
-            totalNpk += f.npkSakInt;
-            totalOrg += f.organikSakInt;
+            totalUrea += isAdmin ? f.ureaSakInt : f.ureaKgInt;
+            totalNpk += isAdmin ? f.npkSakInt : f.npkKgInt;
+            totalOrg += isAdmin ? f.organikSakInt : f.organikKgInt;
           }
         }
+        final unitLabel = isAdmin ? 'Sak' : 'kg';
 
         return Scaffold(
           backgroundColor: GojekColors.background,
@@ -1266,7 +1281,7 @@ Tanggal     : ${kloter.tanggal}''';
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  '${activeKloter.nama} saat ini masih kosong / cadangan (0 Petani, 0 Sak). ${isAdmin ? "Tekan tombol Tambah Kloter untuk mengisi anggota langsung ke Google Sheets." : "Disiapkan untuk alokasi susulan sesuai Google Sheets."}',
+                                  '${activeKloter.nama} saat ini masih kosong / cadangan (0 Petani). ${isAdmin ? "Tekan tombol Tambah Kloter untuk mengisi anggota langsung ke Google Sheets." : "Disiapkan untuk alokasi susulan sesuai Google Sheets."}',
                                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.amber.shade900),
                                 ),
                               ),
@@ -1291,14 +1306,14 @@ Tanggal     : ${kloter.tanggal}''';
                       Container(height: 1, color: GojekColors.divider),
                       const SizedBox(height: 8),
 
-                      // Kuota Sak Kloter
+                      // Kuota Kloter (Admin: Sak, Giarno: Kg)
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
                           _buildKloterQuota('Petani', '${activeKloter.totalPetani}/20'),
-                          _buildKloterQuota('Urea', '$totalUrea Sak'),
-                          _buildKloterQuota('NPK', '$totalNpk Sak'),
-                          _buildKloterQuota('Organik', '$totalOrg Sak'),
+                          _buildKloterQuota('Urea', '$totalUrea $unitLabel'),
+                          _buildKloterQuota('NPK', '$totalNpk $unitLabel'),
+                          _buildKloterQuota('Organik', '$totalOrg $unitLabel'),
                         ],
                       ),
 
@@ -1412,6 +1427,7 @@ Tanggal     : ${kloter.tanggal}''';
                           final farmer = activeKloter.members[idx];
                           return FarmerCard(
                             farmer: farmer,
+                            showSak: isAdmin,
                             onTap: () {},
                           );
                         },

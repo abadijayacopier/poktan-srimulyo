@@ -9,11 +9,11 @@ import '../services/notification_service.dart';
 import '../services/pdf_service.dart';
 import '../services/update_service.dart';
 import '../widgets/dashboard_charts_widget.dart';
-import '../widgets/farmer_card.dart';
 import '../widgets/gojek_search_bar.dart';
 import '../widgets/gojek_service_icon.dart';
 import '../widgets/gojek_wallet_card.dart';
 import '../widgets/status_badge.dart';
+import '../widgets/stok_sisa_chart_widget.dart';
 import 'cek_petani_screen.dart';
 import 'drop_gudang_screen.dart';
 import 'kalkulator_lep_screen.dart';
@@ -209,10 +209,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                     Navigator.push(context, MaterialPageRoute(builder: (_) => const KloterScreen()));
                                     break;
                                   case 'kasir':
-                                    Navigator.push(context, MaterialPageRoute(builder: (_) => const KasirScreen()));
+                                    if (_authService.isAdmin) {
+                                      Navigator.push(context, MaterialPageRoute(builder: (_) => const KasirScreen()));
+                                    }
                                     break;
                                   case 'log':
-                                    Navigator.push(context, MaterialPageRoute(builder: (_) => const LogAktivitasScreen()));
+                                    if (_authService.isAdmin) {
+                                      Navigator.push(context, MaterialPageRoute(builder: (_) => const LogAktivitasScreen()));
+                                    }
                                     break;
                                   case 'update':
                                     UpdateService.checkAndPromptUpdate(context, isManualCheck: true);
@@ -310,7 +314,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _unduhKartuAlokasiPdf(Farmer farmer, String? kloterNama) async {
     try {
-      final file = await PdfService.generateFarmerPdf(farmer, kloterNama: kloterNama);
+      final file = await PdfService.generateFarmerPdf(
+        farmer,
+        kloterNama: kloterNama,
+        showSak: false, // Portal Petani / Cek NIK hanya menampilkan Kg, tanpa jumlah Sak
+      );
       if (!mounted) return;
 
       showModalBottomSheet(
@@ -400,7 +408,6 @@ class _HomeScreenState extends State<HomeScreen> {
         final stats = _dataService.getStats();
         final totalPetani = stats['total'] as int? ?? 194;
         final persenPenyaluran = stats['persen'] as double? ?? 84.0;
-        final recentFarmers = _dataService.farmers.take(4).toList();
         final unreadCount = _notificationService.unreadCount;
 
         return Scaffold(
@@ -690,7 +697,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       // ========================================================
                       // TAMPILAN 2: ADMIN & OPERATOR (GIARNO)
                       // ========================================================
-                      _buildAdminDashboard(stats, totalPetani, persenPenyaluran, recentFarmers),
+                      _buildAdminDashboard(stats, totalPetani, persenPenyaluran),
                     ] else ...[
                       _buildBelumMasukView(),
                     ],
@@ -708,13 +715,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ==========================================================
   // PORTAL PETANI: 100% SESUAI DATA SHEET ALOKASI PEMBAGIAN
-  // Nominal uang HANYA tampil jika memang ada di sheet (Kolom M)!
+  // Hanya menampilkan alokasi Kg (TANPA jumlah Sak), Nominal uang HANYA jika terisi di Sheet!
   // ==========================================================
   Widget _buildPortalPetani(Farmer farmer) {
-    final uSak = farmer.ureaSakInt;
-    final nSak = farmer.npkSakInt;
-    final oSak = farmer.organikSakInt;
-    final totalSak = uSak + nSak + oSak;
+    final uKg = farmer.ureaKgInt;
+    final nKg = farmer.npkKgInt;
+    final oKg = farmer.organikKgInt;
+    final totalKg = farmer.totalKg;
 
     // Cari kloter petani
     final kloters = _dataService.getKloters();
@@ -902,32 +909,32 @@ class _HomeScreenState extends State<HomeScreen> {
                 Container(height: 1, color: GojekColors.divider),
                 const SizedBox(height: 14),
 
-                // 3 Kolom Pupuk: Urea, NPK, Organik (Murni sesuai Kolom G–L Sheet)
+                // 3 Kolom Pupuk: Urea, NPK, Organik (KHUSUS KG - TANPA SAK untuk Cek NIK Petani)
                 Row(
                   children: [
                     Expanded(
                       child: _buildPupukBox(
-                        'Urea (50kg)',
-                        farmer.urea.isEmpty ? '-' : '${farmer.urea} kg',
-                        '$uSak Sak',
+                        'Urea',
+                        'Kemasan 50 kg',
+                        farmer.urea.isEmpty ? '-' : '$uKg kg',
                         Colors.green.shade700,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: _buildPupukBox(
-                        'NPK (50kg)',
-                        farmer.npk.isEmpty ? '-' : '${farmer.npk} kg',
-                        '$nSak Sak',
+                        'NPK Phonska',
+                        'Kemasan 50 kg',
+                        farmer.npk.isEmpty ? '-' : '$nKg kg',
                         Colors.orange.shade800,
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: _buildPupukBox(
-                        'Organik (40kg)',
-                        farmer.organik.isEmpty ? '-' : '${farmer.organik} kg',
-                        '$oSak Sak',
+                        'Organik',
+                        'Kemasan 40 kg',
+                        farmer.organik.isEmpty ? '-' : '$oKg kg',
                         Colors.brown.shade700,
                       ),
                     ),
@@ -938,7 +945,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 Container(height: 1, color: GojekColors.divider),
                 const SizedBox(height: 12),
 
-                // Total Sak + Nominal Uang HANYA MUNCUL JIKA ADA DI SHEET ALOKASI PEMBAGIAN (Kolom M)!
+                // Total Kg + Nominal Uang HANYA MUNCUL JIKA ADA DI SHEET ALOKASI PEMBAGIAN (Kolom M)!
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -946,7 +953,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text('Total Alokasi Pupuk', style: TextStyle(fontSize: 11, color: GojekColors.textSecondary)),
-                        Text('$totalSak Sak Pupuk', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: GojekColors.textPrimary)),
+                        Text('$totalKg kg Pupuk', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: GojekColors.textPrimary)),
                       ],
                     ),
                     if (farmer.hasUang)
@@ -1130,7 +1137,10 @@ class _HomeScreenState extends State<HomeScreen> {
   // ==========================================================
   // WIDGET DASHBOARD ADMIN & OPERATOR (GIARNO)
   // ==========================================================
-  Widget _buildAdminDashboard(Map<String, dynamic> stats, int totalPetani, double persenPenyaluran, List<Farmer> recentFarmers) {
+  Widget _buildAdminDashboard(Map<String, dynamic> stats, int totalPetani, double persenPenyaluran) {
+    final isAdmin = _authService.isAdmin;
+    final isGiarno = _authService.isGiarno;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1142,22 +1152,32 @@ class _HomeScreenState extends State<HomeScreen> {
           child: GojekWalletCard(
             totalPetani: totalPetani,
             persenPenyaluran: persenPenyaluran,
+            secondLabel: isGiarno ? 'Drop & DP' : 'Stok Pupuk',
+            secondIcon: isGiarno ? Icons.local_shipping : Icons.inventory_2,
+            fourthLabel: isGiarno ? 'Laporan' : 'Kuasa Tani',
+            fourthIcon: isGiarno ? Icons.pie_chart : Icons.description,
             onCekKuota: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CekPetaniScreen())),
             onStokPupuk: () {
-              if (_authService.isGiarno) {
+              if (isGiarno) {
                 Navigator.push(context, MaterialPageRoute(builder: (_) => const DropGudangScreen()));
               } else {
                 Navigator.push(context, MaterialPageRoute(builder: (_) => const PupukStokScreen()));
               }
             },
             onKloter: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KloterScreen())),
-            onSuratKuasa: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KuasaPenggarapScreen())),
+            onSuratKuasa: () {
+              if (isGiarno) {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const LaporanScreen()));
+              } else {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => const KuasaPenggarapScreen()));
+              }
+            },
           ),
         ),
 
         const SizedBox(height: 16),
 
-        // Gojek 12-Icon Super-App Menu (3 Baris x 4 Ikon)
+        // Menu Layanan: Admin (12 Ikon Lengkap) vs Giarno (Hanya 4 Ikon Baca-Saja: GoTani, GoKloter, GoDrop, GoLaporan)
         Container(
           margin: const EdgeInsets.symmetric(horizontal: 16),
           padding: const EdgeInsets.fromLTRB(12, 18, 12, 16),
@@ -1173,157 +1193,189 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  GojekServiceIcon(
-                    title: 'GoTani',
-                    icon: Icons.search,
-                    backgroundColor: const Color(0xFF00AA13),
-                    badgeText: 'Alokasi',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CekPetaniScreen())),
-                  ),
-                  GojekServiceIcon(
-                    title: 'GoKloter',
-                    icon: Icons.groups,
-                    backgroundColor: const Color(0xFF0081A0),
-                    badgeText: '10 Kloter',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KloterScreen())),
-                  ),
-                  GojekServiceIcon(
-                    title: 'GoKasir',
-                    icon: Icons.point_of_sale,
-                    backgroundColor: const Color(0xFF00880F),
-                    badgeText: 'Nota BT',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KasirScreen())),
-                  ),
-                  GojekServiceIcon(
-                    title: 'GoDrop',
-                    icon: Icons.warehouse,
-                    backgroundColor: const Color(0xFF009688),
-                    badgeText: 'DP Kios',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DropGudangScreen())),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  GojekServiceIcon(
-                    title: 'GoLaporan',
-                    icon: Icons.pie_chart,
-                    backgroundColor: const Color(0xFFEE2737),
-                    badgeText: 'PDF/CSV',
-                    onTap: () {
-                      if (_authService.isGiarno) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Operator Giarno berfokus pada: Data Distribusi Petani, 10 Kloter, dan Drop Gudang (DP).'),
-                            backgroundColor: GojekColors.primaryDark,
+          child: isGiarno
+              ? Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        GojekServiceIcon(
+                          title: 'GoTani',
+                          icon: Icons.search,
+                          backgroundColor: const Color(0xFF00AA13),
+                          badgeText: 'Alokasi Kg',
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CekPetaniScreen())),
+                        ),
+                        GojekServiceIcon(
+                          title: 'GoKloter',
+                          icon: Icons.groups,
+                          backgroundColor: const Color(0xFF0081A0),
+                          badgeText: '10 Kloter',
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KloterScreen())),
+                        ),
+                        GojekServiceIcon(
+                          title: 'GoDrop',
+                          icon: Icons.local_shipping,
+                          backgroundColor: const Color(0xFF009688),
+                          badgeText: 'Drop & DP',
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DropGudangScreen())),
+                        ),
+                        GojekServiceIcon(
+                          title: 'GoLaporan',
+                          icon: Icons.pie_chart,
+                          backgroundColor: const Color(0xFFEE2737),
+                          badgeText: 'PDF/CSV',
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LaporanScreen())),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.shade50,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.amber.shade200),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.verified_user_outlined, size: 15, color: Colors.amber.shade900),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              'Mode Operator Giarno (Baca-Saja): Distribusi Petani (Kg), Kloter 1–10, dan Drop & DP Kios.',
+                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Colors.amber.shade900),
+                            ),
                           ),
-                        );
-                      }
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => const LaporanScreen()));
-                    },
-                  ),
-                  GojekServiceIcon(
-                    title: 'GoPupuk',
-                    icon: Icons.inventory_2,
-                    backgroundColor: const Color(0xFFFF6B00),
-                    badgeText: 'Gudang',
-                    onTap: () {
-                      if (_authService.isGiarno) {
-                        Navigator.push(context, MaterialPageRoute(builder: (_) => const DropGudangScreen()));
-                      } else {
-                        Navigator.push(context, MaterialPageRoute(builder: (_) => const PupukStokScreen()));
-                      }
-                    },
-                  ),
-                  GojekServiceIcon(
-                    title: 'GoKuasa',
-                    icon: Icons.description,
-                    backgroundColor: const Color(0xFF8E44AD),
-                    badgeText: 'Penggarap',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KuasaPenggarapScreen())),
-                  ),
-                  GojekServiceIcon(
-                    title: 'GoLEP',
-                    icon: Icons.water_drop,
-                    backgroundColor: const Color(0xFF00B0FF),
-                    badgeText: 'Pompa',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KalkulatorLepScreen())),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  GojekServiceIcon(
-                    title: 'GoPrinter',
-                    icon: Icons.print,
-                    backgroundColor: const Color(0xFF1565C0),
-                    badgeText: 'Bluetooth',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrinterSettingsScreen())),
-                  ),
-                  GojekServiceIcon(
-                    title: 'GoLog',
-                    icon: Icons.history_edu,
-                    backgroundColor: const Color(0xFF334155),
-                    badgeText: 'Audit',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LogAktivitasScreen())),
-                  ),
-                  GojekServiceIcon(
-                    title: '+Kloter',
-                    icon: Icons.group_add,
-                    backgroundColor: const Color(0xFF0F766E),
-                    badgeText: 'Tambah',
-                    onTap: () {
-                      if (_authService.isAdmin) {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => const KloterScreen(openTambahModalOnStart: true)),
-                        );
-                      } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Hanya Administrator yang dapat menambah anggota kloter.'),
-                            backgroundColor: Colors.orange,
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              : Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        GojekServiceIcon(
+                          title: 'GoTani',
+                          icon: Icons.search,
+                          backgroundColor: const Color(0xFF00AA13),
+                          badgeText: 'Alokasi',
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CekPetaniScreen())),
+                        ),
+                        GojekServiceIcon(
+                          title: 'GoKloter',
+                          icon: Icons.groups,
+                          backgroundColor: const Color(0xFF0081A0),
+                          badgeText: '10 Kloter',
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KloterScreen())),
+                        ),
+                        GojekServiceIcon(
+                          title: 'GoKasir',
+                          icon: Icons.point_of_sale,
+                          backgroundColor: const Color(0xFF00880F),
+                          badgeText: 'Nota BT',
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KasirScreen())),
+                        ),
+                        GojekServiceIcon(
+                          title: 'GoDrop',
+                          icon: Icons.local_shipping,
+                          backgroundColor: const Color(0xFF009688),
+                          badgeText: 'Drop & DP',
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DropGudangScreen())),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        GojekServiceIcon(
+                          title: 'GoLaporan',
+                          icon: Icons.pie_chart,
+                          backgroundColor: const Color(0xFFEE2737),
+                          badgeText: 'PDF/CSV',
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LaporanScreen())),
+                        ),
+                        GojekServiceIcon(
+                          title: 'GoPupuk',
+                          icon: Icons.inventory_2,
+                          backgroundColor: const Color(0xFFFF6B00),
+                          badgeText: 'Sisa Stok',
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PupukStokScreen())),
+                        ),
+                        GojekServiceIcon(
+                          title: 'GoKuasa',
+                          icon: Icons.description,
+                          backgroundColor: const Color(0xFF8E44AD),
+                          badgeText: 'Penggarap',
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KuasaPenggarapScreen())),
+                        ),
+                        GojekServiceIcon(
+                          title: 'GoLEP',
+                          icon: Icons.water_drop,
+                          backgroundColor: const Color(0xFF00B0FF),
+                          badgeText: 'Pompa',
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KalkulatorLepScreen())),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        GojekServiceIcon(
+                          title: 'GoPrinter',
+                          icon: Icons.print,
+                          backgroundColor: const Color(0xFF1565C0),
+                          badgeText: 'Bluetooth',
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrinterSettingsScreen())),
+                        ),
+                        GojekServiceIcon(
+                          title: 'GoLog',
+                          icon: Icons.history_edu,
+                          backgroundColor: const Color(0xFF334155),
+                          badgeText: 'Audit',
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LogAktivitasScreen())),
+                        ),
+                        GojekServiceIcon(
+                          title: '+Kloter',
+                          icon: Icons.group_add,
+                          backgroundColor: const Color(0xFF0F766E),
+                          badgeText: 'Tambah',
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const KloterScreen(openTambahModalOnStart: true)),
                           ),
-                        );
-                        Navigator.push(context, MaterialPageRoute(builder: (_) => const KloterScreen()));
-                      }
-                    },
-                  ),
-                  GojekServiceIcon(
-                    title: 'GoPanduan',
-                    icon: Icons.menu_book,
-                    backgroundColor: const Color(0xFFFFB800),
-                    badgeText: 'Dosis',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PanduanTaniScreen())),
-                  ),
-                ],
-              ),
-            ],
-          ),
+                        ),
+                        GojekServiceIcon(
+                          title: 'GoPanduan',
+                          icon: Icons.menu_book,
+                          backgroundColor: const Color(0xFFFFB800),
+                          badgeText: 'Dosis',
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PanduanTaniScreen())),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
         ),
 
         const SizedBox(height: 18),
 
-        // Grafik Analitik Interaktif di Halaman Utama (Realisasi Donut, Pupuk Sak, Kloter 1–10)
+        // Grafik Analitik Interaktif di Halaman Utama (Giarno tidak melihat Tab Pupuk Sak!)
         DashboardChartsWidget(
           stats: stats,
           kloters: _dataService.getKloters(),
+          showSakTab: isAdmin,
           onTapDistribusi: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CekPetaniScreen())),
           onTapKloter: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KloterScreen())),
         ),
 
         const SizedBox(height: 20),
 
-        // Promo / Information Feed Cards
+        // Promo / Information Feed Cards (disesuaikan hak akses role)
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 16),
           child: Text(
@@ -1342,83 +1394,92 @@ class _HomeScreenState extends State<HomeScreen> {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
-            children: [
-              _buildPromoCard(
-                title: 'Kasir Kios & Nota Thermal BT',
-                desc: 'Pilih petani e-RDKK, hitung kembalian, cetak struk Bluetooth & update Google Sheets otomatis.',
-                badge: 'GoKasir Baru',
-                color: const Color(0xFF00AA13),
-                icon: Icons.point_of_sale,
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KasirScreen())),
-              ),
-              const SizedBox(width: 12),
-              _buildPromoCard(
-                title: 'Tambah Kloter Surat Kuasa',
-                desc: 'Masukkan petani ke Kloter 8, 9, atau 10 langsung ke Google Sheets dengan validasi NIK.',
-                badge: 'Live Sheets',
-                color: const Color(0xFF0081A0),
-                icon: Icons.group_add,
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => KloterScreen(openTambahModalOnStart: _authService.isAdmin)),
-                ),
-              ),
-              const SizedBox(width: 12),
-              _buildPromoCard(
-                title: 'Log Aktivitas & Audit Sistem',
-                desc: 'Pantau seluruh riwayat login, transaksi kasir, edit alokasi, & kloter secara transparan.',
-                badge: 'Audit Live',
-                color: const Color(0xFF334155),
-                icon: Icons.history_edu,
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LogAktivitasScreen())),
-              ),
-              const SizedBox(width: 12),
-              _buildPromoCard(
-                title: 'Kalkulator LEP Sawah',
-                desc: 'Hitung durasi dan biaya sewa diesel pompa air sawah.',
-                badge: 'Jam Mulai / Durasi',
-                color: const Color(0xFFFF6B00),
-                icon: Icons.calculate,
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KalkulatorLepScreen())),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 24),
-
-        // Daftar Petani Preview
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Data Petani e-RDKK MT3',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: GojekColors.textPrimary,
-                  letterSpacing: -0.3,
-                ),
-              ),
-              TextButton(
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CekPetaniScreen())),
-                child: const Row(
-                  children: [
-                    Text('Lihat Semua', style: TextStyle(color: GojekColors.primary, fontWeight: FontWeight.w700, fontSize: 13)),
-                    Icon(Icons.chevron_right, size: 16, color: GojekColors.primary),
+            children: isGiarno
+                ? [
+                    _buildPromoCard(
+                      title: 'Pengiriman Kios & Rincian DP',
+                      desc: 'Cek pengiriman pupuk dari kios ke Poktan, total DP disetor, & sisa lebih uang di kios.',
+                      badge: 'GoDrop Live',
+                      color: const Color(0xFF009688),
+                      icon: Icons.local_shipping,
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DropGudangScreen())),
+                    ),
+                    const SizedBox(width: 12),
+                    _buildPromoCard(
+                      title: 'Data Distribusi Petani (Kg)',
+                      desc: 'Pantau status penebusan, KTP, dan jatah pupuk resmi e-RDKK MT3 2026.',
+                      badge: 'GoTani Live',
+                      color: const Color(0xFF00AA13),
+                      icon: Icons.agriculture,
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CekPetaniScreen())),
+                    ),
+                    const SizedBox(width: 12),
+                    _buildPromoCard(
+                      title: 'Rekap Kloter 1–10',
+                      desc: 'Lihat jadwal dan daftar anggota Kloter 1 s/d 10 secara real-time.',
+                      badge: '10 Kloter',
+                      color: const Color(0xFF0081A0),
+                      icon: Icons.groups,
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KloterScreen())),
+                    ),
+                  ]
+                : [
+                    _buildPromoCard(
+                      title: 'Kasir Kios & Nota Thermal BT',
+                      desc: 'Pilih petani e-RDKK, hitung kembalian, cetak struk Bluetooth & update Google Sheets otomatis.',
+                      badge: 'GoKasir Baru',
+                      color: const Color(0xFF00AA13),
+                      icon: Icons.point_of_sale,
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KasirScreen())),
+                    ),
+                    const SizedBox(width: 12),
+                    _buildPromoCard(
+                      title: 'Drop Kios & Sisa Lebih Uang',
+                      desc: 'Pantau pengiriman fisik kios ke Poktan, DP disetor Rp 54 Jt, & sisa saldo di kios.',
+                      badge: 'GoDrop Live',
+                      color: const Color(0xFF009688),
+                      icon: Icons.local_shipping,
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DropGudangScreen())),
+                    ),
+                    const SizedBox(width: 12),
+                    _buildPromoCard(
+                      title: 'Tambah Kloter Surat Kuasa',
+                      desc: 'Masukkan petani ke Kloter 8, 9, atau 10 langsung ke Google Sheets dengan validasi NIK.',
+                      badge: 'Live Sheets',
+                      color: const Color(0xFF0081A0),
+                      icon: Icons.group_add,
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const KloterScreen(openTambahModalOnStart: true)),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    _buildPromoCard(
+                      title: 'Log Aktivitas & Audit Sistem',
+                      desc: 'Pantau seluruh riwayat login, transaksi kasir, edit alokasi, & kloter secara transparan.',
+                      badge: 'Audit Live',
+                      color: const Color(0xFF334155),
+                      icon: Icons.history_edu,
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LogAktivitasScreen())),
+                    ),
                   ],
-                ),
-              ),
-            ],
           ),
         ),
 
-        ...recentFarmers.map(
-          (f) => FarmerCard(
-            farmer: f,
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CekPetaniScreen())),
+        const SizedBox(height: 20),
+
+        // REVISI #1: Ganti tampilan Data Petani di bawah Informasi & Pintasan dengan Grafik Stok Sisa Pupuk!
+        StokSisaPupukChartWidget(
+          stokSisa: _dataService.stokSisa,
+          dropGudang: _dataService.dropGudang,
+          isAdmin: isAdmin,
+          onTapDetail: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => isAdmin ? const PupukStokScreen() : const DropGudangScreen()),
+          ),
+          onTapDrop: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const DropGudangScreen()),
           ),
         ),
       ],

@@ -259,6 +259,17 @@ class Farmer {
 
   int get totalSak => ureaSakInt + npkSakInt + organikSakInt;
 
+  static int _parseKg(String raw) {
+    final cleaned = raw.trim().replaceAll('.', '').replaceAll(',', '.').replaceAll(RegExp(r'[^0-9.]'), '');
+    if (cleaned.isEmpty) return 0;
+    return double.tryParse(cleaned)?.round() ?? 0;
+  }
+
+  int get ureaKgInt => _parseKg(urea);
+  int get npkKgInt => _parseKg(npk);
+  int get organikKgInt => _parseKg(organik);
+  int get totalKg => ureaKgInt + npkKgInt + organikKgInt;
+
   /// Cek apakah nominal uang di sheet terisi (bukan kosong / strip)
   bool get hasUang {
     final cleaned = uang.trim();

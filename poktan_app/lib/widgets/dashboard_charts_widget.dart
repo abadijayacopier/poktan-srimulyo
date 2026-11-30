@@ -10,6 +10,7 @@ import '../models/kloter.dart';
 class DashboardChartsWidget extends StatefulWidget {
   final Map<String, dynamic> stats;
   final List<KloterGroup> kloters;
+  final bool showSakTab;
   final VoidCallback? onTapDistribusi;
   final VoidCallback? onTapKloter;
 
@@ -17,6 +18,7 @@ class DashboardChartsWidget extends StatefulWidget {
     super.key,
     required this.stats,
     required this.kloters,
+    this.showSakTab = true,
     this.onTapDistribusi,
     this.onTapKloter,
   });
@@ -26,10 +28,12 @@ class DashboardChartsWidget extends StatefulWidget {
 }
 
 class _DashboardChartsWidgetState extends State<DashboardChartsWidget> {
-  int _activeTab = 0; // 0: Realisasi, 1: Pupuk Sak, 2: Kloter 1-10
+  int _activeTab = 0; // 0: Realisasi, 1: Pupuk Sak (Admin only), 2: Kloter 1-10
 
   @override
   Widget build(BuildContext context) {
+    final effectiveTab = (!widget.showSakTab && _activeTab == 1) ? 0 : _activeTab;
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(16),
@@ -78,7 +82,7 @@ class _DashboardChartsWidgetState extends State<DashboardChartsWidget> {
 
           const SizedBox(height: 12),
 
-          // Pill Tab Switcher (3 Grafik)
+          // Pill Tab Switcher
           Container(
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
@@ -88,9 +92,9 @@ class _DashboardChartsWidgetState extends State<DashboardChartsWidget> {
             ),
             child: Row(
               children: [
-                _buildTabPill(0, 'Realisasi'),
-                _buildTabPill(1, 'Pupuk (Sak)'),
-                _buildTabPill(2, 'Kloter 1–10'),
+                _buildTabPill(0, 'Realisasi', effectiveTab),
+                if (widget.showSakTab) _buildTabPill(1, 'Pupuk (Sak)', effectiveTab),
+                _buildTabPill(2, 'Kloter 1–10', effectiveTab),
               ],
             ),
           ),
@@ -100,9 +104,9 @@ class _DashboardChartsWidgetState extends State<DashboardChartsWidget> {
           // Konten Grafik Terpilih
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 260),
-            child: _activeTab == 0
+            child: effectiveTab == 0
                 ? _buildRealisasiDonutView()
-                : _activeTab == 1
+                : effectiveTab == 1
                     ? _buildPupukBarView()
                     : _buildKloterBarView(),
           ),
@@ -111,8 +115,8 @@ class _DashboardChartsWidgetState extends State<DashboardChartsWidget> {
     );
   }
 
-  Widget _buildTabPill(int idx, String label) {
-    final active = _activeTab == idx;
+  Widget _buildTabPill(int idx, String label, int activeTab) {
+    final active = activeTab == idx;
     return Expanded(
       child: GestureDetector(
         onTap: () => setState(() => _activeTab = idx),
@@ -452,13 +456,16 @@ class _DashboardChartsWidgetState extends State<DashboardChartsWidget> {
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Total Masuk Kloter: $totalDalamKloter Petani (Max 20/kloter)',
-                style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: GojekColors.textPrimary),
+              Expanded(
+                child: Text(
+                  'Total Masuk Kloter: $totalDalamKloter Petani (Max 20/kloter)',
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: GojekColors.textPrimary),
+                ),
               ),
-              if (widget.onTapKloter != null)
+              if (widget.onTapKloter != null) ...[
+                const SizedBox(width: 8),
                 GestureDetector(
                   onTap: widget.onTapKloter,
                   child: const Text(
@@ -466,6 +473,7 @@ class _DashboardChartsWidgetState extends State<DashboardChartsWidget> {
                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: GojekColors.blueDark),
                   ),
                 ),
+              ],
             ],
           ),
         ),

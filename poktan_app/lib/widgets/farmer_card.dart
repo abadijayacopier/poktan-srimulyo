@@ -7,12 +7,14 @@ class FarmerCard extends StatefulWidget {
   final Farmer farmer;
   final VoidCallback onTap;
   final VoidCallback? onEdit;
+  final bool showSak;
 
   const FarmerCard({
     super.key,
     required this.farmer,
     required this.onTap,
     this.onEdit,
+    this.showSak = true,
   });
 
   @override
@@ -306,7 +308,9 @@ class _FarmerCardState extends State<FarmerCard> {
           ),
           const SizedBox(height: 2),
           Text(
-            kg == '-' ? '$sak Sak' : '$sak Sak ($kg kg)',
+            widget.showSak
+                ? (kg == '-' ? '$sak Sak' : '$sak Sak ($kg kg)')
+                : (kg == '-' ? '-' : '$kg kg'),
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,

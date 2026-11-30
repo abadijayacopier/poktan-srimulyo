@@ -6,30 +6,94 @@ import '../models/farmer.dart';
 import '../models/kloter.dart';
 
 class PdfService {
+  /// Helper baris Key : Value dengan titik dua (:) rata vertikal presisi (tidak bergeser pada font proporsional)
+  static pw.Widget _pdfColonRow(
+    String label,
+    String value, {
+    double labelWidth = 82,
+    double fontSize = 8.8,
+    bool boldLabel = false,
+    bool boldValue = false,
+    PdfColor? labelColor,
+    PdfColor? valueColor,
+    pw.Widget? trailing,
+  }) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(bottom: 3),
+      child: pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.SizedBox(
+            width: labelWidth,
+            child: pw.Text(
+              label,
+              style: pw.TextStyle(
+                fontSize: fontSize,
+                fontWeight: boldLabel ? pw.FontWeight.bold : pw.FontWeight.normal,
+                color: labelColor ?? PdfColors.grey800,
+              ),
+            ),
+          ),
+          pw.SizedBox(
+            width: 8,
+            child: pw.Text(
+              ':',
+              style: pw.TextStyle(
+                fontSize: fontSize,
+                fontWeight: pw.FontWeight.bold,
+                color: labelColor ?? PdfColors.grey800,
+              ),
+            ),
+          ),
+          pw.Expanded(
+            child: pw.Text(
+              value,
+              style: pw.TextStyle(
+                fontSize: fontSize,
+                fontWeight: boldValue ? pw.FontWeight.bold : pw.FontWeight.normal,
+                color: valueColor ?? PdfColors.black,
+              ),
+            ),
+          ),
+          if (trailing != null) ...[
+            pw.SizedBox(width: 8),
+            trailing,
+          ],
+        ],
+      ),
+    );
+  }
+
   /// Ekspor Laporan Penyaluran Pupuk ke berkas PDF
   static Future<File> generateLaporanPdf({
     required List<Farmer> farmers,
     required String filterStatus,
     required String filterKloter,
+    bool showSak = true,
   }) async {
     final pdf = pw.Document();
 
-    int totalUrea = 0;
-    int totalNpk = 0;
-    int totalOrg = 0;
+    int totalUreaSak = 0;
+    int totalNpkSak = 0;
+    int totalOrgSak = 0;
+    int totalUreaKg = 0;
+    int totalNpkKg = 0;
+    int totalOrgKg = 0;
     double totalHa = 0.0;
 
     for (final f in farmers) {
-      totalUrea += int.tryParse(f.ureaSak) ?? 0;
-      totalNpk += int.tryParse(f.npkSak) ?? 0;
-      totalOrg += int.tryParse(f.organikSak) ?? 0;
+      totalUreaSak += f.ureaSakInt;
+      totalNpkSak += f.npkSakInt;
+      totalOrgSak += f.organikSakInt;
+      totalUreaKg += f.ureaKgInt;
+      totalNpkKg += f.npkKgInt;
+      totalOrgKg += f.organikKgInt;
       totalHa += f.effectiveLahan;
     }
 
     final now = DateTime.now();
     final tglCetak = '${now.day.toString().padLeft(2, '0')}-${now.month.toString().padLeft(2, '0')}-${now.year}';
 
-    // Buat multi-page document dengan Kop Resmi
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
@@ -88,34 +152,63 @@ class PdfService {
           );
         },
         build: (pw.Context context) => [
-          // Tabel Data Petani
+          // Tabel Data Petani (Admin: Sak, Giarno: Kg)
           pw.TableHelper.fromTextArray(
-            headers: [
-              'No',
-              'NIK',
-              'Nama Petani',
-              'Lahan (Ha)',
-              'Urea (Sak)',
-              'NPK (Sak)',
-              'Org (Sak)',
-              'Total Sak',
-              'Status Kios',
-            ],
+            headers: showSak
+                ? [
+                    'No',
+                    'NIK',
+                    'Nama Petani',
+                    'Lahan (Ha)',
+                    'Urea (Sak)',
+                    'NPK (Sak)',
+                    'Org (Sak)',
+                    'Total Sak',
+                    'Status Kios',
+                  ]
+                : [
+                    'No',
+                    'NIK',
+                    'Nama Petani',
+                    'Lahan (Ha)',
+                    'Urea (Kg)',
+                    'NPK (Kg)',
+                    'Org (Kg)',
+                    'Total (Kg)',
+                    'Status Kios',
+                  ],
             data: farmers.map((f) {
-              final u = int.tryParse(f.ureaSak) ?? 0;
-              final n = int.tryParse(f.npkSak) ?? 0;
-              final o = int.tryParse(f.organikSak) ?? 0;
-              return [
-                f.no,
-                f.maskedNik,
-                f.nama,
-                f.effectiveLahan.toStringAsFixed(2),
-                '$u',
-                '$n',
-                '$o',
-                '${u + n + o}',
-                f.status.contains('SUDAH') ? 'SUDAH' : 'BELUM',
-              ];
+              if (showSak) {
+                final u = f.ureaSakInt;
+                final n = f.npkSakInt;
+                final o = f.organikSakInt;
+                return [
+                  f.no,
+                  f.maskedNik,
+                  f.nama,
+                  f.effectiveLahan.toStringAsFixed(2),
+                  '$u',
+                  '$n',
+                  '$o',
+                  '${u + n + o}',
+                  f.isSudahAmbil ? 'SUDAH' : 'BELUM',
+                ];
+              } else {
+                final u = f.ureaKgInt;
+                final n = f.npkKgInt;
+                final o = f.organikKgInt;
+                return [
+                  f.no,
+                  f.maskedNik,
+                  f.nama,
+                  f.effectiveLahan.toStringAsFixed(2),
+                  '$u',
+                  '$n',
+                  '$o',
+                  '${u + n + o}',
+                  f.isSudahAmbil ? 'SUDAH' : 'BELUM',
+                ];
+              }
             }).toList(),
             headerStyle: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
             headerDecoration: const pw.BoxDecoration(color: PdfColors.green800),
@@ -135,7 +228,7 @@ class PdfService {
 
           pw.SizedBox(height: 14),
 
-          // Ringkasan Rekapitulasi Box
+          // Ringkasan Rekapitulasi Box (titik dua rata!)
           pw.Container(
             padding: const pw.EdgeInsets.all(10),
             decoration: pw.BoxDecoration(
@@ -144,28 +237,62 @@ class PdfService {
               border: pw.Border.all(color: PdfColors.grey300),
             ),
             child: pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceAround,
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text('Total Petani: ${farmers.length} Orang', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold)),
-                    pw.Text('Total Lahan: ${totalHa.toStringAsFixed(2)} Ha', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold)),
-                  ],
+                pw.Expanded(
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      _pdfColonRow('Total Petani', '${farmers.length} Orang', labelWidth: 64, fontSize: 8, boldLabel: true, boldValue: true),
+                      _pdfColonRow('Total Lahan', '${totalHa.toStringAsFixed(2)} Ha', labelWidth: 64, fontSize: 8, boldLabel: true, boldValue: true),
+                    ],
+                  ),
                 ),
-                pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text('• Urea (50kg)  : $totalUrea Sak (${totalUrea * 50} kg)', style: const pw.TextStyle(fontSize: 8)),
-                    pw.Text('• NPK Phonska  : $totalNpk Sak (${totalNpk * 50} kg)', style: const pw.TextStyle(fontSize: 8)),
-                  ],
+                pw.SizedBox(width: 10),
+                pw.Expanded(
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: showSak
+                        ? [
+                            _pdfColonRow('Urea (50kg)', '$totalUreaSak Sak ($totalUreaKg kg)', labelWidth: 64, fontSize: 8),
+                            _pdfColonRow('NPK Phonska', '$totalNpkSak Sak ($totalNpkKg kg)', labelWidth: 64, fontSize: 8),
+                          ]
+                        : [
+                            _pdfColonRow('Urea (50kg)', '$totalUreaKg kg', labelWidth: 64, fontSize: 8),
+                            _pdfColonRow('NPK Phonska', '$totalNpkKg kg', labelWidth: 64, fontSize: 8),
+                          ],
+                  ),
                 ),
-                pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text('• Petroganik   : $totalOrg Sak (${totalOrg * 40} kg)', style: const pw.TextStyle(fontSize: 8)),
-                    pw.Text('• Total Seluruh: ${totalUrea + totalNpk + totalOrg} Sak', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.green900)),
-                  ],
+                pw.SizedBox(width: 10),
+                pw.Expanded(
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: showSak
+                        ? [
+                            _pdfColonRow('Petroganik', '$totalOrgSak Sak ($totalOrgKg kg)', labelWidth: 64, fontSize: 8),
+                            _pdfColonRow(
+                              'Total Pupuk',
+                              '${totalUreaSak + totalNpkSak + totalOrgSak} Sak',
+                              labelWidth: 64,
+                              fontSize: 8,
+                              boldLabel: true,
+                              boldValue: true,
+                              valueColor: PdfColors.green900,
+                            ),
+                          ]
+                        : [
+                            _pdfColonRow('Petroganik', '$totalOrgKg kg', labelWidth: 64, fontSize: 8),
+                            _pdfColonRow(
+                              'Total Pupuk',
+                              '${totalUreaKg + totalNpkKg + totalOrgKg} kg',
+                              labelWidth: 64,
+                              fontSize: 8,
+                              boldLabel: true,
+                              boldValue: true,
+                              valueColor: PdfColors.green900,
+                            ),
+                          ],
+                  ),
                 ),
               ],
             ),
@@ -213,17 +340,23 @@ class PdfService {
   }
 
   /// Ekspor Surat Kuasa & Rekap Kloter ke format PDF resmi F4/Folio
-  static Future<File> generateKloterPdf(KloterGroup kloter) async {
+  static Future<File> generateKloterPdf(KloterGroup kloter, {bool showSak = true}) async {
     final pdf = pw.Document();
 
-    int totalUrea = 0;
-    int totalNpk = 0;
-    int totalOrg = 0;
+    int totalUreaSak = 0;
+    int totalNpkSak = 0;
+    int totalOrgSak = 0;
+    int totalUreaKg = 0;
+    int totalNpkKg = 0;
+    int totalOrgKg = 0;
 
     for (final f in kloter.members) {
-      totalUrea += int.tryParse(f.ureaSak) ?? 0;
-      totalNpk += int.tryParse(f.npkSak) ?? 0;
-      totalOrg += int.tryParse(f.organikSak) ?? 0;
+      totalUreaSak += f.ureaSakInt;
+      totalNpkSak += f.npkSakInt;
+      totalOrgSak += f.organikSakInt;
+      totalUreaKg += f.ureaKgInt;
+      totalNpkKg += f.npkKgInt;
+      totalOrgKg += f.organikKgInt;
     }
 
     final now = DateTime.now();
@@ -256,9 +389,9 @@ class PdfService {
           );
         },
         build: (pw.Context context) => [
-          // Identitas Penerima Kuasa
+          // Identitas Penerima Kuasa (titik dua rata!)
           pw.Container(
-            padding: const pw.EdgeInsets.all(8),
+            padding: const pw.EdgeInsets.all(9),
             decoration: pw.BoxDecoration(
               border: pw.Border.all(color: PdfColors.grey400),
               borderRadius: pw.BorderRadius.circular(4),
@@ -266,12 +399,19 @@ class PdfService {
             child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                pw.Text('PENERIMA KUASA RESMI:', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold)),
-                pw.SizedBox(height: 2),
-                pw.Text('Nama Lengkap : SUPRIYANTO (Ketua Poktan Sri Mulyo)', style: const pw.TextStyle(fontSize: 8)),
-                pw.Text('NIK          : 3520033010900002', style: const pw.TextStyle(fontSize: 8)),
-                pw.Text('Alamat       : Dsn. Selungguh RT 006 RW 001 Ds. Kediren, Kec. Lembeyan, Magetan', style: const pw.TextStyle(fontSize: 8)),
-                pw.Text('Pemberi Kuasa: ${kloter.pemberiKuasa.isNotEmpty ? kloter.pemberiKuasa : "-"} (${kloter.members.length} Petani Anggota)', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.green900)),
+                pw.Text('PENERIMA KUASA RESMI:', style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold)),
+                pw.SizedBox(height: 4),
+                _pdfColonRow('Nama Lengkap', 'SUPRIYANTO (Ketua Poktan Sri Mulyo)', labelWidth: 76, fontSize: 8),
+                _pdfColonRow('NIK', '3520033010900002', labelWidth: 76, fontSize: 8),
+                _pdfColonRow('Alamat', 'Dsn. Selungguh RT 006 RW 001 Ds. Kediren, Kec. Lembeyan, Magetan', labelWidth: 76, fontSize: 8),
+                _pdfColonRow(
+                  'Pemberi Kuasa',
+                  '${kloter.pemberiKuasa.isNotEmpty ? kloter.pemberiKuasa : "-"} (${kloter.members.length} Petani Anggota)',
+                  labelWidth: 76,
+                  fontSize: 8,
+                  boldValue: true,
+                  valueColor: PdfColors.green900,
+                ),
               ],
             ),
           ),
@@ -294,20 +434,20 @@ class PdfService {
             ),
             pw.SizedBox(height: 6),
             pw.TableHelper.fromTextArray(
-              headers: ['No', 'Nama Petani', 'NIK', 'Lahan (Ha)', 'Urea (Sak)', 'NPK (Sak)', 'Total Sak', 'Paraf / Tanda Tangan'],
+              headers: showSak
+                  ? ['No', 'Nama Petani', 'NIK', 'Lahan (Ha)', 'Urea (Sak)', 'NPK (Sak)', 'Org (Sak)', 'Paraf / Tanda Tangan']
+                  : ['No', 'Nama Petani', 'NIK', 'Lahan (Ha)', 'Urea (Kg)', 'NPK (Kg)', 'Org (Kg)', 'Paraf / Tanda Tangan'],
               data: kloter.members.asMap().entries.map((e) {
                 final idx = e.key + 1;
                 final f = e.value;
-                final u = int.tryParse(f.ureaSak) ?? 0;
-                final n = int.tryParse(f.npkSak) ?? 0;
                 return [
                   '$idx',
                   f.nama,
                   f.nik,
                   f.effectiveLahan.toStringAsFixed(2),
-                  '$u',
-                  '$n',
-                  '${u + n}',
+                  showSak ? '${f.ureaSakInt}' : '${f.ureaKgInt}',
+                  showSak ? '${f.npkSakInt}' : '${f.npkKgInt}',
+                  showSak ? '${f.organikSakInt}' : '${f.organikKgInt}',
                   '$idx. ................',
                 ];
               }).toList(),
@@ -335,7 +475,12 @@ class PdfService {
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Text('TOTAL ALOKASI ${kloter.nama.toUpperCase()}:', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold)),
-                pw.Text('$totalUrea Sak Urea • $totalNpk Sak NPK Phonska • $totalOrg Sak Organik (Total: ${totalUrea + totalNpk + totalOrg} Sak)', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.green900)),
+                pw.Text(
+                  showSak
+                      ? '$totalUreaSak Sak Urea • $totalNpkSak Sak NPK • $totalOrgSak Sak Organik (Total: ${totalUreaSak + totalNpkSak + totalOrgSak} Sak)'
+                      : '$totalUreaKg kg Urea • $totalNpkKg kg NPK • $totalOrgKg kg Organik (Total: ${totalUreaKg + totalNpkKg + totalOrgKg} kg)',
+                  style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.green900),
+                ),
               ],
             ),
           ),
@@ -381,8 +526,13 @@ class PdfService {
     return _savePdfFile('surat_kuasa_${kloter.nama.toLowerCase().replaceAll(' ', '_')}.pdf', bytes);
   }
 
-  /// Ekspor Kartu Jatah Alokasi Petani ke format PDF Resmi (Ukuran A5) - Murni Data Google Sheets
-  static Future<File> generateFarmerPdf(Farmer farmer, {String? kloterNama}) async {
+  /// Ekspor Kartu Jatah Alokasi Petani ke format PDF Resmi (Ukuran A5)
+  /// Semua titik dua (:) rata vertikal presisi; default showSak=false (Cek NIK Petani hanya menampilkan Kg)
+  static Future<File> generateFarmerPdf(
+    Farmer farmer, {
+    String? kloterNama,
+    bool showSak = false,
+  }) async {
     final pdf = pw.Document();
     final now = DateTime.now();
     final tglCetak = '${now.day.toString().padLeft(2, '0')}-${now.month.toString().padLeft(2, '0')}-${now.year}';
@@ -390,6 +540,14 @@ class PdfService {
     final nSak = farmer.npkSakInt;
     final oSak = farmer.organikSakInt;
     final totalSak = uSak + nSak + oSak;
+
+    final uKg = farmer.ureaKgInt;
+    final nKg = farmer.npkKgInt;
+    final oKg = farmer.organikKgInt;
+    final totalKg = uKg + nKg + oKg;
+
+    final hasTtl = farmer.tempatLahir.isNotEmpty || farmer.tanggalLahir.isNotEmpty;
+    final ttlStr = [farmer.tempatLahir, farmer.tanggalLahir].where((e) => e.isNotEmpty).join(', ');
 
     pdf.addPage(
       pw.Page(
@@ -416,9 +574,9 @@ class PdfService {
               ),
               pw.SizedBox(height: 12),
 
-              // Identitas Petani
+              // Identitas Petani — SEMUA TITIK DUA (:) RATA LURUS VERTIKAL
               pw.Container(
-                padding: const pw.EdgeInsets.all(10),
+                padding: const pw.EdgeInsets.fromLTRB(12, 10, 12, 8),
                 decoration: pw.BoxDecoration(
                   color: PdfColors.grey100,
                   borderRadius: pw.BorderRadius.circular(6),
@@ -427,48 +585,123 @@ class PdfService {
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Row(
-                      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                      children: [
-                        pw.Text('NAMA PETANI : ${farmer.nama}', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
-                        if (farmer.no.isNotEmpty)
-                          pw.Text('No. Urut: ${farmer.no}', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.green900)),
-                      ],
+                    _pdfColonRow(
+                      'Nama Petani',
+                      farmer.nama,
+                      labelWidth: 80,
+                      fontSize: 9.2,
+                      boldLabel: true,
+                      boldValue: true,
+                      labelColor: PdfColors.black,
+                      trailing: farmer.no.isNotEmpty
+                          ? pw.Container(
+                              padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: pw.BoxDecoration(
+                                color: PdfColors.green50,
+                                borderRadius: pw.BorderRadius.circular(4),
+                                border: pw.Border.all(color: PdfColors.green300, width: 0.6),
+                              ),
+                              child: pw.Text(
+                                'No. Urut: ${farmer.no}',
+                                style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.green900),
+                              ),
+                            )
+                          : null,
                     ),
-                    pw.SizedBox(height: 3),
-                    pw.Text('NIK         : ${farmer.nik.isNotEmpty ? farmer.nik : "-"}', style: const pw.TextStyle(fontSize: 9)),
+                    _pdfColonRow(
+                      'NIK',
+                      farmer.nik.isNotEmpty ? farmer.nik : '-',
+                      labelWidth: 80,
+                      fontSize: 8.8,
+                    ),
+                    if (hasTtl)
+                      _pdfColonRow(
+                        'Tempat, Tgl Lahir',
+                        ttlStr,
+                        labelWidth: 80,
+                        fontSize: 8.5,
+                      ),
                     if (farmer.ibuKandung.isNotEmpty)
-                      pw.Text('Ibu Kandung : ${farmer.ibuKandung.toUpperCase()}', style: const pw.TextStyle(fontSize: 8.5)),
-                    pw.Text('Alamat      : ${farmer.displayAlamat}', style: const pw.TextStyle(fontSize: 8.5)),
-                    pw.Text(
-                      farmer.effectiveLahan > 0
-                          ? 'Luas Lahan  : ${farmer.effectiveLahan.toStringAsFixed(2)} Ha (${(farmer.effectiveLahan * 700).toStringAsFixed(0)} Ru)'
-                          : 'Luas Lahan  : ${farmer.displayLahanErdkk}',
-                      style: const pw.TextStyle(fontSize: 9),
+                      _pdfColonRow(
+                        'Ibu Kandung',
+                        farmer.ibuKandung.toUpperCase(),
+                        labelWidth: 80,
+                        fontSize: 8.5,
+                      ),
+                    _pdfColonRow(
+                      'Alamat',
+                      farmer.displayAlamat,
+                      labelWidth: 80,
+                      fontSize: 8.5,
                     ),
-                    pw.Text('Kloter      : ${kloterNama ?? "Kloter e-RDKK Poktan Sri Mulyo"}', style: const pw.TextStyle(fontSize: 9)),
-                    pw.Text('Status Kios : ${farmer.status.isNotEmpty ? farmer.status : "-"}', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: farmer.isSudahAmbil ? PdfColors.green900 : PdfColors.orange800)),
+                    _pdfColonRow(
+                      'Luas Lahan',
+                      farmer.effectiveLahan > 0
+                          ? '${farmer.effectiveLahan.toStringAsFixed(2)} Ha (${(farmer.effectiveLahan * 700).toStringAsFixed(0)} Ru)'
+                          : farmer.displayLahanErdkk,
+                      labelWidth: 80,
+                      fontSize: 8.8,
+                    ),
+                    _pdfColonRow(
+                      'Kloter',
+                      kloterNama ?? 'Penebusan Mandiri di Kios',
+                      labelWidth: 80,
+                      fontSize: 8.8,
+                    ),
+                    _pdfColonRow(
+                      'Status Kios',
+                      farmer.status.isNotEmpty ? farmer.status : '-',
+                      labelWidth: 80,
+                      fontSize: 8.8,
+                      boldValue: true,
+                      valueColor: farmer.isSudahAmbil ? PdfColors.green900 : PdfColors.orange800,
+                    ),
                     if (farmer.hasUang)
-                      pw.Text('Nominal     : ${farmer.uang}', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.green900)),
+                      _pdfColonRow(
+                        'Nominal Bayar',
+                        farmer.uang,
+                        labelWidth: 80,
+                        fontSize: 8.8,
+                        boldValue: true,
+                        valueColor: PdfColors.green900,
+                      ),
                     if (farmer.ket.isNotEmpty)
-                      pw.Text('Catatan     : ${farmer.ket}', style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey800)),
+                      _pdfColonRow(
+                        'Catatan',
+                        farmer.ket,
+                        labelWidth: 80,
+                        fontSize: 8.5,
+                        valueColor: PdfColors.grey800,
+                      ),
                   ],
                 ),
               ),
 
               pw.SizedBox(height: 12),
 
-              // Tabel Jatah Pupuk (Murni Kolom G-L Sheet ALOKASI PEMBAGIAN)
-              pw.Text('RINCIAN KUOTA PUPUK BERSUBSIDI (SHEET ALOKASI PEMBAGIAN):', style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold)),
+              // Tabel Jatah Pupuk (Tanpa Kolom Sak untuk Cek NIK Petani & Giarno!)
+              pw.Text(
+                'RINCIAN ALOKASI PUPUK BERSUBSIDI (SHEET ALOKASI PEMBAGIAN):',
+                style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold),
+              ),
               pw.SizedBox(height: 6),
               pw.TableHelper.fromTextArray(
-                headers: ['Jenis Pupuk', 'Alokasi (Kg)', 'Jatah Fisik (Sak)'],
-                data: [
-                  ['Urea (50 kg)', farmer.urea.isEmpty ? '-' : '${farmer.urea} kg', '$uSak Sak'],
-                  ['NPK Phonska (50 kg)', farmer.npk.isEmpty ? '-' : '${farmer.npk} kg', '$nSak Sak'],
-                  ['Organik (40 kg)', farmer.organik.isEmpty ? '-' : '${farmer.organik} kg', '$oSak Sak'],
-                  ['TOTAL KESELURUHAN', '-', '$totalSak Sak'],
-                ],
+                headers: showSak
+                    ? ['Jenis Pupuk', 'Alokasi (Kg)', 'Jatah Fisik (Sak)']
+                    : ['Jenis Pupuk', 'Kemasan Resmi', 'Alokasi Kuota (Kg)'],
+                data: showSak
+                    ? [
+                        ['Urea (50 kg)', farmer.urea.isEmpty ? '-' : '$uKg kg', '$uSak Sak'],
+                        ['NPK Phonska (50 kg)', farmer.npk.isEmpty ? '-' : '$nKg kg', '$nSak Sak'],
+                        ['Organik (40 kg)', farmer.organik.isEmpty ? '-' : '$oKg kg', '$oSak Sak'],
+                        ['TOTAL KESELURUHAN', '$totalKg kg', '$totalSak Sak'],
+                      ]
+                    : [
+                        ['Urea Bersubsidi', '50 kg / sak', farmer.urea.isEmpty ? '-' : '$uKg kg'],
+                        ['NPK Phonska', '50 kg / sak', farmer.npk.isEmpty ? '-' : '$nKg kg'],
+                        ['Organik (Petroganik)', '40 kg / sak', farmer.organik.isEmpty ? '-' : '$oKg kg'],
+                        ['TOTAL ALOKASI PUPUK', '-', '$totalKg kg'],
+                      ],
                 headerStyle: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
                 headerDecoration: const pw.BoxDecoration(color: PdfColors.green800),
                 cellStyle: const pw.TextStyle(fontSize: 8),

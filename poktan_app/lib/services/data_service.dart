@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../models/drop_stok_models.dart';
 import '../models/farmer.dart';
 import '../models/kloter.dart';
 import '../models/penggarap.dart';
@@ -18,12 +19,16 @@ class DataService extends ChangeNotifier {
   static const String _farmersFilename = 'poktan_live_erdkk_v2.json';
   static const String _nonErdkkFilename = 'poktan_live_non_erdkk_v2.json';
   static const String _penggarapFilename = 'poktan_custom_penggarap.json';
+  static const String _dropGudangFilename = 'poktan_drop_gudang_v1.json';
+  static const String _stokSisaFilename = 'poktan_stok_sisa_v1.json';
 
   List<Farmer> _erdkkFarmers = [];
   List<Farmer> _nonErdkkFarmers = [];
   List<Penggarap> _penggaraps = [];
   List<KloterGroup> _kloters = [];
   Map<String, String> _farmerKloterMap = {}; // nik -> 'Kloter 4' / 'Mandiri / Belum'
+  DropGudangSummary _dropGudang = DropGudangSummary.defaultSnapshot();
+  StokSisaPupukData _stokSisa = StokSisaPupukData.defaultSnapshot();
   bool _isLoading = false;
   bool _hasOnlineSynced = false;
   DateTime? _lastSync;
@@ -35,6 +40,8 @@ class DataService extends ChangeNotifier {
   List<Penggarap> get penggaraps => _penggaraps;
   List<KloterGroup> get kloters => _kloters;
   Map<String, String> get farmerKloterMap => _farmerKloterMap;
+  DropGudangSummary get dropGudang => _dropGudang;
+  StokSisaPupukData get stokSisa => _stokSisa;
   bool get isLoading => _isLoading;
   bool get hasOnlineSynced => _hasOnlineSynced;
   DateTime? get lastSync => _lastSync;
@@ -136,6 +143,27 @@ class DataService extends ChangeNotifier {
           _penggaraps = pList.map((item) => Penggarap.fromJson(item)).toList();
         } catch (_) {}
       }
+
+      // Load cache Drop Gudang & Stok Sisa Pupuk
+      try {
+        final dFile = _getLocalFile(_dropGudangFilename);
+        if (dFile != null && dFile.existsSync()) {
+          final dContent = await dFile.readAsString();
+          if (dContent.isNotEmpty) {
+            _dropGudang = DropGudangSummary.fromJson(json.decode(dContent) as Map<String, dynamic>);
+          }
+        }
+      } catch (_) {}
+
+      try {
+        final sFile = _getLocalFile(_stokSisaFilename);
+        if (sFile != null && sFile.existsSync()) {
+          final sContent = await sFile.readAsString();
+          if (sContent.isNotEmpty) {
+            _stokSisa = StokSisaPupukData.fromJson(json.decode(sContent) as Map<String, dynamic>);
+          }
+        }
+      } catch (_) {}
 
       await _loadKloterSeed();
     } catch (_) {
@@ -406,8 +434,13 @@ class DataService extends ChangeNotifier {
         }
       }
 
-      // 4. Tarik Live Kloter 1-10 dari REKAP_KLOTER_CETAK (fallback ke seed bila gagal)
-      final kloterOk = await _syncLiveKloters();
+      // 4. Tarik Live Kloter 1-10, Drop Gudang & DP Kios, dan Stok Sisa Pupuk secara paralel
+      final results = await Future.wait([
+        _syncLiveKloters(),
+        _syncLiveDropGudang(),
+        _syncLiveStokSisa(),
+      ]);
+      final kloterOk = results[0];
       if (!kloterOk) {
         await _loadKloterSeed();
       }
@@ -426,6 +459,281 @@ class DataService extends ChangeNotifier {
     _isLoading = false;
     notifyListeners();
     return success;
+  }
+
+  /// Sinkronisasi cepat khusus Drop Gudang (DP Kios) & Stok Sisa Pupuk
+  Future<bool> syncDropAndStok() async {
+    final res = await Future.wait([
+      _syncLiveDropGudang(),
+      _syncLiveStokSisa(),
+    ]);
+    notifyListeners();
+    return res[0] || res[1];
+  }
+
+  static int _parseSignedMoneyOrInt(String raw) {
+    final s = raw.trim();
+    if (s.isEmpty) return 0;
+    final isNeg = s.contains('-') || (s.startsWith('(') && s.endsWith(')'));
+    final digits = s.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return 0;
+    final val = int.tryParse(digits) ?? 0;
+    return isNeg ? -val : val;
+  }
+
+  static int _parsePositiveInt(String raw) {
+    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return 0;
+    return int.tryParse(digits) ?? 0;
+  }
+
+  /// Tarik data REAL-TIME Drop Pengiriman Kios ke Gudang Poktan + DP / Sisa Bayar / Sisa Lebih Uang
+  /// dari sheet REKAP_KLOTER_CETAK (range A25:J35)
+  Future<bool> _syncLiveDropGudang() async {
+    try {
+      final rows = await GasApiService.fetchGvizRows(
+        sheetName: 'REKAP_KLOTER_CETAK',
+        range: 'A25:J35',
+      );
+      if (rows.isEmpty) return false;
+
+      DropGudangItem? ureaItem;
+      DropGudangItem? npkItem;
+      DropGudangItem? orgItem;
+      int? sheetTotalTagihan;
+      int? sheetDpDisetor;
+      int? sheetSisaBayar;
+
+      String cellAt(List<String> cols, int idx) => idx < cols.length ? cols[idx].trim() : '';
+
+      for (final cols in rows) {
+        final joinedUpper = cols.join(' ').toUpperCase();
+        final colC = cellAt(cols, 2).toUpperCase();
+        final colB = cellAt(cols, 1).toUpperCase();
+
+        // Baris komoditas: col[1] nomor (1/2/3), col[2] jenis, col[3] alokasi, col[4] terkirim, col[5] belum, col[6] status, col[7] harga, col[8] tagihan
+        if (colC.contains('UREA') && !colB.contains('TOTAL')) {
+          final alokasi = _parsePositiveInt(cellAt(cols, 3));
+          final terkirim = _parsePositiveInt(cellAt(cols, 4));
+          final sisaRaw = _parsePositiveInt(cellAt(cols, 5));
+          final sisa = sisaRaw > 0 || alokasi <= terkirim ? sisaRaw : (alokasi - terkirim);
+          final harga = _parsePositiveInt(cellAt(cols, 7));
+          final total = _parsePositiveInt(cellAt(cols, 8));
+          final statusTxt = cellAt(cols, 6).isNotEmpty
+              ? cellAt(cols, 6)
+              : (sisa > 0 ? 'Kurang $sisa Sak' : 'Lengkap');
+          ureaItem = DropGudangItem(
+            jenis: 'Urea Bersubsidi (50 kg)',
+            shortJenis: 'Urea',
+            kemasanKg: 50,
+            alokasiSak: alokasi,
+            terkirimSak: terkirim,
+            sisaSak: sisa,
+            statusDrop: statusTxt,
+            harga: harga > 0 ? harga : 95000,
+            totalTagihan: total > 0 ? total : terkirim * (harga > 0 ? harga : 95000),
+          );
+        } else if ((colC.contains('NPK') || colC.contains('PHONSKA')) && !colB.contains('TOTAL')) {
+          final alokasi = _parsePositiveInt(cellAt(cols, 3));
+          final terkirim = _parsePositiveInt(cellAt(cols, 4));
+          final sisaRaw = _parsePositiveInt(cellAt(cols, 5));
+          final sisa = sisaRaw > 0 || alokasi <= terkirim ? sisaRaw : (alokasi - terkirim);
+          final harga = _parsePositiveInt(cellAt(cols, 7));
+          final total = _parsePositiveInt(cellAt(cols, 8));
+          final statusTxt = cellAt(cols, 6).isNotEmpty
+              ? cellAt(cols, 6)
+              : (sisa > 0 ? 'Kurang $sisa Sak' : 'Lengkap');
+          npkItem = DropGudangItem(
+            jenis: 'NPK Phonska (50 kg)',
+            shortJenis: 'NPK Phonska',
+            kemasanKg: 50,
+            alokasiSak: alokasi,
+            terkirimSak: terkirim,
+            sisaSak: sisa,
+            statusDrop: statusTxt,
+            harga: harga > 0 ? harga : 97000,
+            totalTagihan: total > 0 ? total : terkirim * (harga > 0 ? harga : 97000),
+          );
+        } else if (colC.contains('ORGANIK') && !colB.contains('TOTAL')) {
+          final alokasi = _parsePositiveInt(cellAt(cols, 3));
+          final terkirim = _parsePositiveInt(cellAt(cols, 4));
+          final sisaRaw = _parsePositiveInt(cellAt(cols, 5));
+          final sisa = sisaRaw > 0 || alokasi <= terkirim ? sisaRaw : (alokasi - terkirim);
+          final harga = _parsePositiveInt(cellAt(cols, 7));
+          final total = _parsePositiveInt(cellAt(cols, 8));
+          final statusTxt = cellAt(cols, 6).isNotEmpty
+              ? cellAt(cols, 6)
+              : (sisa > 0 ? 'Kurang $sisa Sak' : 'Lengkap');
+          orgItem = DropGudangItem(
+            jenis: 'Petroganik Organik (40 kg)',
+            shortJenis: 'Organik',
+            kemasanKg: 40,
+            alokasiSak: alokasi,
+            terkirimSak: terkirim,
+            sisaSak: sisa,
+            statusDrop: statusTxt,
+            harga: harga > 0 ? harga : 30000,
+            totalTagihan: total > 0 ? total : terkirim * (harga > 0 ? harga : 30000),
+          );
+        } else if (joinedUpper.contains('TOTAL PENGIRIMAN')) {
+          // Cari nilai Rupiah di kolom kanan (biasanya index 8)
+          for (int idx = cols.length - 1; idx >= 0; idx--) {
+            final v = cellAt(cols, idx);
+            if (v.toUpperCase().contains('RP') || _parsePositiveInt(v) >= 1000000) {
+              sheetTotalTagihan = _parsePositiveInt(v);
+              break;
+            }
+          }
+        } else if (joinedUpper.contains('DITITIPKAN') || joinedUpper.contains('DISETOR KE KIOS')) {
+          for (int idx = cols.length - 1; idx >= 0; idx--) {
+            final v = cellAt(cols, idx);
+            if (v.toUpperCase().contains('RP') || _parsePositiveInt(v) >= 100000) {
+              sheetDpDisetor = _parsePositiveInt(v);
+              break;
+            }
+          }
+        } else if (joinedUpper.contains('KEKURANGAN PEMBAYARAN') || joinedUpper.contains('SISA TAGIHAN')) {
+          for (int idx = cols.length - 1; idx >= 0; idx--) {
+            final v = cellAt(cols, idx);
+            if (v.toUpperCase().contains('RP') || v.contains('-')) {
+              sheetSisaBayar = _parseSignedMoneyOrInt(v);
+              break;
+            }
+          }
+        }
+      }
+
+      final parsedItems = [ureaItem, npkItem, orgItem].whereType<DropGudangItem>().toList();
+      if (parsedItems.isEmpty) return false;
+
+      final totalAlokasi = parsedItems.fold<int>(0, (s, e) => s + e.alokasiSak);
+      final totalTerkirim = parsedItems.fold<int>(0, (s, e) => s + e.terkirimSak);
+      final totalSisa = parsedItems.fold<int>(0, (s, e) => s + e.sisaSak);
+      final computedTagihan = parsedItems.fold<int>(0, (s, e) => s + e.totalTagihan);
+      final finalTagihan = (sheetTotalTagihan != null && sheetTotalTagihan > 0) ? sheetTotalTagihan : computedTagihan;
+      final finalDp = sheetDpDisetor ?? _dropGudang.dpDisetor;
+      final finalSisaBayar = sheetSisaBayar ?? (finalTagihan - finalDp);
+
+      _dropGudang = DropGudangSummary(
+        items: parsedItems,
+        totalAlokasiSak: totalAlokasi,
+        totalTerkirimSak: totalTerkirim,
+        totalSisaSak: totalSisa,
+        totalTagihan: finalTagihan,
+        dpDisetor: finalDp,
+        sisaBayarRaw: finalSisaBayar,
+        isLive: true,
+        sourceLabel: 'Live Sheet REKAP_KLOTER_CETAK',
+      );
+
+      try {
+        final dFile = _getLocalFile(_dropGudangFilename);
+        if (dFile != null) {
+          await dFile.writeAsString(json.encode(_dropGudang.toJson()), flush: true);
+        }
+      } catch (_) {}
+
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Tarik data REAL-TIME Stok Sisa Pupuk dari LAPORAN_TARGET_SISA (persis sisa-pupuk.html & laporan.html)
+  Future<bool> _syncLiveStokSisa() async {
+    try {
+      final rows = await GasApiService.fetchGvizRows(
+        sheetName: 'LAPORAN_TARGET_SISA',
+        range: 'A1:I32',
+      );
+      if (rows.isEmpty) return false;
+
+      int? pU, pN, pO;
+      int? bU, bN, bO;
+      int? spU, spN, spO;
+      int? sbU, sbN, sbO;
+      int? neU, neN, neO;
+      int? fU, fN, fO;
+      int? estRp;
+
+      String cellAt(List<String> cols, int idx) => idx < cols.length ? cols[idx].trim() : '';
+
+      for (final cols in rows) {
+        final label = cellAt(cols, 1).toUpperCase();
+        if (label.isEmpty) continue;
+
+        if (label.contains('1. PENGAJUAN ALOKASI KE PPL')) {
+          pU = _parsePositiveInt(cellAt(cols, 3));
+          pN = _parsePositiveInt(cellAt(cols, 4));
+          pO = _parsePositiveInt(cellAt(cols, 5));
+        } else if (label.contains('2. PEMBAGIAN PUPUK')) {
+          bU = _parsePositiveInt(cellAt(cols, 3));
+          bN = _parsePositiveInt(cellAt(cols, 4));
+          bO = _parsePositiveInt(cellAt(cols, 5));
+        } else if (label.contains('TARGET SISA PENGAJUAN PPL')) {
+          spU = _parsePositiveInt(cellAt(cols, 3));
+          spN = _parsePositiveInt(cellAt(cols, 4));
+          spO = _parsePositiveInt(cellAt(cols, 5));
+        } else if (label.contains('ALOKASI CADANGAN UNTUK PETANI NON')) {
+          neU = _parsePositiveInt(cellAt(cols, 3));
+          neN = _parsePositiveInt(cellAt(cols, 4));
+          neO = _parsePositiveInt(cellAt(cols, 5));
+        } else if (label.contains('SISA SEMUA PUPUK HASIL PEMBAGIAN') ||
+            label.contains('SISA SEMUA PUPUK DARI HASIL PEMBAGIAN')) {
+          sbU = _parsePositiveInt(cellAt(cols, 3));
+          sbN = _parsePositiveInt(cellAt(cols, 4));
+          sbO = _parsePositiveInt(cellAt(cols, 5));
+        } else if (label.contains('TOTAL TARGET SISA PUPUK')) {
+          fU = _parsePositiveInt(cellAt(cols, 3));
+          fN = _parsePositiveInt(cellAt(cols, 4));
+          fO = _parsePositiveInt(cellAt(cols, 5));
+        } else if (label.contains('ESTIMASI NILAI NOMINAL HET')) {
+          estRp = _parsePositiveInt(cellAt(cols, 6));
+        }
+      }
+
+      if (fU == null && spU != null && sbU != null) {
+        fU = spU + sbU;
+        fN = (spN ?? 0) + (sbN ?? 0);
+        fO = (spO ?? 0) + (sbO ?? 0);
+      }
+
+      if (fU != null && fN != null && fO != null) {
+        _stokSisa = StokSisaPupukData(
+          pengajuanUrea: pU ?? _stokSisa.pengajuanUrea,
+          pengajuanNpk: pN ?? _stokSisa.pengajuanNpk,
+          pengajuanOrganik: pO ?? _stokSisa.pengajuanOrganik,
+          pembagianUrea: bU ?? _stokSisa.pembagianUrea,
+          pembagianNpk: bN ?? _stokSisa.pembagianNpk,
+          pembagianOrganik: bO ?? _stokSisa.pembagianOrganik,
+          sisaPplUrea: spU ?? _stokSisa.sisaPplUrea,
+          sisaPplNpk: spN ?? _stokSisa.sisaPplNpk,
+          sisaPplOrganik: spO ?? _stokSisa.sisaPplOrganik,
+          sisaBagiUrea: sbU ?? _stokSisa.sisaBagiUrea,
+          sisaBagiNpk: sbN ?? _stokSisa.sisaBagiNpk,
+          sisaBagiOrganik: sbO ?? _stokSisa.sisaBagiOrganik,
+          nonErdkkUrea: neU ?? _stokSisa.nonErdkkUrea,
+          nonErdkkNpk: neN ?? _stokSisa.nonErdkkNpk,
+          nonErdkkOrganik: neO ?? _stokSisa.nonErdkkOrganik,
+          finalSisaUrea: fU,
+          finalSisaNpk: fN,
+          finalSisaOrganik: fO,
+          estimasiNilaiRp: (estRp != null && estRp > 0) ? estRp : _stokSisa.estimasiNilaiRp,
+          isLive: true,
+          sourceLabel: 'Live Sheet LAPORAN_TARGET_SISA',
+        );
+
+        try {
+          final sFile = _getLocalFile(_stokSisaFilename);
+          if (sFile != null) {
+            await sFile.writeAsString(json.encode(_stokSisa.toJson()), flush: true);
+          }
+        } catch (_) {}
+
+        return true;
+      }
+    } catch (_) {}
+    return false;
   }
 
   /// Tarik data Kloter 1–10 secara live dari sheet REKAP_KLOTER_CETAK (B14:I23 & B36:I235)
@@ -561,9 +869,11 @@ class DataService extends ChangeNotifier {
       if (belumKloter > 0) {
         notif.addNotification(
           id: 'kloter_open_alert',
-          title: 'Kloter 8, 9 & 10 Siap Diisi',
-          message: 'Masih ada $belumKloter petani belum masuk Surat Kuasa Kloter. Ketuk untuk tambah kloter.',
-          icon: Icons.group_add,
+          title: auth.isAdmin ? 'Kloter 8, 9 & 10 Siap Diisi' : 'Status Kloter 1–10',
+          message: auth.isAdmin
+              ? 'Masih ada $belumKloter petani belum masuk Surat Kuasa Kloter. Ketuk untuk tambah kloter.'
+              : 'Tercatat $belumKloter petani masih penebusan mandiri. Ketuk untuk melihat data kloter.',
+          icon: Icons.groups,
           color: const Color(0xFF0081A0),
           actionRoute: 'kloter',
         );
@@ -575,7 +885,7 @@ class DataService extends ChangeNotifier {
         title: f.isSudahAmbil ? 'Alokasi Pupuk Sudah Ditebus' : 'Jatah Pupuk Siap Ditebus',
         message: f.ket.isNotEmpty
             ? 'Status: ${f.status} · Catatan Kios: ${f.ket}'
-            : 'Status Anda saat ini: ${f.status} (${f.totalSak} Sak).',
+            : 'Status Anda saat ini: ${f.status} (Urea ${f.ureaKgInt} kg · NPK ${f.npkKgInt} kg · Organik ${f.organikKgInt} kg).',
         icon: f.isSudahAmbil ? Icons.verified : Icons.notifications_active,
         color: f.isSudahAmbil ? const Color(0xFF00AA13) : const Color(0xFFFF6B00),
       );

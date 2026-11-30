@@ -1,3 +1,4 @@
+import '../widgets/admin_only_view.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -101,6 +102,7 @@ class _LogAktivitasScreenState extends State<LogAktivitasScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!AuthService().isAdmin) return const AdminOnlyView(fitur: 'Log Aktivitas');
     return ListenableBuilder(
       listenable: _logService,
       builder: (context, _) {

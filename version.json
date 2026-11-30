@@ -1,14 +1,13 @@
 {
-  "version": "1.6.0",
-  "versionCode": 6,
+  "version": "1.7.0",
+  "versionCode": 7,
   "apkUrl": "https://github.com/abadijayacopier/poktan-srimulyo/raw/main/poktan-srimulyo-release.apk",
   "changelog": [
-    "Fitur GoKasir & Cetak Nota Thermal Bluetooth (pilih petani e-RDKK, hitung kembalian, sinkron status & nominal ke Google Sheets, cetak struk ESC/POS & kirim WhatsApp)",
-    "Menu Pengaturan Printer Bluetooth Thermal 58mm/80mm (scan perangkat, tes cetak, atur kop kios, alamat, footer, auto-print & auto-cut)",
-    "Ikon Lonceng Pusat Notifikasi dengan badge jumlah belum dibaca di halaman utama",
-    "Fitur Log Aktivitas & Audit Keamanan (tersinkron 2-arah ke tab LOG_AKTIVITAS Google Sheets + ekspor CSV)",
-    "Grafik Analitik Interaktif di halaman utama (Donut Realisasi Penebusan, Batang Alokasi Pupuk Urea/NPK/Organik, dan Kapasitas Kloter 1-10)",
-    "Fitur Tambah Kloter Surat Kuasa langsung ke Google Sheets seperti aplikasi web (validasi NIK duplikat & batas maksimal 20 petani per kloter)"
+    "Beranda: tampilan Data Petani diganti Grafik Stok Sisa Pupuk (live dari LAPORAN_TARGET_SISA)",
+    "GoDrop: data real pengiriman Kios ke Poktan dari REKAP_KLOTER_CETAK + rincian DP, sisa kekurangan bayar & sisa lebih uang di kios",
+    "Laporan cetak PDF petani: titik dua (:) kini rata lurus",
+    "Hak akses Giarno: GoTani/Kloter/Drop/Laporan read-only tanpa jumlah sak; tidak bisa akses Surat Kuasa, Kasir, Printer, Log",
+    "Cek NIK Petani: hanya menampilkan alokasi Kg (tanpa jumlah sak), termasuk di PDF"
   ],
   "updatedAt": "2026-11-30"
 }
