@@ -232,7 +232,7 @@ class AuthService extends ChangeNotifier {
 
     return {
       'sukses': false,
-      'pesan': 'Username atau password salah!\nGunakan admin / admin123 atau giarno / giarno123.',
+      'pesan': 'Username atau password salah. Silakan periksa kembali akun Anda.',
     };
   }
 

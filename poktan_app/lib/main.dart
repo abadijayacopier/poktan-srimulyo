@@ -36,27 +36,20 @@ class PoktanSriMulyoApp extends StatefulWidget {
 
 class _PoktanSriMulyoAppState extends State<PoktanSriMulyoApp> {
   final AuthService _authService = AuthService();
-  bool _enteredApp = false;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: _authService,
       builder: (context, _) {
-        final showLogin = !_enteredApp && !_authService.isLoggedIn;
+        final showLogin = !_authService.isLoggedIn;
 
         return MaterialApp(
           title: 'Poktan Sri Mulyo',
           debugShowCheckedModeBanner: false,
           theme: GojekTheme.lightTheme,
           home: showLogin
-              ? LoginScreen(
-                  onLoginSuccess: () {
-                    setState(() {
-                      _enteredApp = true;
-                    });
-                  },
-                )
+              ? const LoginScreen()
               : const MainNavigationShell(),
         );
       },

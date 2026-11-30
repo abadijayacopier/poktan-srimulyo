@@ -164,6 +164,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                       child: _authService.isLoggedIn
                           ? OutlinedButton.icon(
                               onPressed: () {
+                                Navigator.of(context).popUntil((route) => route.isFirst);
                                 _authService.logout();
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(content: Text('Berhasil keluar dari akun.')),

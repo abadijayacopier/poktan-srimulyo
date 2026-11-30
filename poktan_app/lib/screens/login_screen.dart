@@ -68,6 +68,9 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       if (widget.onLoginSuccess != null) {
         widget.onLoginSuccess!();
       }
+      if (mounted && Navigator.canPop(context)) {
+        Navigator.pop(context);
+      }
     } else {
       setState(() {
         _errorMessage = 'NIK $nik tidak ditemukan dalam alokasi e-RDKK MT3 2026 Poktan Sri Mulyo.\nPastikan NIK benar sesuai KTP.';
@@ -91,6 +94,9 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       if (result['sukses'] == true) {
         if (widget.onLoginSuccess != null) {
           widget.onLoginSuccess!();
+        }
+        if (mounted && Navigator.canPop(context)) {
+          Navigator.pop(context);
         }
       } else {
         setState(() {
@@ -305,8 +311,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
           maxLength: 16,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           decoration: InputDecoration(
-            hintText: 'Contoh: 352003...',
-            labelText: 'Nomor Induk Kependudukan (NIK)',
+            hintText: 'Masukkan 16 digit NIK KTP',
             prefixIcon: const Icon(Icons.badge_outlined, color: GojekColors.primary),
             suffixIcon: _nikController.text.isNotEmpty
                 ? IconButton(
@@ -375,7 +380,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     );
   }
 
-  // FORM 2: LOGIN USER WEB (ADMIN / GIARNO)
+  // FORM 2: LOGIN USER WEB (ADMIN / GIARNO) - BERSIH TANPA KREDENSIAL & TANPA FLOATING LABEL
   Widget _buildWebUserForm() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -386,18 +391,17 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
         ),
         const SizedBox(height: 6),
         const Text(
-          'Gunakan akun sistem seperti pada aplikasi web Poktan Sri Mulyo:',
+          'Masukkan username dan password pengurus/petugas untuk masuk ke sistem.',
           style: TextStyle(fontSize: 12, color: GojekColors.textSecondary),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
 
         // Username
         TextField(
           controller: _usernameController,
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(
-            hintText: 'admin atau giarno',
-            labelText: 'Username',
+            hintText: 'Username',
             prefixIcon: const Icon(Icons.person_outline, color: GojekColors.primary),
             filled: true,
             fillColor: GojekColors.background,
@@ -407,7 +411,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
           ),
         ),
 
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
 
         // Password
         TextField(
@@ -415,8 +419,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
           obscureText: _obscurePassword,
           textInputAction: TextInputAction.done,
           decoration: InputDecoration(
-            hintText: 'Masukkan password akun',
-            labelText: 'Password',
+            hintText: 'Password',
             prefixIcon: const Icon(Icons.lock_outline, color: GojekColors.primary),
             suffixIcon: IconButton(
               icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility, color: GojekColors.textSecondary),
@@ -431,33 +434,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
           onSubmitted: (_) => _loginAsWebUser(),
         ),
 
-        const SizedBox(height: 12),
-
-        // Role Info Card
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: GojekColors.blue.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: GojekColors.blue.withValues(alpha: 0.2)),
-          ),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Kredensial Resmi Akun Web:',
-                style: TextStyle(color: GojekColors.blueDark, fontSize: 11, fontWeight: FontWeight.w800),
-              ),
-              SizedBox(height: 4),
-              Text(
-                '• Admin / Supriyanto: admin / admin123 (Hak Penuh & CRUD)\n• Giarno (Operator): giarno / giarno123 (Distribusi, Kloter & DP)',
-                style: TextStyle(color: GojekColors.blueDark, fontSize: 10, height: 1.4),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 20),
+        const SizedBox(height: 24),
 
         // Submit Button
         SizedBox(

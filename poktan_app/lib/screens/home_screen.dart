@@ -16,7 +16,6 @@ import 'kalkulator_lep_screen.dart';
 import 'kloter_screen.dart';
 import 'kuasa_penggarap_screen.dart';
 import 'laporan_screen.dart';
-import 'login_screen.dart';
 import 'panduan_tani_screen.dart';
 import 'pupuk_stok_screen.dart';
 
@@ -136,6 +135,7 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context, _) {
         final isPetani = _authService.isPetani;
         final farmer = _authService.currentFarmer;
+        final isAdminOrOperator = _authService.isAdmin || _authService.isGiarno;
         final stats = _dataService.getStats();
         final totalPetani = stats['total'] as int? ?? 195;
         final persenPenyaluran = stats['persen'] as double? ?? 88.0;
@@ -217,7 +217,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   if (_authService.isLoggedIn) {
                                     widget.onTabChange(isPetani ? 2 : 3); // Ke Profil
                                   } else {
-                                    Navigator.push(context, MaterialPageRoute(builder: (_) => const LoginScreen()));
+                                    _authService.logout();
                                   }
                                 },
                                 borderRadius: BorderRadius.circular(20),
@@ -299,8 +299,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
 
-                          // BILA BUKAN PETANI: Tampilkan Search Bar
-                          if (!isPetani) ...[
+                          // BILA ADMIN ATAU OPERATOR: Tampilkan Search Bar
+                          if (isAdminOrOperator) ...[
                             const SizedBox(height: 12),
                             GojekSearchBar(
                               controller: _searchController,
@@ -328,12 +328,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     // ========================================================
                     if (isPetani && farmer != null) ...[
                       _buildPortalPetani(farmer),
-                    ] else ...[
+                    ] else if (isAdminOrOperator) ...[
                       // ========================================================
                       // TAMPILAN 2: ADMIN & OPERATOR (GIARNO)
                       // Tampilkan Dashboard Lengkap (Kantong Tani & 8-Grid Menu)
                       // ========================================================
                       _buildAdminDashboard(stats, totalPetani, persenPenyaluran, recentFarmers),
+                    ] else ...[
+                      _buildBelumMasukView(),
                     ],
 
                     const SizedBox(height: 24),
@@ -644,6 +646,7 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: const Icon(Icons.logout, size: 18),
               label: const Text('Keluar dari Akun NIK', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
               onPressed: () {
+                Navigator.of(context).popUntil((route) => route.isFirst);
                 _authService.logout();
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Anda telah keluar dari akun NIK.'), backgroundColor: GojekColors.primaryDark),
@@ -964,6 +967,49 @@ class _HomeScreenState extends State<HomeScreen> {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 11, color: GojekColors.textSecondary, height: 1.3),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBelumMasukView() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.lock_outline, size: 60, color: GojekColors.primary),
+            const SizedBox(height: 16),
+            const Text(
+              'Silakan Masuk ke Akun Anda',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: GojekColors.textPrimary),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Akses sistem Poktan Sri Mulyo memerlukan login dengan NIK Petani atau Akun Pengurus.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: GojekColors.textSecondary, height: 1.4),
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: GojekColors.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  elevation: 0,
+                ),
+                icon: const Icon(Icons.login),
+                label: const Text('Masuk ke Halaman Login', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                onPressed: () {
+                  _authService.logout();
+                },
+              ),
             ),
           ],
         ),
