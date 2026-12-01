@@ -243,7 +243,7 @@ class _FarmerCardState extends State<FarmerCard> {
                         ),
                       ],
                     ),
-                    if (f.hasUang)
+                    if (f.hasUang && widget.showSak)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(

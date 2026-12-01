@@ -1469,7 +1469,8 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 20),
 
         // REVISI #1: Ganti tampilan Data Petani di bawah Informasi & Pintasan dengan Grafik Stok Sisa Pupuk!
-        StokSisaPupukChartWidget(
+        // Giarno: tidak menampilkan stok sisa pupuk & nominal uang
+        if (isAdmin) StokSisaPupukChartWidget(
           stokSisa: _dataService.stokSisa,
           dropGudang: _dataService.dropGudang,
           isAdmin: isAdmin,

@@ -502,7 +502,7 @@ class _ProfilScreenState extends State<ProfilScreen> {
                 Container(height: 1, width: 120, color: GojekColors.divider),
                 const SizedBox(height: 12),
                 const Text(
-                  'Poktan Sri Mulyo Mobile v1.7.0',
+                  'Poktan Sri Mulyo Mobile v1.7.1',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: GojekColors.textPrimary),
                 ),
                 const SizedBox(height: 3),

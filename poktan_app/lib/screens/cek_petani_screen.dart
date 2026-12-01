@@ -593,7 +593,7 @@ class _CekPetaniScreenState extends State<CekPetaniScreen> {
                     'Sak: Urea ${farmer.ureaSakInt} · NPK ${farmer.npkSakInt} · Org ${farmer.organikSakInt}',
                     style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
                   ),
-                  if (farmer.hasUang)
+                  if (farmer.hasUang && _authService.isAdmin)
                     Text('Uang: ${farmer.uang}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: GojekColors.primaryDark)),
                   if (farmer.ket.isNotEmpty)
                     Text('Ket: ${farmer.ket}', style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic)),
@@ -1004,7 +1004,7 @@ class _CekPetaniScreenState extends State<CekPetaniScreen> {
                           ],
                         ),
                       ),
-                      if (farmer.hasUang) ...[
+                      if (farmer.hasUang && _authService.isAdmin) ...[
                         const SizedBox(width: 10),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
@@ -1169,7 +1169,7 @@ class _CekPetaniScreenState extends State<CekPetaniScreen> {
                         icon: const Icon(Icons.copy, size: 16, color: GojekColors.primary),
                         label: const Text('Salin Bukti', style: TextStyle(color: GojekColors.primary, fontWeight: FontWeight.w800, fontSize: 12)),
                         onPressed: () {
-                          final uangLine = farmer.hasUang ? '\nNominal     : ${farmer.uang}' : '';
+                          final uangLine = farmer.hasUang && _authService.isAdmin ? '\nNominal     : ${farmer.uang}' : '';
                           final ketLine = farmer.ket.isNotEmpty ? '\nCatatan     : ${farmer.ket}' : '';
                           final showSak = _authService.isAdmin;
                           final pupukLines = showSak

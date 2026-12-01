@@ -1,13 +1,10 @@
 {
-  "version": "1.7.0",
-  "versionCode": 7,
+  "version": "1.7.1",
+  "versionCode": 8,
   "apkUrl": "https://github.com/abadijayacopier/poktan-srimulyo/raw/main/poktan-srimulyo-release.apk",
   "changelog": [
-    "Beranda: tampilan Data Petani diganti Grafik Stok Sisa Pupuk (live dari LAPORAN_TARGET_SISA)",
-    "GoDrop: data real pengiriman Kios ke Poktan dari REKAP_KLOTER_CETAK + rincian DP, sisa kekurangan bayar & sisa lebih uang di kios",
-    "Laporan cetak PDF petani: titik dua (:) kini rata lurus",
-    "Hak akses Giarno: GoTani/Kloter/Drop/Laporan read-only tanpa jumlah sak; tidak bisa akses Surat Kuasa, Kasir, Printer, Log",
-    "Cek NIK Petani: hanya menampilkan alokasi Kg (tanpa jumlah sak), termasuk di PDF"
+    "Giarno: GoTani tidak lagi menampilkan jumlah uang",
+    "Giarno: grafik stok sisa pupuk disembunyikan dari beranda"
   ],
   "updatedAt": "2026-11-30"
 }
