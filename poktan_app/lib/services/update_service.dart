@@ -29,7 +29,7 @@ class AppUpdateInfo {
       }
     }
     return AppUpdateInfo(
-      version: json['version']?.toString() ?? '1.7.1',
+      version: json['version']?.toString() ?? '1.7.2',
       versionCode: int.tryParse(json['versionCode']?.toString() ?? '0') ?? 0,
       apkUrl: json['apkUrl']?.toString() ??
           'https://github.com/abadijayacopier/poktan-srimulyo/raw/main/poktan-srimulyo-release.apk',
@@ -45,8 +45,8 @@ class UpdateService {
   static const String versionJsonUrl =
       'https://raw.githubusercontent.com/abadijayacopier/poktan-srimulyo/main/version.json';
 
-  static const String fallbackVersionName = '1.7.1';
-  static const int fallbackVersionCode = 8;
+  static const String fallbackVersionName = '1.7.2';
+  static const int fallbackVersionCode = 9;
 
   static bool _hasCheckedThisLaunch = false;
 

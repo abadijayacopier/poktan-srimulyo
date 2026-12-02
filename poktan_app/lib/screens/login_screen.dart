@@ -1,3 +1,4 @@
+import '../widgets/developer_link.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../constants/theme.dart';
@@ -293,9 +294,10 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                     Container(height: 1, width: 140, color: GojekColors.divider),
                     const SizedBox(height: 12),
                     const Text(
-                      'Dikembangkan oleh Developer: Abadi Jaya Copier',
+                      'Dikembangkan oleh Developer: Supriyanto Abadi Jaya',
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: GojekColors.textSecondary),
                     ),
+                    const DeveloperLink(),
                     const SizedBox(height: 2),
                     const Text(
                       'Sistem Informasi Pertanian · Poktan Sri Mulyo Kediren',
@@ -373,7 +375,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
               SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Data alokasi pupuk bersifat pribadi. Sistem hanya akan menampilkan kuota dan rincian alokasi sesuai NIK yang Anda masukkan.',
+                  'Alokasi pupuk ditetapkan oleh Kementerian Pertanian (Kementan) secara nasional. PPL, Kios, dan Poktan tidak memiliki wewenang untuk mengubah aturan Kementan.',
                   style: TextStyle(fontSize: 11, color: GojekColors.primaryDark, height: 1.3, fontWeight: FontWeight.w600),
                 ),
               ),

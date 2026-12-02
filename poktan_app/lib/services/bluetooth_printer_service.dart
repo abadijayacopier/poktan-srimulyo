@@ -485,7 +485,7 @@ class BluetoothPrinterService extends ChangeNotifier {
     b.divider();
     b.alignCenter();
     b.text('Poktan Sri Mulyo Mobile v1.6.0');
-    b.text('Dev: Abadi Jaya Copier');
+    b.text('Dev: Supriyanto Abadi Jaya');
     b.feed(3);
     if (_enableAutoCut) b.cut();
 

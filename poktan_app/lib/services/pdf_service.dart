@@ -146,7 +146,7 @@ class PdfService {
             alignment: pw.Alignment.centerRight,
             margin: const pw.EdgeInsets.only(top: 10),
             child: pw.Text(
-              'Halaman ${context.pageNumber} dari ${context.pagesCount} · Sistem Mobile Poktan Sri Mulyo (Developer: Abadi Jaya Copier)',
+              'Halaman ${context.pageNumber} dari ${context.pagesCount} · Sistem Mobile Poktan Sri Mulyo (Developer: Supriyanto Abadi Jaya)',
               style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey500),
             ),
           );

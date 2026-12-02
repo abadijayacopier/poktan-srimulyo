@@ -1,3 +1,4 @@
+import '../widgets/developer_link.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../constants/theme.dart';
@@ -502,14 +503,15 @@ class _ProfilScreenState extends State<ProfilScreen> {
                 Container(height: 1, width: 120, color: GojekColors.divider),
                 const SizedBox(height: 12),
                 const Text(
-                  'Poktan Sri Mulyo Mobile v1.7.1',
+                  'Poktan Sri Mulyo Mobile v1.7.2',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: GojekColors.textPrimary),
                 ),
                 const SizedBox(height: 3),
                 const Text(
-                  'Dikembangkan oleh Developer: Abadi Jaya Copier',
+                  'Dikembangkan oleh Developer: Supriyanto Abadi Jaya',
                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: GojekColors.primaryDark),
                 ),
+                    const DeveloperLink(),
                 const SizedBox(height: 2),
                 const Text(
                   'Kelompok Tani Sri Mulyo · Desa Kediren, Kec. Lembeyan, Kab. Magetan',
