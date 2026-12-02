@@ -1,11 +1,10 @@
 {
-  "version": "1.7.2",
-  "versionCode": 9,
+  "version": "1.8.0",
+  "versionCode": 10,
   "apkUrl": "https://github.com/abadijayacopier/poktan-srimulyo/raw/main/poktan-srimulyo-release.apk",
   "changelog": [
-    "Info login: alokasi pupuk ditetapkan Kementan, PPL/Kios/Poktan tidak berwenang mengubah",
-    "Developer: Supriyanto Abadi Jaya + link lokasi abadijayacopier.vercel.app",
-    "Ukuran aplikasi diperkecil"
+    "Animasi pembuka baru: matahari terbit di atas sawah, padi bergoyang & logo Poktan",
+    "Ikon aplikasi baru: petani bercaping dengan padi emas dan sawah"
   ],
   "updatedAt": "2026-11-30"
 }

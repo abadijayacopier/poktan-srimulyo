@@ -4,6 +4,7 @@ import 'constants/theme.dart';
 import 'screens/cek_petani_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/splash_screen.dart';
 import 'screens/profil_screen.dart';
 import 'screens/tanya_tani_screen.dart';
 import 'services/activity_log_service.dart';
@@ -44,6 +45,7 @@ class PoktanSriMulyoApp extends StatefulWidget {
 
 class _PoktanSriMulyoAppState extends State<PoktanSriMulyoApp> {
   final AuthService _authService = AuthService();
+  bool _splashDone = false;
 
   @override
   Widget build(BuildContext context) {
@@ -56,9 +58,14 @@ class _PoktanSriMulyoAppState extends State<PoktanSriMulyoApp> {
           title: 'Poktan Sri Mulyo',
           debugShowCheckedModeBanner: false,
           theme: GojekTheme.lightTheme,
-          home: showLogin
-              ? const LoginScreen()
-              : const MainNavigationShell(),
+          home: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 600),
+            child: !_splashDone
+                ? SplashScreen(onFinished: () => setState(() => _splashDone = true))
+                : showLogin
+                    ? const LoginScreen()
+                    : const MainNavigationShell(),
+          ),
         );
       },
     );
