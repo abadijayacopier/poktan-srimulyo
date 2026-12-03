@@ -1,10 +1,10 @@
 {
-  "version": "1.8.0",
-  "versionCode": 10,
+  "version": "1.8.1",
+  "versionCode": 11,
   "apkUrl": "https://github.com/abadijayacopier/poktan-srimulyo/raw/main/poktan-srimulyo-release.apk",
   "changelog": [
-    "Animasi pembuka baru: matahari terbit di atas sawah, padi bergoyang & logo Poktan",
-    "Ikon aplikasi baru: petani bercaping dengan padi emas dan sawah"
+    "Alamat petani tampil sesuai data asli (tanpa tambahan otomatis Desa Kediren)",
+    "Form surat kuasa penggarap: kolom alamat tidak lagi terisi default"
   ],
-  "updatedAt": "2026-11-30"
+  "updatedAt": "2026-12-03"
 }
