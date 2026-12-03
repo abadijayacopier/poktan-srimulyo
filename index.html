@@ -2931,7 +2931,7 @@
       const bio = getErdkkBiodata(nik, nama);
       const ttlStr = [bio.tempatLahir, bio.tanggalLahir].filter(Boolean).join(', ');
       const ibuStr = bio.ibuKandung || '';
-      const alamatStr = bio.alamat ? (bio.alamat + ' · Desa Kediren') : 'Desa Kediren';
+      const alamatStr = bio.alamat || '';
       const hasBio = Boolean(ttlStr || ibuStr || bio.alamat);
 
       return `
@@ -3057,7 +3057,7 @@
       const elDetAlamat = document.getElementById('det-alamat');
       if (elDetTtl) elDetTtl.textContent = ttlStr;
       if (elDetIbu) elDetIbu.textContent = bio.ibuKandung || '-';
-      if (elDetAlamat) elDetAlamat.textContent = bio.alamat ? (bio.alamat + ' · Desa Kediren, Kec. Lembeyan, Magetan') : 'Desa Kediren, Kec. Lembeyan, Magetan';
+      if (elDetAlamat) elDetAlamat.textContent = bio.alamat || '-';
 
       const statuses = alStatusList(v[5]);
       document.getElementById('det-status-badge').innerHTML = statuses.length > 0 

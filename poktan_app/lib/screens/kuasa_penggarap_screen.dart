@@ -20,12 +20,12 @@ class _KuasaPenggarapScreenState extends State<KuasaPenggarapScreen> with Single
   // Form Controllers untuk Surat Kuasa Baru
   final _namaPemilikController = TextEditingController();
   final _nikPemilikController = TextEditingController();
-  final _alamatPemilikController = TextEditingController(text: 'Desa Kediren, Kec. Lembeyan');
+  final _alamatPemilikController = TextEditingController();
   final _lahanController = TextEditingController(text: '0.25');
 
   final _namaPenggarapController = TextEditingController();
   final _nikPenggarapController = TextEditingController();
-  final _alamatPenggarapController = TextEditingController(text: 'Desa Kediren, Kec. Lembeyan');
+  final _alamatPenggarapController = TextEditingController();
   final _hubunganController = TextEditingController(text: 'Penggarap Sawah');
 
   final _sakUreaController = TextEditingController(text: '1');

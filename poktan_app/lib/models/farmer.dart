@@ -307,10 +307,7 @@ class Farmer {
 
   /// Tampilan Alamat lengkap
   String get displayAlamat {
-    if (alamat.trim().isEmpty) return 'Desa Kediren, Kec. Lembeyan';
-    if (alamat.toLowerCase().contains('kediren') || alamat.toLowerCase().contains('lembeyan')) {
-      return alamat.trim();
-    }
-    return '${alamat.trim()}, Ds. Kediren';
+    if (alamat.trim().isEmpty) return '-';
+    return alamat.trim();
   }
 }
