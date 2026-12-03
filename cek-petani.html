@@ -1056,7 +1056,7 @@
       const bio = getBioPetani(item.nik, item.nama);
       const ttlStr = [bio.tempatLahir, bio.tanggalLahir].filter(Boolean).join(', ') || '-';
       const ibuStr = bio.ibuKandung || '-';
-      const alamatStr = bio.alamat ? (bio.alamat + ' · Desa Kediren') : 'Desa Kediren, Kec. Lembeyan';
+      const alamatStr = bio.alamat || '-';
       setTxt('res-ttl', ttlStr);
       setTxt('res-ibu', ibuStr);
       setTxt('res-alamat', alamatStr);
