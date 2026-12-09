@@ -582,7 +582,7 @@
               </div>
               <div>
                 <h3 class="text-base sm:text-lg font-black tracking-tight text-slate-900 uppercase leading-none print-text-black">
-                  POKTAN SRI MULYO
+                  SUMUR SUBMERSIBLE KEDIREN
                 </h3>
                 <div class="text-[11px] font-bold text-emerald-800 uppercase tracking-wider mt-0.5 print-text-black">
                   Unit Irigasi &amp; Layanan Pompa Air Sawah
@@ -615,11 +615,11 @@
             <div class="space-y-1">
               <div class="flex">
                 <span class="w-28 text-slate-500 font-medium print-text-black">Pemilik Sumur</span>
-                <span class="font-bold text-slate-900 print-text-black">: <span id="nota-pemilik-val">Bpk. Mulyono</span></span>
+                <span class="font-bold text-slate-900 print-text-black">: <span id="nota-pemilik-val">-</span></span>
               </div>
               <div class="flex">
                 <span class="w-28 text-slate-500 font-medium print-text-black">Petani Pemakai</span>
-                <span class="font-bold text-slate-900 print-text-black">: <span id="nota-petani-val">Bpk. Sugeng</span></span>
+                <span class="font-bold text-slate-900 print-text-black">: <span id="nota-petani-val">-</span></span>
               </div>
               <div class="flex">
                 <span class="w-28 text-slate-500 font-medium print-text-black">No. WhatsApp</span>
@@ -659,12 +659,12 @@
                 <tr>
                   <td class="border border-slate-300 p-2 text-center font-mono print-border-black">1</td>
                   <td class="border border-slate-300 p-2 print-border-black">
-                    <div class="font-bold text-slate-900 print-text-black">Sewa Jam Operasional Pompa Air / Sibel</div>
-                    <div class="text-[10px] text-slate-500 print-text-black" id="nota-jam-range-val">Pukul 07:00 s/d 11:30 WIB</div>
+                    <div class="font-bold text-slate-900 print-text-black">-</div>
+                    <div class="text-[16px] text-slate-500 print-text-black" id="nota-jam-range-val">- WIB</div>
                   </td>
                   <td class="border border-slate-300 p-2 text-center font-mono font-bold print-border-black">
-                    <span id="nota-durasi-jam-menit">4 Jam 30 Menit</span>
-                    <div class="text-[10px] text-slate-500 font-normal print-text-black"></div>
+                    <span id="nota-durasi-jam-menit">-</span>
+                    <div class="text-[10px] text-slate-500 font-normal print-text-black">(<span id="nota-durasi-desimal-val"></span> )</div>
                   </td>
                   <td class="border border-slate-300 p-2 text-right font-mono print-border-black" id="nota-tarif-val">
                     Rp 25.000
@@ -677,14 +677,14 @@
                 <!-- Baris Biaya Tambahan (Conditional) -->
                 <tr id="nota-row-tambahan" class="hidden">
                   <td class="border border-slate-300 p-2 text-center font-mono print-border-black">2</td>
-                  <td class="border border-slate-300 p-2 print-border-black" colspan="3">Biaya Tambahan Lain ............</td>
+                  <td class="border border-slate-300 p-2 print-border-black" colspan="3">Biaya Tambahan </td>
                   <td class="border border-slate-300 p-2 text-right font-mono font-bold print-border-black" id="nota-tambahan-val">Rp 0</td>
                 </tr>
 
                 <!-- Baris Diskon (Conditional) -->
                 <tr id="nota-row-diskon" class="hidden">
                   <td class="border border-slate-300 p-2 text-center font-mono print-border-black">3</td>
-                  <td class="border border-slate-300 p-2 print-border-black" colspan="3">Potongan / Diskon Khusus</td>
+                  <td class="border border-slate-300 p-2 print-border-black" colspan="3">Potongan Sisa Sebelumnnya</td>
                   <td class="border border-slate-300 p-2 text-right font-mono font-bold text-rose-600 print-text-black" id="nota-diskon-val">- Rp 0</td>
                 </tr>
 
@@ -694,7 +694,7 @@
                     TOTAL BIAYA PEMAKAIAN:
                   </td>
                   <td class="border border-slate-300 p-2.5 text-right font-mono text-emerald-900 font-extrabold print-text-black print-border-black" id="nota-total-val">
-                    Rp 112.500
+                    Rp 0
                   </td>
                 </tr>
 
@@ -728,22 +728,22 @@
           <!-- KOLOM TANDA TANGAN -->
           <div class="grid grid-cols-2 gap-4 text-center text-xs mt-6 pt-2">
             <div>
-              <div class="text-slate-600 print-text-black">Petani Pemakai / Penyewa,</div>
+              <div class="text-slate-600 print-text-black">Petani LEP Sumur,</div>
               <div class="h-16 sm:h-20 flex items-end justify-center">
                 <div class="w-36 border-b border-slate-900 pb-1 font-bold text-slate-900 print-text-black" id="nota-ttd-petani">
-                  ( Bpk. Sugeng )
+                  -
                 </div>
               </div>
             </div>
 
             <div>
               <div class="text-slate-600 print-text-black">
-                Kediren, <span id="nota-ttd-tanggal">19 November 2026</span><br>
+                Kediren, <span id="nota-ttd-tanggal">-</span><br>
                 Pemilik Sumur / Pengelola,
               </div>
               <div class="h-12 sm:h-16 flex items-end justify-center">
                 <div class="w-36 border-b border-slate-900 pb-1 font-bold text-slate-900 print-text-black" id="nota-ttd-pemilik">
-                  ( Bpk. Mulyono )
+                  -
                 </div>
               </div>
             </div>
@@ -751,7 +751,7 @@
 
           <!-- CATATAN KAKI RESMI NOTA -->
           <div class="mt-6 pt-2 border-t border-dashed border-slate-300 text-[10px] text-slate-400 flex items-center justify-between print-text-black">
-            <span>* Bukti sah pemakaian fasilitas irigasi Poktan Sri Mulyo</span>
+            <span>* Bukti sah pemakaian Lep Sumur</span>
             <span class="font-mono">Dicetak: <span id="nota-print-time">19/11/2026 22:30</span></span>
           </div>
 
