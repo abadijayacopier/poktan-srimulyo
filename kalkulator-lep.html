@@ -14,9 +14,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Tailwind CSS & FontAwesome -->
+  <!-- Tailwind CSS, FontAwesome & html2pdf -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -77,18 +78,6 @@
 
     /* Print CSS Presisi Tinggi untuk A4 dan A5 */
     @media print {
-      @page {
-        margin: 8mm 10mm;
-      }
-      body.mode-print-a4 @page {
-        size: A4 portrait;
-        margin: 10mm 12mm;
-      }
-      body.mode-print-a5 @page {
-        size: A5 portrait;
-        margin: 6mm 8mm;
-      }
-
       html, body {
         background: #ffffff !important;
         color: #000000 !important;
@@ -100,11 +89,18 @@
 
       /* Sembunyikan semua UI Web */
       header, footer, nav, #app-navbar, #calculator-form-container, #riwayat-container, 
-      #action-bar, .no-print, .tab-nav-mobile {
+      #action-bar, #lep-toast, .no-print, .tab-nav-mobile {
         display: none !important;
       }
 
-      /* Tampilkan hanya wadah nota cetak */
+      main {
+        display: block !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      /* Tampilkan hanya wadah nota cetak (termasuk di layar HP) */
       #preview-container {
         display: block !important;
         width: 100% !important;
@@ -113,14 +109,20 @@
         padding: 0 !important;
       }
 
+      #preview-container .overflow-x-auto {
+        overflow: visible !important;
+      }
+
       .nota-sheet {
         box-shadow: none !important;
         border: 1.5px solid #000000 !important;
         width: 100% !important;
         max-width: 100% !important;
+        min-height: auto !important;
         margin: 0 !important;
         padding: 15px !important;
         page-break-inside: avoid !important;
+        break-inside: avoid !important;
       }
 
       .nota-a5 {
@@ -521,20 +523,23 @@
 
         <!-- Tombol Aksi Utama -->
         <div id="action-bar" class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-2.5">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <button type="button" onclick="cetakNota()" class="w-full py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm shadow-md shadow-emerald-700/20 transition flex items-center justify-center gap-2">
-              <i class="fa-solid fa-print text-base"></i> Cetak Nota Resmi
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button type="button" onclick="cetakNota()" class="w-full py-3 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm shadow-md shadow-emerald-700/20 transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-print text-base"></i> Cetak Nota
             </button>
-            <button type="button" onclick="kirimWhatsApp()" class="w-full py-3 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm shadow-md shadow-teal-700/20 transition flex items-center justify-center gap-2">
-              <i class="fa-brands fa-whatsapp text-base"></i> Kirim ke WhatsApp
+            <button type="button" id="btn-pdf-form" onclick="unduhPdfNota()" class="w-full py-3 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm shadow-md shadow-rose-600/20 transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-file-pdf text-base"></i> Unduh PDF
+            </button>
+            <button type="button" onclick="kirimWhatsApp()" class="w-full py-3 px-3 rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm shadow-md shadow-teal-700/20 transition flex items-center justify-center gap-2">
+              <i class="fa-brands fa-whatsapp text-base"></i> Kirim WA
             </button>
           </div>
 
           <div class="grid grid-cols-2 gap-2 pt-1">
-            <button type="button" onclick="simpanKeRiwayat(true)" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-floppy-disk text-slate-500"></i> Simpan Catatan
+            <button type="button" id="btn-simpan-catatan" onclick="simpanKeRiwayat(true)" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-800 font-bold text-xs transition flex items-center justify-center gap-1.5 border border-slate-200">
+              <i class="fa-solid fa-floppy-disk text-emerald-700"></i> Simpan Catatan
             </button>
-            <button type="button" onclick="resetForm()" class="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition flex items-center justify-center gap-1.5">
+            <button type="button" onclick="resetForm()" class="py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-[0.99] text-rose-700 font-bold text-xs transition flex items-center justify-center gap-1.5 border border-rose-200/70">
               <i class="fa-solid fa-trash-arrow-up text-rose-500"></i> Kosongkan Form
             </button>
           </div>
@@ -562,11 +567,17 @@
           </div>
 
           <div class="flex items-center gap-1.5 sm:gap-2">
+            <button type="button" onclick="simpanKeRiwayat(true)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-bold transition flex items-center gap-1.5">
+              <i class="fa-solid fa-floppy-disk text-emerald-700"></i> <span>Simpan</span>
+            </button>
             <button type="button" onclick="kirimWhatsApp()" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold transition flex items-center gap-1.5">
-              <i class="fa-brands fa-whatsapp text-teal-600"></i> <span class="hidden sm:inline">Kirim</span> WA
+              <i class="fa-brands fa-whatsapp text-teal-600"></i> <span class="hidden sm:inline">WA</span>
+            </button>
+            <button type="button" id="btn-pdf-preview" onclick="unduhPdfNota()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5">
+              <i class="fa-solid fa-file-pdf"></i> <span>PDF</span>
             </button>
             <button type="button" onclick="cetakNota()" class="px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5">
-              <i class="fa-solid fa-print"></i> <span>Cetak / PDF</span>
+              <i class="fa-solid fa-print"></i> <span>Cetak</span>
             </button>
           </div>
         </div>
@@ -833,6 +844,9 @@
 
   </main>
 
+  <!-- Toast Notifikasi Floating -->
+  <div id="lep-toast" class="hidden fixed bottom-5 right-4 left-4 sm:left-auto sm:w-96 z-50 no-print"></div>
+
   <!-- Footer Publik -->
   <footer class="bg-white border-t border-slate-200 py-4 mt-8 text-center text-xs text-slate-500 space-y-1">
     <div class="font-bold text-slate-700">POKTAN SRI MULYO &middot; Desa Kediren, Kec. Lembeyan, Kab. Magetan</div>
@@ -845,12 +859,54 @@
     let waktuMode = 'range'; // 'range' atau 'manual'
     let ukuranKertas = 'a5'; // 'a5' atau 'a4'
     let currentCalc = {};
+    let loadedFromHistoryNo = null;
+
+    function getEl(id) {
+      return document.getElementById(id);
+    }
+
+    function setText(id, val) {
+      const el = getEl(id);
+      if (el) el.textContent = val;
+    }
+
+    function showToast(message, type = 'success') {
+      const host = getEl('lep-toast');
+      if (!host) return;
+      const isOk = type === 'success';
+      const isWarn = type === 'warning';
+      const iconCls = isOk ? 'fa-circle-check text-emerald-600' : (isWarn ? 'fa-triangle-exclamation text-amber-600' : 'fa-circle-xmark text-rose-600');
+      const borderCls = isOk ? 'border-emerald-300 bg-white' : (isWarn ? 'border-amber-300 bg-white' : 'border-rose-300 bg-white');
+      const title = isOk ? 'Berhasil Disimpan' : (isWarn ? 'Perhatian' : 'Gagal');
+
+      host.innerHTML = `
+        <div class="flex items-start gap-3 p-3.5 rounded-2xl border ${borderCls} shadow-xl">
+          <i class="fa-solid ${iconCls} text-lg mt-0.5 shrink-0"></i>
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-black text-slate-900">${title}</div>
+            <div class="text-[11px] text-slate-600 mt-0.5 leading-snug">${escapeHtml(message)}</div>
+          </div>
+          <button type="button" onclick="getEl('lep-toast').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 p-1">
+            <i class="fa-solid fa-xmark text-xs"></i>
+          </button>
+        </div>
+      `;
+      host.classList.remove('hidden');
+      clearTimeout(window.__lepToastTimer);
+      window.__lepToastTimer = setTimeout(() => {
+        host.classList.add('hidden');
+      }, 3800);
+    }
 
     // Inisialisasi awal saat halaman dibuka
     document.addEventListener('DOMContentLoaded', () => {
       // Set tanggal default hari ini
-      const today = new Date().toISOString().split('T')[0];
-      document.getElementById('input-tanggal').value = today;
+      const todayStr = new Date().toISOString().split('T')[0];
+      const tglEl = getEl('input-tanggal');
+      if (tglEl) tglEl.value = todayStr;
+
+      // Terapkan ukuran kertas awal (@page dinamis)
+      setUkuranKertas(ukuranKertas);
 
       // Muat riwayat tersimpan
       renderRiwayatTable();
@@ -905,27 +961,40 @@
     // Switcher Ukuran Kertas A4 vs A5
     function setUkuranKertas(size) {
       ukuranKertas = size;
-      const lembar = document.getElementById('lembar-nota');
-      const btnA4 = document.getElementById('btn-size-a4');
-      const btnA5 = document.getElementById('btn-size-a5');
-      const badgeKertas = document.getElementById('nota-preview-kertas-badge');
+      const lembar = getEl('lembar-nota');
+      const btnA4 = getEl('btn-size-a4');
+      const btnA5 = getEl('btn-size-a5');
+      const badgeKertas = getEl('nota-preview-kertas-badge');
+
+      let pageStyle = getEl('print-page-size-style');
+      if (!pageStyle) {
+        pageStyle = document.createElement('style');
+        pageStyle.id = 'print-page-size-style';
+        document.head.appendChild(pageStyle);
+      }
 
       if (size === 'a4') {
         document.body.classList.remove('mode-print-a5');
         document.body.classList.add('mode-print-a4');
-        lembar.classList.remove('nota-a5');
-        lembar.classList.add('nota-a4');
-        btnA4.className = 'px-3 py-1.5 rounded-lg bg-emerald-700 text-white shadow-2xs transition flex items-center gap-1.5 font-bold';
-        btnA5.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 font-bold';
-        badgeKertas.textContent = 'UKURAN A4';
+        pageStyle.textContent = '@page { size: A4 portrait; margin: 10mm 12mm; }';
+        if (lembar) {
+          lembar.classList.remove('nota-a5');
+          lembar.classList.add('nota-a4');
+        }
+        if (btnA4) btnA4.className = 'px-3 py-1.5 rounded-lg bg-emerald-700 text-white shadow-2xs transition flex items-center gap-1.5 font-bold';
+        if (btnA5) btnA5.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 font-bold';
+        if (badgeKertas) badgeKertas.textContent = 'UKURAN A4';
       } else {
         document.body.classList.remove('mode-print-a4');
         document.body.classList.add('mode-print-a5');
-        lembar.classList.remove('nota-a4');
-        lembar.classList.add('nota-a5');
-        btnA5.className = 'px-3 py-1.5 rounded-lg bg-emerald-700 text-white shadow-2xs transition flex items-center gap-1.5 font-bold';
-        btnA4.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 font-bold';
-        badgeKertas.textContent = 'UKURAN A5';
+        pageStyle.textContent = '@page { size: A5 portrait; margin: 6mm 8mm; }';
+        if (lembar) {
+          lembar.classList.remove('nota-a4');
+          lembar.classList.add('nota-a5');
+        }
+        if (btnA5) btnA5.className = 'px-3 py-1.5 rounded-lg bg-emerald-700 text-white shadow-2xs transition flex items-center gap-1.5 font-bold';
+        if (btnA4) btnA4.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5 font-bold';
+        if (badgeKertas) badgeKertas.textContent = 'UKURAN A5';
       }
     }
 
@@ -959,12 +1028,14 @@
 
     // Fungsi Utama Kalkulasi & Pembaruan Live Preview
     function updateKalkulasi() {
+      const todayStr = new Date().toISOString().split('T')[0];
+
       // 1. Ambil data identitas
-      const pemilik = document.getElementById('input-pemilik').value.trim() || 'Bpk. Mulyono';
-      const petani = document.getElementById('input-petani').value.trim() || 'Bpk. Sugeng';
-      const tanggal = document.getElementById('input-tanggal').value;
-      const wa = document.getElementById('input-wa').value.trim();
-      const keterangan = document.getElementById('input-keterangan').value.trim() || 'Irigasi Lahan Sawah';
+      const pemilik = (getEl('input-pemilik')?.value || '').trim() || '-';
+      const petani = (getEl('input-petani')?.value || '').trim() || '-';
+      const tanggal = getEl('input-tanggal')?.value || todayStr;
+      const wa = (getEl('input-wa')?.value || '').trim();
+      const keterangan = (getEl('input-keterangan')?.value || '').trim() || 'Irigasi Lahan Sawah';
 
       // 2. Hitung Waktu & Durasi
       let durasiMenit = 0;
@@ -972,15 +1043,15 @@
       let jamSelesaiText = '';
 
       if (waktuMode === 'range') {
-        const jamMulai = document.getElementById('input-jam-mulai').value || '07:00';
-        const jamSelesai = document.getElementById('input-jam-selesai').value || '11:30';
+        const jamMulai = getEl('input-jam-mulai')?.value || '07:00';
+        const jamSelesai = getEl('input-jam-selesai')?.value || '11:30';
         jamMulaiText = jamMulai;
         jamSelesaiText = jamSelesai;
 
         const [h1, m1] = jamMulai.split(':').map(Number);
         const [h2, m2] = jamSelesai.split(':').map(Number);
-        const totalM1 = h1 * 60 + m1;
-        const totalM2 = h2 * 60 + m2;
+        const totalM1 = (h1 || 0) * 60 + (m1 || 0);
+        const totalM2 = (h2 || 0) * 60 + (m2 || 0);
 
         if (totalM2 >= totalM1) {
           durasiMenit = totalM2 - totalM1;
@@ -989,8 +1060,8 @@
           durasiMenit = (24 * 60 - totalM1) + totalM2;
         }
       } else {
-        const j = Number(document.getElementById('input-manual-jam').value) || 0;
-        const m = Number(document.getElementById('input-manual-menit').value) || 0;
+        const j = Number(getEl('input-manual-jam')?.value) || 0;
+        const m = Number(getEl('input-manual-menit')?.value) || 0;
         durasiMenit = j * 60 + m;
         jamMulaiText = '-';
         jamSelesaiText = '-';
@@ -1001,9 +1072,9 @@
       const durasiDesimal = durasiMenit / 60;
 
       // 3. Hitung Biaya
-      const tarifPerJam = parseAngka(document.getElementById('input-tarif').value) || 0;
-      const biayaTambahan = parseAngka(document.getElementById('input-tambahan').value) || 0;
-      const diskon = parseAngka(document.getElementById('input-diskon').value) || 0;
+      const tarifPerJam = parseAngka(getEl('input-tarif')?.value) || 0;
+      const biayaTambahan = parseAngka(getEl('input-tambahan')?.value) || 0;
+      const diskon = parseAngka(getEl('input-diskon')?.value) || 0;
 
       const subtotalPokok = Math.round(durasiDesimal * tarifPerJam);
       const totalTagihan = Math.max(0, subtotalPokok + biayaTambahan - diskon);
@@ -1012,126 +1083,136 @@
       const statusRadio = document.querySelector('input[name="status_bayar"]:checked');
       const statusBayar = statusRadio ? statusRadio.value : 'LUNAS';
 
-      const secDP = document.getElementById('section-dp');
+      const secDP = getEl('section-dp');
+      const sisaDpRow = getEl('display-sisa-dp-row');
       let nominalDP = 0;
       let sisaTagihan = 0;
 
       if (statusBayar === 'DP') {
-        secDP.classList.remove('hidden');
-        nominalDP = parseAngka(document.getElementById('input-nominal-dp').value) || 0;
+        if (secDP) secDP.classList.remove('hidden');
+        nominalDP = parseAngka(getEl('input-nominal-dp')?.value) || 0;
         sisaTagihan = Math.max(0, totalTagihan - nominalDP);
-        document.getElementById('display-sisa-dp-row').classList.remove('hidden');
-        document.getElementById('display-sisa-dp-val').textContent = formatRupiah(sisaTagihan);
+        if (sisaDpRow) sisaDpRow.classList.remove('hidden');
+        setText('display-sisa-dp-val', formatRupiah(sisaTagihan));
       } else {
-        secDP.classList.add('hidden');
-        document.getElementById('display-sisa-dp-row').classList.add('hidden');
+        if (secDP) secDP.classList.add('hidden');
+        if (sisaDpRow) sisaDpRow.classList.add('hidden');
       }
 
       // 4. Update Tampilan Form Kiri
       const durasiTeks = `${durasiJam} Jam ${sisaMenit} Menit`;
-      document.getElementById('display-durasi-teks').textContent = durasiTeks;
-      document.getElementById('display-durasi-desimal').textContent = `${durasiDesimal.toFixed(2).replace('.', ',')} Jam`;
+      setText('display-durasi-teks', durasiTeks);
+      setText('display-durasi-desimal', `${durasiDesimal.toFixed(2).replace('.', ',')} Jam`);
 
-      document.getElementById('display-total-rupiah').textContent = formatRupiah(totalTagihan);
+      setText('display-total-rupiah', formatRupiah(totalTagihan));
       const kalimatTerbilang = terbilang(totalTagihan);
-      document.getElementById('display-terbilang').textContent = `"${kalimatTerbilang}"`;
+      setText('display-terbilang', `"${kalimatTerbilang}"`);
 
       // Badge status di form
-      const badgeForm = document.getElementById('badge-status-ringkasan');
-      badgeForm.textContent = statusBayar;
-      if (statusBayar === 'LUNAS') {
-        badgeForm.className = 'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/30 text-emerald-300 border border-emerald-400/30';
-      } else if (statusBayar === 'BELUM LUNAS') {
-        badgeForm.className = 'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-500/30 text-rose-300 border border-rose-400/30';
-      } else {
-        badgeForm.className = 'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/30 text-amber-300 border border-amber-400/30';
+      const badgeForm = getEl('badge-status-ringkasan');
+      if (badgeForm) {
+        badgeForm.textContent = statusBayar;
+        if (statusBayar === 'LUNAS') {
+          badgeForm.className = 'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/30 text-emerald-300 border border-emerald-400/30';
+        } else if (statusBayar === 'BELUM LUNAS') {
+          badgeForm.className = 'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-500/30 text-rose-300 border border-rose-400/30';
+        } else {
+          badgeForm.className = 'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/30 text-amber-300 border border-amber-400/30';
+        }
       }
 
       // Badge Mobile
-      const mobBadge = document.getElementById('mobile-badge-total');
-      if (mobBadge) mobBadge.textContent = formatRupiah(totalTagihan);
+      setText('mobile-badge-total', formatRupiah(totalTagihan));
 
       // 5. Update Lembar Nota Kanan (Live Preview)
-      document.getElementById('nota-pemilik-val').textContent = pemilik;
-      document.getElementById('nota-petani-val').textContent = petani;
-      document.getElementById('nota-wa-val').textContent = wa ? `+62 ${wa}` : '-';
-      document.getElementById('nota-keterangan-val').textContent = keterangan;
-      document.getElementById('nota-tanggal-val').textContent = formatTanggalIndo(tanggal);
+      setText('nota-pemilik-val', pemilik);
+      setText('nota-petani-val', petani);
+      setText('nota-wa-val', wa ? `+62 ${wa}` : '-');
+      setText('nota-keterangan-val', keterangan);
+      setText('nota-tanggal-val', formatTanggalIndo(tanggal));
 
       // Badge status nota
-      const notaStatusBadge = document.getElementById('nota-status-badge');
-      notaStatusBadge.textContent = statusBayar;
-      if (statusBayar === 'LUNAS') {
-        notaStatusBadge.className = 'px-1.5 py-0.2 rounded text-[10px] bg-emerald-100 text-emerald-800 font-black border border-emerald-300 uppercase badge-print';
-      } else if (statusBayar === 'BELUM LUNAS') {
-        notaStatusBadge.className = 'px-1.5 py-0.2 rounded text-[10px] bg-rose-100 text-rose-800 font-black border border-rose-300 uppercase badge-print';
-      } else {
-        notaStatusBadge.className = 'px-1.5 py-0.2 rounded text-[10px] bg-amber-100 text-amber-800 font-black border border-amber-300 uppercase badge-print';
+      const notaStatusBadge = getEl('nota-status-badge');
+      if (notaStatusBadge) {
+        notaStatusBadge.textContent = statusBayar;
+        if (statusBayar === 'LUNAS') {
+          notaStatusBadge.className = 'px-1.5 py-0.2 rounded text-[10px] bg-emerald-100 text-emerald-800 font-black border border-emerald-300 uppercase badge-print';
+        } else if (statusBayar === 'BELUM LUNAS') {
+          notaStatusBadge.className = 'px-1.5 py-0.2 rounded text-[10px] bg-rose-100 text-rose-800 font-black border border-rose-300 uppercase badge-print';
+        } else {
+          notaStatusBadge.className = 'px-1.5 py-0.2 rounded text-[10px] bg-amber-100 text-amber-800 font-black border border-amber-300 uppercase badge-print';
+        }
       }
 
       // Detail tabel nota
       if (waktuMode === 'range') {
-        document.getElementById('nota-jam-range-val').textContent = `Pukul ${jamMulaiText} s/d ${jamSelesaiText} WIB`;
+        setText('nota-jam-range-val', `Pukul ${jamMulaiText} s/d ${jamSelesaiText} WIB`);
       } else {
-        document.getElementById('nota-jam-range-val').textContent = `Durasi Khusus Lep Sawah`;
+        setText('nota-jam-range-val', `Durasi Khusus Lep Sawah`);
       }
-      document.getElementById('nota-durasi-jam-menit').textContent = durasiTeks;
-      document.getElementById('nota-durasi-desimal-val').textContent = durasiDesimal.toFixed(2);
-      document.getElementById('nota-tarif-val').textContent = formatRupiah(tarifPerJam);
-      document.getElementById('nota-subtotal-val').textContent = formatRupiah(subtotalPokok);
+      setText('nota-durasi-jam-menit', durasiTeks);
+      setText('nota-durasi-desimal-val', durasiDesimal.toFixed(2));
+      setText('nota-tarif-val', formatRupiah(tarifPerJam));
+      setText('nota-subtotal-val', formatRupiah(subtotalPokok));
 
       // Biaya Tambahan row
-      const rowTambahan = document.getElementById('nota-row-tambahan');
-      if (biayaTambahan > 0) {
-        rowTambahan.classList.remove('hidden');
-        document.getElementById('nota-tambahan-val').textContent = formatRupiah(biayaTambahan);
-      } else {
-        rowTambahan.classList.add('hidden');
+      const rowTambahan = getEl('nota-row-tambahan');
+      if (rowTambahan) {
+        if (biayaTambahan > 0) {
+          rowTambahan.classList.remove('hidden');
+          setText('nota-tambahan-val', formatRupiah(biayaTambahan));
+        } else {
+          rowTambahan.classList.add('hidden');
+        }
       }
 
       // Diskon row
-      const rowDiskon = document.getElementById('nota-row-diskon');
-      if (diskon > 0) {
-        rowDiskon.classList.remove('hidden');
-        document.getElementById('nota-diskon-val').textContent = `- ${formatRupiah(diskon)}`;
-      } else {
-        rowDiskon.classList.add('hidden');
+      const rowDiskon = getEl('nota-row-diskon');
+      if (rowDiskon) {
+        if (diskon > 0) {
+          rowDiskon.classList.remove('hidden');
+          setText('nota-diskon-val', `- ${formatRupiah(diskon)}`);
+        } else {
+          rowDiskon.classList.add('hidden');
+        }
       }
 
       // Total row
-      document.getElementById('nota-total-val').textContent = formatRupiah(totalTagihan);
+      setText('nota-total-val', formatRupiah(totalTagihan));
 
       // DP & Sisa row
-      const rowDP = document.getElementById('nota-row-dp');
-      const rowSisa = document.getElementById('nota-row-sisa');
-      if (statusBayar === 'DP') {
-        rowDP.classList.remove('hidden');
-        rowSisa.classList.remove('hidden');
-        document.getElementById('nota-dp-val').textContent = formatRupiah(nominalDP);
-        document.getElementById('nota-sisa-val').textContent = formatRupiah(sisaTagihan);
-      } else {
-        rowDP.classList.add('hidden');
-        rowSisa.classList.add('hidden');
+      const rowDP = getEl('nota-row-dp');
+      const rowSisa = getEl('nota-row-sisa');
+      if (rowDP && rowSisa) {
+        if (statusBayar === 'DP') {
+          rowDP.classList.remove('hidden');
+          rowSisa.classList.remove('hidden');
+          setText('nota-dp-val', formatRupiah(nominalDP));
+          setText('nota-sisa-val', formatRupiah(sisaTagihan));
+        } else {
+          rowDP.classList.add('hidden');
+          rowSisa.classList.add('hidden');
+        }
       }
 
       // Terbilang nota
-      document.getElementById('nota-terbilang-val').textContent = `"${kalimatTerbilang}"`;
+      setText('nota-terbilang-val', `"${kalimatTerbilang}"`);
 
       // Tanda Tangan
-      document.getElementById('nota-ttd-petani').textContent = `( ${petani} )`;
-      document.getElementById('nota-ttd-pemilik').textContent = `( ${pemilik} )`;
-      document.getElementById('nota-ttd-tanggal').textContent = formatTanggalIndo(tanggal);
+      setText('nota-ttd-petani', petani !== '-' ? `( ${petani} )` : '-');
+      setText('nota-ttd-pemilik', pemilik !== '-' ? `( ${pemilik} )` : '-');
+      setText('nota-ttd-tanggal', formatTanggalIndo(tanggal));
 
       // No Transaksi Dinamis jika belum dibuat
       if (!currentCalc.noTransaksi) {
-        const dStr = (tanggal || today).replace(/-/g, '');
+        const dStr = tanggal.replace(/-/g, '');
         const rnd = Math.floor(100 + Math.random() * 900);
-        document.getElementById('nota-no-transaksi').textContent = `LEP-${dStr}-${rnd}`;
+        setText('nota-no-transaksi', `LEP-${dStr}-${rnd}`);
       }
 
       // Simpan di currentCalc
       currentCalc = {
-        noTransaksi: document.getElementById('nota-no-transaksi').textContent,
+        noTransaksi: getEl('nota-no-transaksi')?.textContent || `LEP-${tanggal.replace(/-/g, '')}-001`,
         pemilik,
         petani,
         tanggal,
@@ -1156,20 +1237,102 @@
       };
     }
 
-    // Fungsi Cetak Nota
-    function cetakNota() {
-      updateKalkulasi();
+    function buatNoTransaksiBaru(tanggal) {
+      const dStr = (tanggal || new Date().toISOString().split('T')[0]).replace(/-/g, '');
+      const rnd = Math.floor(100 + Math.random() * 900);
+      const no = `LEP-${dStr}-${rnd}`;
+      setText('nota-no-transaksi', no);
+      return no;
+    }
 
-      // Update waktu cetak real-time
+    function syncPrintTimestamp() {
       const now = new Date();
       const printTime = now.toLocaleDateString('id-ID') + ' ' + now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-      document.getElementById('nota-print-time').textContent = printTime;
+      setText('nota-print-time', printTime);
+    }
 
-      // Otomatis simpan ke riwayat lokal
+    // Fungsi Cetak Nota (Desktop & Mobile)
+    function cetakNota() {
+      updateKalkulasi();
+      syncPrintTimestamp();
+
+      // Otomatis simpan ke riwayat lokal tanpa popup
       simpanKeRiwayat(false);
 
-      // Trigger window.print
-      window.print();
+      // Pastikan #preview-container terlihat di mode mobile saat dialog print terbuka
+      const previewEl = getEl('preview-container');
+      const hadHidden = previewEl ? previewEl.classList.contains('hidden') : false;
+      if (previewEl && hadHidden) {
+        previewEl.classList.remove('hidden');
+      }
+
+      const restorePreview = () => {
+        if (previewEl && hadHidden) {
+          previewEl.classList.add('hidden');
+        }
+        window.removeEventListener('afterprint', restorePreview);
+      };
+      window.addEventListener('afterprint', restorePreview);
+
+      if (typeof window.print === 'function') {
+        window.print();
+        setTimeout(restorePreview, 1500);
+      } else {
+        restorePreview();
+        unduhPdfNota();
+      }
+    }
+
+    // Fungsi Unduh PDF Langsung (Sangat membantu di HP / Android / iOS)
+    async function unduhPdfNota() {
+      updateKalkulasi();
+      syncPrintTimestamp();
+      simpanKeRiwayat(false);
+
+      const element = getEl('lembar-nota');
+      if (!element) return;
+
+      if (typeof html2pdf === 'undefined') {
+        showToast('Pustaka PDF sedang tidak tersedia offline, dialihkan ke Cetak.', 'warning');
+        cetakNota();
+        return;
+      }
+
+      const btnForm = getEl('btn-pdf-form');
+      const btnPrev = getEl('btn-pdf-preview');
+      const origForm = btnForm ? btnForm.innerHTML : '';
+      const origPrev = btnPrev ? btnPrev.innerHTML : '';
+      if (btnForm) { btnForm.disabled = true; btnForm.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyiapkan PDF...'; }
+      if (btnPrev) { btnPrev.disabled = true; btnPrev.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> PDF...'; }
+
+      // Pastikan wadah preview dan elemen nota tidak tersembunyi (display:none) saat dirender html2canvas
+      const previewEl = getEl('preview-container');
+      const hadHidden = previewEl ? previewEl.classList.contains('hidden') : false;
+      if (previewEl && hadHidden) previewEl.classList.remove('hidden');
+
+      try {
+        const namaBersih = (currentCalc.petani && currentCalc.petani !== '-' ? currentCalc.petani : 'Petani')
+          .replace(/[^a-zA-Z0-9_-]+/g, '_');
+        const filename = `Nota_Lep_${namaBersih}_${currentCalc.noTransaksi}.pdf`;
+
+        const opt = {
+          margin: ukuranKertas === 'a5' ? [6, 6, 6, 6] : [10, 10, 10, 10],
+          filename: filename,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, logging: false },
+          jsPDF: { unit: 'mm', format: ukuranKertas === 'a5' ? 'a5' : 'a4', orientation: 'portrait' }
+        };
+
+        await html2pdf().set(opt).from(element).save();
+        showToast(`Nota ${filename} berhasil diunduh.`);
+      } catch (err) {
+        console.error('Gagal ekspor PDF:', err);
+        showToast('Gagal mengunduh PDF. Silakan gunakan tombol Cetak Nota.', 'error');
+      } finally {
+        if (previewEl && hadHidden) previewEl.classList.add('hidden');
+        if (btnForm) { btnForm.disabled = false; btnForm.innerHTML = origForm; }
+        if (btnPrev) { btnPrev.disabled = false; btnPrev.innerHTML = origPrev; }
+      }
     }
 
     // Fungsi Kirim ke WhatsApp
@@ -1221,14 +1384,22 @@
     }
 
     // Simpan ke Riwayat (localStorage)
-    function simpanKeRiwayat(tampilkanAlert = true) {
+    function simpanKeRiwayat(tampilkanNotif = true) {
       updateKalkulasi();
       const list = getRiwayatList();
 
-      // Hindari duplikat transaksi dengan noTransaksi yang sama
+      // Cek apakah transaksi sudah ada di riwayat
       const idx = list.findIndex(item => item.noTransaksi === currentCalc.noTransaksi);
       if (idx >= 0) {
-        list[idx] = currentCalc;
+        // Jika pengguna mengubah nama petani tanpa menekan tombol Baru, buat nomor nota baru agar riwayat lama tidak tertimpa
+        const existing = list[idx];
+        const isSameFarmer = existing.petani === currentCalc.petani && existing.pemilik === currentCalc.pemilik;
+        if (loadedFromHistoryNo === currentCalc.noTransaksi || isSameFarmer) {
+          list[idx] = currentCalc;
+        } else {
+          currentCalc.noTransaksi = buatNoTransaksiBaru(currentCalc.tanggal);
+          list.unshift(currentCalc);
+        }
       } else {
         list.unshift(currentCalc);
       }
@@ -1236,12 +1407,31 @@
       // Simpan maksimal 100 riwayat
       if (list.length > 100) list.pop();
 
-      localStorage.setItem('riwayat_lep_sawah_srimulyo', JSON.stringify(list));
+      try {
+        localStorage.setItem('riwayat_lep_sawah_srimulyo', JSON.stringify(list));
+      } catch (e) {
+        console.error('Gagal menyimpan ke localStorage:', e);
+        if (tampilkanNotif) {
+          showToast('Penyimpanan browser penuh atau dibatasi (mode privat).', 'error');
+        }
+        return false;
+      }
+
       renderRiwayatTable();
 
-      if (tampilkanAlert) {
-        alert('Data transaksi lep sawah berhasil disimpan ke riwayat!');
+      if (tampilkanNotif) {
+        const namaLabel = currentCalc.petani && currentCalc.petani !== '-' ? currentCalc.petani : currentCalc.noTransaksi;
+        showToast(`Catatan ${namaLabel} (${formatRupiah(currentCalc.totalTagihan)}) tersimpan di riwayat.`);
+        const btnSimpan = getEl('btn-simpan-catatan');
+        if (btnSimpan) {
+          const origHtml = btnSimpan.innerHTML;
+          btnSimpan.innerHTML = '<i class="fa-solid fa-check text-emerald-600"></i> Tersimpan!';
+          setTimeout(() => {
+            btnSimpan.innerHTML = origHtml;
+          }, 1800);
+        }
       }
+      return true;
     }
 
     // Ambil Riwayat dari LocalStorage
@@ -1356,10 +1546,16 @@
         document.getElementById('input-manual-menit').value = item.sisaMenit || 0;
       }
 
-      document.getElementById('nota-no-transaksi').textContent = item.noTransaksi;
+      loadedFromHistoryNo = item.noTransaksi;
+      setText('nota-no-transaksi', item.noTransaksi);
       updateKalkulasi();
 
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (window.innerWidth < 1024) {
+        switchMobileTab('form');
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      showToast(`Catatan ${item.petani || item.noTransaksi} dimuat ke form.`, 'success');
     }
 
     // Hapus satu riwayat
@@ -1368,22 +1564,26 @@
       let list = getRiwayatList();
       list = list.filter(item => item.noTransaksi !== noTrans);
       localStorage.setItem('riwayat_lep_sawah_srimulyo', JSON.stringify(list));
+      if (loadedFromHistoryNo === noTrans) loadedFromHistoryNo = null;
       renderRiwayatTable();
+      showToast('Catatan transaksi dihapus.');
     }
 
     // Hapus semua riwayat
     function hapusSemuaRiwayat() {
       const list = getRiwayatList();
-      if (!list || list.length === 0) return alert('Riwayat transaksi masih kosong.');
+      if (!list || list.length === 0) return showToast('Riwayat transaksi masih kosong.', 'warning');
       if (!confirm('Apakah Anda yakin ingin menghapus SEMUA catatan riwayat transaksi lep sawah?')) return;
       localStorage.removeItem('riwayat_lep_sawah_srimulyo');
+      loadedFromHistoryNo = null;
       renderRiwayatTable();
+      showToast('Semua riwayat berhasil dihapus.');
     }
 
     // Ekspor Riwayat ke format CSV
     function eksporRiwayatCSV() {
       const list = getRiwayatList();
-      if (!list || list.length === 0) return alert('Tidak ada data riwayat untuk diekspor.');
+      if (!list || list.length === 0) return showToast('Tidak ada data riwayat untuk diekspor.', 'warning');
 
       let csv = "No,No Transaksi,Tanggal,Pemilik Sumur,Petani,WA,Lokasi,Durasi Jam,Tarif Per Jam,Total Biaya,Status Bayar\n";
       list.forEach((item, idx) => {
@@ -1429,6 +1629,7 @@
       if (radLunas) radLunas.checked = true;
 
       setWaktuMode('range');
+      loadedFromHistoryNo = null;
       currentCalc.noTransaksi = null;
       updateKalkulasi();
     }
@@ -1453,6 +1654,7 @@
       document.getElementById('input-tanggal').value = today;
 
       setWaktuMode('range');
+      loadedFromHistoryNo = null;
       currentCalc.noTransaksi = null;
       updateKalkulasi();
     }
