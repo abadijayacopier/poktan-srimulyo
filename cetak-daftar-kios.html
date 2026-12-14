@@ -368,17 +368,9 @@
 
       const tot = filtered.reduce((a, f) => {
         a.uKg += f.uKg; a.pKg += f.pKg; a.oKg += f.oKg;
-        a.uSak += f.uSak; a.pSak += f.pSak; a.oSak += f.oSak;
         return a;
-      }, { uKg: 0, pKg: 0, oKg: 0, uSak: 0, pSak: 0, oSak: 0 });
+      }, { uKg: 0, pKg: 0, oKg: 0 });
       tot.kg = tot.uKg + tot.pKg + tot.oKg;
-      tot.sak = tot.uSak + tot.pSak + tot.oSak;
-
-      // Ekuivalen kemasan 50/50/40 Kg (khusus catatan tambahan pada daftar Kloter)
-      const eqU = Math.round(tot.uKg / 50);
-      const eqP = Math.round(tot.pKg / 50);
-      const eqO = Math.round(tot.oKg / 40);
-      const eqTot = eqU + eqP + eqO;
 
       const tglPendek = tanggalDokumen.replace(/^Kediren,\s*/, '');
       const filterInfo = isKloterList && selKl !== 'SEMUA' ? ` (${selKl.toUpperCase()})` : '';
@@ -391,17 +383,13 @@
               <td class="font-semibold text-slate-900">${esc(f.nama)}</td>
               <td class="text-center">${esc(isKloterList ? f.kloter : (f.status || '-'))}</td>
               <td class="text-right num-col">${fmt(f.uKg)}</td>
-              <td class="text-right num-col">${fmt(f.uSak)}</td>
               <td class="text-right num-col">${fmt(f.pKg)}</td>
-              <td class="text-right num-col">${fmt(f.pSak)}</td>
               <td class="text-right num-col">${fmt(f.oKg)}</td>
-              <td class="text-right num-col">${fmt(f.oSak)}</td>
               <td class="text-right num-col font-bold">${fmt(f.uKg + f.pKg + f.oKg)}</td>
-              <td class="text-right num-col font-bold">${fmt(f.uSak + f.pSak + f.oSak)}</td>
               <td class="text-center text-slate-400"></td>
             </tr>
           `).join('')
-        : `<tr><td colspan="13" class="text-center py-6 text-slate-400 italic">Tidak ada data petani yang sesuai filter saat ini.</td></tr>`;
+        : `<tr><td colspan="9" class="text-center py-6 text-slate-400 italic">Tidak ada data petani yang sesuai filter saat ini.</td></tr>`;
 
       return `
         <section class="${pageBreak ? 'section-page-break mt-10 pt-8 border-t-2 border-dashed border-slate-300 print:mt-0 print:pt-0 print:border-0' : ''} space-y-4">
@@ -413,7 +401,7 @@
             <p class="text-[11px] text-slate-600 mt-1">${esc(subjudul)} • Tanggal Cetak: <b>${esc(tglPendek)}</b></p>
           </div>
 
-          <!-- 5 KARTU RINGKASAN -->
+          <!-- 5 KARTU RINGKASAN (TANPA SAK) -->
           <div class="kartu-grid grid grid-cols-2 sm:grid-cols-5 gap-2 text-center border border-slate-900 p-2 bg-slate-50">
             <div class="sm:border-r border-slate-300 p-1">
               <div class="text-[10px] font-bold uppercase text-slate-600">Jumlah Petani</div>
@@ -421,51 +409,41 @@
               <div class="text-[9.5px] text-slate-500">${esc(badgeLabel)}</div>
             </div>
             <div class="sm:border-r border-slate-300 p-1">
-              <div class="text-[10px] font-bold uppercase text-slate-600">Urea (50 Kg)</div>
+              <div class="text-[10px] font-bold uppercase text-slate-600">Urea (Kg)</div>
               <div class="text-sm sm:text-base font-black text-emerald-800 mt-0.5">${fmt(tot.uKg)} Kg</div>
-              <div class="text-[9.5px] text-slate-600 font-semibold">${fmt(tot.uSak)} Sak${isKloterList ? ` (Ekuiv. ${fmt(eqU)})` : ''}</div>
+              <div class="text-[9.5px] text-slate-500">Pupuk Urea Bersubsidi</div>
             </div>
             <div class="sm:border-r border-slate-300 p-1">
-              <div class="text-[10px] font-bold uppercase text-slate-600">NPK (50 Kg)</div>
+              <div class="text-[10px] font-bold uppercase text-slate-600">NPK (Kg)</div>
               <div class="text-sm sm:text-base font-black text-amber-800 mt-0.5">${fmt(tot.pKg)} Kg</div>
-              <div class="text-[9.5px] text-slate-600 font-semibold">${fmt(tot.pSak)} Sak${isKloterList ? ` (Ekuiv. ${fmt(eqP)})` : ''}</div>
+              <div class="text-[9.5px] text-slate-500">Pupuk NPK Phonska</div>
             </div>
             <div class="sm:border-r border-slate-300 p-1">
-              <div class="text-[10px] font-bold uppercase text-slate-600">Organik (40 Kg)</div>
+              <div class="text-[10px] font-bold uppercase text-slate-600">Organik (Kg)</div>
               <div class="text-sm sm:text-base font-black text-orange-800 mt-0.5">${fmt(tot.oKg)} Kg</div>
-              <div class="text-[9.5px] text-slate-600 font-semibold">${fmt(tot.oSak)} Sak${isKloterList ? ` (Ekuiv. ${fmt(eqO)})` : ''}</div>
+              <div class="text-[9.5px] text-slate-500">Pupuk Petroganik</div>
             </div>
             <div class="col-span-2 sm:col-span-1 p-1">
               <div class="text-[10px] font-bold uppercase text-slate-600">Total Pupuk</div>
               <div class="text-sm sm:text-base font-black text-slate-900 mt-0.5">${fmt(tot.kg)} Kg</div>
-              <div class="text-[9.5px] text-slate-700 font-bold">${fmt(tot.sak)} Sak${isKloterList ? ` (Ekuiv. ${fmt(eqTot)})` : ''}</div>
+              <div class="text-[9.5px] text-slate-500">Total Alokasi (Kg)</div>
             </div>
           </div>
 
-          <!-- TABEL DAFTAR PETANI -->
+          <!-- TABEL DAFTAR PETANI (HANYA KG, TANPA KOLOM SAK) -->
           <div class="overflow-x-auto">
-            <table class="tbl-daftar min-w-[680px]">
+            <table class="tbl-daftar min-w-[640px]">
               <thead>
                 <tr>
-                  <th rowspan="2" class="text-center w-8">No</th>
-                  <th rowspan="2" class="text-center w-32">NIK</th>
-                  <th rowspan="2" class="text-left">Nama Petani</th>
-                  <th rowspan="2" class="text-center w-24">${isKloterList ? 'Kloter' : 'Status'}</th>
-                  <th colspan="2" class="text-center">Urea</th>
-                  <th colspan="2" class="text-center">NPK</th>
-                  <th colspan="2" class="text-center">Organik</th>
-                  <th colspan="2" class="text-center">Total</th>
-                  <th rowspan="2" class="text-center w-14">Ket</th>
-                </tr>
-                <tr>
-                  <th class="text-right w-11">Kg</th>
-                  <th class="text-right w-10">Sak</th>
-                  <th class="text-right w-11">Kg</th>
-                  <th class="text-right w-10">Sak</th>
-                  <th class="text-right w-11">Kg</th>
-                  <th class="text-right w-10">Sak</th>
-                  <th class="text-right w-12">Kg</th>
-                  <th class="text-right w-11">Sak</th>
+                  <th class="text-center w-8">No</th>
+                  <th class="text-center w-36">NIK</th>
+                  <th class="text-left">Nama Petani</th>
+                  <th class="text-center w-28">${isKloterList ? 'Kloter' : 'Status'}</th>
+                  <th class="text-right w-16">Urea (Kg)</th>
+                  <th class="text-right w-16">NPK (Kg)</th>
+                  <th class="text-right w-18">Organik (Kg)</th>
+                  <th class="text-right w-20">Total (Kg)</th>
+                  <th class="text-center w-16">Ket</th>
                 </tr>
               </thead>
               <tbody>
@@ -473,24 +451,14 @@
                 <tr class="row-total">
                   <td colspan="4" class="text-right uppercase">TOTAL KESELURUHAN (${fmt(filtered.length)} PETANI)</td>
                   <td class="text-right num-col">${fmt(tot.uKg)}</td>
-                  <td class="text-right num-col">${fmt(tot.uSak)}</td>
                   <td class="text-right num-col">${fmt(tot.pKg)}</td>
-                  <td class="text-right num-col">${fmt(tot.pSak)}</td>
                   <td class="text-right num-col">${fmt(tot.oKg)}</td>
-                  <td class="text-right num-col">${fmt(tot.oSak)}</td>
                   <td class="text-right num-col">${fmt(tot.kg)}</td>
-                  <td class="text-right num-col">${fmt(tot.sak)}</td>
                   <td class="text-center">-</td>
                 </tr>
               </tbody>
             </table>
           </div>
-
-          ${isKloterList ? `
-            <p class="text-[10px] text-slate-600 italic">
-              * Catatan: Kolom Kg mengikuti angka resmi <b>REKAP_KLOTER_CETAK</b> (ekuivalen kemasan 50/50/40 Kg = <b>${fmt(eqTot)} Sak</b>: Urea ${fmt(eqU)}, NPK ${fmt(eqP)}, Organik ${fmt(eqO)}); kolom Sak adalah realisasi pembagian di <b>ALOKASI PEMBAGIAN</b> (<b>${fmt(tot.sak)} Sak</b>).
-            </p>
-          ` : ''}
 
           <!-- BLOK TANDA TANGAN 3 KOLOM -->
           <div class="pt-6 ttd-grid grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-2 text-center text-xs">
