@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cetak Daftar Petani (Surat Kuasa, Foto Kios &amp; Masuk Kloter) - Poktan Sri Mulyo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 8mm 9mm;
+    }
+
+    body, table, th, td {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    .tbl-daftar {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+    .tbl-daftar th,
+    .tbl-daftar td {
+      border: 1px solid #475569;
+      padding: 5px 6px;
+      font-size: 11px;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      vertical-align: middle;
+    }
+    .tbl-daftar thead th {
+      background-color: #f1f5f9;
+      color: #0f172a;
+      font-weight: 700;
+    }
+    .tbl-daftar tfoot td,
+    .tbl-daftar tr.row-total td {
+      background-color: #e2e8f0;
+      font-weight: 800;
+      border-top: 2px solid #0f172a;
+      color: #0f172a;
+    }
+    .num-col {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      html, body {
+        background: white !important;
+        color: black !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .print-page {
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        background: white !important;
+      }
+      .section-page-break {
+        page-break-before: always !important;
+        break-before: page !important;
+        padding-top: 2mm !important;
+      }
+      .overflow-x-auto {
+        overflow: visible !important;
+        width: 100% !important;
+      }
+      .tbl-daftar {
+        width: 100% !important;
+        min-width: 100% !important;
+      }
+      .tbl-daftar th,
+      .tbl-daftar td {
+        font-size: 8.5pt !important;
+        padding: 3px 4.5px !important;
+        border-color: #334155 !important;
+      }
+      thead { display: table-header-group !important; }
+      tr { page-break-inside: avoid !important; break-inside: avoid !important; }
+      .kartu-grid {
+        display: grid !important;
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      .ttd-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+    }
+
+    /* Mode PDF Export (html2pdf) */
+    body.pdf-exporting {
+      background: white !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+    body.pdf-exporting .no-print { display: none !important; }
+    body.pdf-exporting .print-page {
+      box-shadow: none !important;
+      border: none !important;
+      border-radius: 0 !important;
+      margin: 0 !important;
+      padding: 6mm 8mm !important;
+      width: 794px !important;
+      min-width: 794px !important;
+      max-width: 794px !important;
+      box-sizing: border-box !important;
+      background: white !important;
+    }
+    body.pdf-exporting .overflow-x-auto { overflow: visible !important; width: 100% !important; }
+    body.pdf-exporting .tbl-daftar { width: 100% !important; min-width: 100% !important; }
+    body.pdf-exporting .tbl-daftar th,
+    body.pdf-exporting .tbl-daftar td {
+      font-size: 9.5px !important;
+      padding: 3.5px 4.5px !important;
+    }
+    body.pdf-exporting .kartu-grid {
+      display: grid !important;
+      grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    }
+    body.pdf-exporting .ttd-grid {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+    body.pdf-exporting .section-page-break {
+      page-break-before: always !important;
+      break-before: page !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen p-2.5 sm:p-5 lg:p-8">
+
+  <!-- Toolbar Atas (Tidak Ikut Tercetak) -->
+  <div class="max-w-5xl mx-auto mb-5 no-print space-y-3">
+    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <span class="px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase">LAMPIRAN CETAK A4</span>
+          <span class="text-xs text-slate-400">Musim Tanam III 2026</span>
+          <span id="sync-badge" class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 text-[10px] font-semibold flex items-center gap-1">
+            <i class="fa-solid fa-spinner fa-spin text-[9px]"></i> Menghubungkan Google Sheets...
+          </span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-print text-emerald-600"></i>
+          Cetak Daftar Petani (Surat Kuasa, Foto Kios &amp; Kloter)
+        </h1>
+        <p class="text-xs text-slate-500 mt-0.5">Data tersinkron live dari Google Sheets — siap cetak kertas A4 atau unduh PDF</p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-2">
+          <button onclick="eksporPdf()" id="btn-pdf" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm active:scale-95">
+            <i class="fa-solid fa-file-pdf"></i> Unduh PDF A4
+          </button>
+          <button onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm active:scale-95">
+            <i class="fa-solid fa-print"></i> Cetak / Print
+          </button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <a href="laporan.html#ringkasan_kios" class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1 border border-slate-200">
+            <i class="fa-solid fa-arrow-left"></i> Ringkasan Kios
+          </a>
+          <a href="index.html" class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1 border border-slate-200">
+            <i class="fa-solid fa-house"></i> Dashboard
+          </a>
+          <button onclick="muatSemuaData()" id="btn-refresh" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1 border border-slate-200" title="Segarkan data dari Google Sheets">
+            <i class="fa-solid fa-rotate text-emerald-600"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 Tab Pilihan Kategori Cetak -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+      <button onclick="pilihMode('status_kuasa')" id="tab-status_kuasa" class="mode-tab bg-white p-3.5 rounded-xl border-2 border-emerald-600 shadow-sm text-left transition">
+        <div class="flex items-center justify-between mb-1">
+          <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center text-xs font-black">1</span>
+          <span id="count-status_kuasa" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">...</span>
+        </div>
+        <div class="text-xs font-extrabold text-slate-900 leading-tight">Masuk Surat Kuasa</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">Status "Surat Kuasa" (Alokasi)</div>
+      </button>
+
+      <button onclick="pilihMode('foto_kios')" id="tab-foto_kios" class="mode-tab bg-white p-3.5 rounded-xl border-2 border-slate-200 hover:border-slate-300 shadow-sm text-left transition">
+        <div class="flex items-center justify-between mb-1">
+          <span class="w-7 h-7 rounded-lg bg-sky-50 text-sky-700 flex items-center justify-center text-xs font-black">2</span>
+          <span id="count-foto_kios" class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">...</span>
+        </div>
+        <div class="text-xs font-extrabold text-slate-900 leading-tight">Petani Foto Kios</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">Status "Foto di Kios" (Alokasi)</div>
+      </button>
+
+      <button onclick="pilihMode('masuk_kloter')" id="tab-masuk_kloter" class="mode-tab bg-white p-3.5 rounded-xl border-2 border-slate-200 hover:border-slate-300 shadow-sm text-left transition">
+        <div class="flex items-center justify-between mb-1">
+          <span class="w-7 h-7 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center text-xs font-black">3</span>
+          <span id="count-masuk_kloter" class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-bold">...</span>
+        </div>
+        <div class="text-xs font-extrabold text-slate-900 leading-tight">Masuk Dalam Kloter</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">Rombongan Kloter 1 s/d 10</div>
+      </button>
+
+      <button onclick="pilihMode('semua')" id="tab-semua" class="mode-tab bg-white p-3.5 rounded-xl border-2 border-slate-200 hover:border-slate-300 shadow-sm text-left transition">
+        <div class="flex items-center justify-between mb-1">
+          <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-xs font-black"><i class="fa-solid fa-layer-group"></i></span>
+          <span id="count-semua" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">3 Lampiran</span>
+        </div>
+        <div class="text-xs font-extrabold text-slate-900 leading-tight">Cetak Semua (1–3)</div>
+        <div class="text-[10px] text-slate-500 mt-0.5">Terpisah otomatis per halaman</div>
+      </button>
+    </div>
+
+    <!-- Filter Tambahan (Sub-Filter Kloter & Pencarian Cepat, No-Print) -->
+    <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-2 flex-1">
+        <div id="wrap-filter-kloter" class="hidden flex items-center gap-2">
+          <label for="sel-kloter" class="text-[11px] font-bold text-slate-600 whitespace-nowrap">Pilih Kloter:</label>
+          <select id="sel-kloter" onchange="renderAktif()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-800 bg-slate-50 focus:outline-none focus:border-emerald-600">
+            <option value="SEMUA">Semua Kloter (1 s/d 10)</option>
+            <option value="Kloter 1">Kloter 1</option>
+            <option value="Kloter 2">Kloter 2</option>
+            <option value="Kloter 3">Kloter 3</option>
+            <option value="Kloter 4">Kloter 4</option>
+            <option value="Kloter 5">Kloter 5</option>
+            <option value="Kloter 6">Kloter 6</option>
+            <option value="Kloter 7">Kloter 7</option>
+            <option value="Kloter 8">Kloter 8</option>
+            <option value="Kloter 9">Kloter 9</option>
+            <option value="Kloter 10">Kloter 10</option>
+          </select>
+        </div>
+
+        <div class="relative flex-1 min-w-[200px] max-w-md">
+          <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="input-cari" type="text" oninput="renderAktif()" placeholder="Cari nama petani atau NIK..."
+                 class="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-600">
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] text-slate-500">
+        <i class="fa-solid fa-circle-info text-emerald-600"></i>
+        <span>Format kertas: <b>A4 Portrait</b> · Font seragam</span>
+      </div>
+    </div>
+
+    <div id="error-box" class="hidden p-3.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 text-xs flex items-center justify-between gap-3">
+      <span><i class="fa-solid fa-triangle-exclamation mr-1"></i> <span id="error-text">Gagal memuat data.</span></span>
+      <button onclick="muatSemuaData()" class="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold">Coba Lagi</button>
+    </div>
+  </div>
+
+  <!-- Lembar Dokumen Siap Cetak -->
+  <div class="max-w-5xl mx-auto">
+    <div id="print-area" class="print-page bg-white p-4 sm:p-8 lg:p-10 rounded-2xl border border-slate-200 shadow-md">
+      <div class="py-24 text-center text-slate-500 text-sm">
+        <i class="fa-solid fa-spinner fa-spin text-2xl text-emerald-600 mb-3 block"></i>
+        Mengambil data terbaru dari Google Sheets...
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SHEET_ID = '1c7R1klPcFSZ7W1PLaZyayZxBUOrVyLh-Lwc24Cf6CEY';
+    const MODES = ['status_kuasa', 'foto_kios', 'masuk_kloter', 'semua'];
+
+    let activeMode = 'status_kuasa';
+    let dataStatusKuasa = [];
+    let dataFotoKios = [];
+    let dataMasukKloter = [];
+    let tanggalDokumen = '';
+    let sedangMuat = false;
+
+    // ---------- Helpers ----------
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const T = (row, i) => (row && row[i] ? row[i].t : '');
+    const V = (row, i) => (row && row[i] ? row[i].v : null);
+    const num = x => typeof x === 'number' ? x : (parseFloat(String(x || '').replace(/[^\d,.-]/g, '').replace(/\./g, '').replace(',', '.')) || 0);
+    const fmt = n => Math.round(Number(n) || 0).toLocaleString('id-ID');
+    const kosong = row => !row || row.every(c => !c || c.t === '');
+
+    function muatSheet(name) {
+      return new Promise((resolve, reject) => {
+        const cb = '__gviz_' + name.replace(/\W/g, '') + '_' + Date.now() + '_' + Math.floor(Math.random() * 999);
+        const s = document.createElement('script');
+        const timer = setTimeout(() => { done(); reject(new Error('Waktu habis memuat ' + name)); }, 25000);
+        function done() { clearTimeout(timer); try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove(); }
+        window[cb] = resp => {
+          done();
+          if (!resp || resp.status === 'error' || !resp.table) return reject(new Error('Sheet ' + name + ' tidak dapat dibaca'));
+          resolve(resp.table.rows.map(r => (r.c || []).map(c => {
+            if (!c) return { v: null, t: '' };
+            const t = c.f != null ? String(c.f) : (c.v == null ? '' : String(c.v));
+            return { v: c.v, t: t.replace(/\s+/g, ' ').trim() };
+          })));
+        };
+        s.onerror = () => { done(); reject(new Error('Gagal memuat ' + name)); };
+        s.src = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:json;responseHandler:' + cb +
+                '&sheet=' + encodeURIComponent(name) + '&_=' + Date.now();
+        document.head.appendChild(s);
+      });
+    }
+
+    function cariTanggal(...sheets) {
+      for (const rows of sheets) {
+        for (const r of rows) {
+          for (const c of r) {
+            if (c && /^Kediren,\s/.test(c.t)) return c.t;
+          }
+        }
+      }
+      return 'Kediren, ' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    function pilihMode(mode) {
+      if (!MODES.includes(mode)) mode = 'status_kuasa';
+      activeMode = mode;
+      MODES.forEach(m => {
+        const tab = document.getElementById('tab-' + m);
+        if (!tab) return;
+        if (m === mode) {
+          tab.classList.remove('border-slate-200');
+          tab.classList.add('border-emerald-600', 'bg-emerald-50/30');
+        } else {
+          tab.classList.remove('border-emerald-600', 'bg-emerald-50/30');
+          tab.classList.add('border-slate-200');
+        }
+      });
+      const wrapKloter = document.getElementById('wrap-filter-kloter');
+      if (wrapKloter) {
+        wrapKloter.classList.toggle('hidden', mode !== 'masuk_kloter' && mode !== 'semua');
+      }
+      if (history.replaceState) history.replaceState(null, '', '#' + mode);
+      renderAktif();
+    }
+
+    function buildSectionHtml({ judul, subjudul, badgeLabel, list, isKloterList = false, pageBreak = false }) {
+      const q = (document.getElementById('input-cari')?.value || '').trim().toLowerCase();
+      const selKl = document.getElementById('sel-kloter')?.value || 'SEMUA';
+
+      const filtered = list.filter(it => {
+        if (isKloterList && selKl !== 'SEMUA' && it.kloter.toUpperCase() !== selKl.toUpperCase()) {
+          return false;
+        }
+        if (q) {
+          const hay = (it.nama + ' ' + it.nik + ' ' + it.kloter + ' ' + it.status).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const tot = filtered.reduce((a, f) => {
+        a.uKg += f.uKg; a.pKg += f.pKg; a.oKg += f.oKg;
+        a.uSak += f.uSak; a.pSak += f.pSak; a.oSak += f.oSak;
+        return a;
+      }, { uKg: 0, pKg: 0, oKg: 0, uSak: 0, pSak: 0, oSak: 0 });
+      tot.kg = tot.uKg + tot.pKg + tot.oKg;
+      tot.sak = tot.uSak + tot.pSak + tot.oSak;
+
+      // Ekuivalen kemasan 50/50/40 Kg (khusus catatan tambahan pada daftar Kloter)
+      const eqU = Math.round(tot.uKg / 50);
+      const eqP = Math.round(tot.pKg / 50);
+      const eqO = Math.round(tot.oKg / 40);
+      const eqTot = eqU + eqP + eqO;
+
+      const tglPendek = tanggalDokumen.replace(/^Kediren,\s*/, '');
+      const filterInfo = isKloterList && selKl !== 'SEMUA' ? ` (${selKl.toUpperCase()})` : '';
+
+      const rowsHtml = filtered.length
+        ? filtered.map((f, idx) => `
+            <tr>
+              <td class="text-center num-col">${idx + 1}</td>
+              <td class="text-center num-col">${esc(f.nik || '-')}</td>
+              <td class="font-semibold text-slate-900">${esc(f.nama)}</td>
+              <td class="text-center">${esc(isKloterList ? f.kloter : (f.status || '-'))}</td>
+              <td class="text-right num-col">${fmt(f.uKg)}</td>
+              <td class="text-right num-col">${fmt(f.uSak)}</td>
+              <td class="text-right num-col">${fmt(f.pKg)}</td>
+              <td class="text-right num-col">${fmt(f.pSak)}</td>
+              <td class="text-right num-col">${fmt(f.oKg)}</td>
+              <td class="text-right num-col">${fmt(f.oSak)}</td>
+              <td class="text-right num-col font-bold">${fmt(f.uKg + f.pKg + f.oKg)}</td>
+              <td class="text-right num-col font-bold">${fmt(f.uSak + f.pSak + f.oSak)}</td>
+              <td class="text-center text-slate-400"></td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="13" class="text-center py-6 text-slate-400 italic">Tidak ada data petani yang sesuai filter saat ini.</td></tr>`;
+
+      return `
+        <section class="${pageBreak ? 'section-page-break mt-10 pt-8 border-t-2 border-dashed border-slate-300 print:mt-0 print:pt-0 print:border-0' : ''} space-y-4">
+          <!-- KOP RESMI -->
+          <div class="text-center border-b-2 border-slate-900 pb-3">
+            <h2 class="text-base sm:text-lg font-black tracking-wider uppercase text-slate-900">KELOMPOK TANI &ldquo;SRI MULYO&rdquo;</h2>
+            <p class="text-[11px] sm:text-xs font-bold tracking-widest uppercase text-slate-700">DESA KEDIREN, KECAMATAN LEMBEYAN, KABUPATEN MAGETAN</p>
+            <h3 class="text-xs sm:text-sm font-extrabold uppercase mt-1.5 text-slate-900 underline underline-offset-4">${esc(judul + filterInfo)}</h3>
+            <p class="text-[11px] text-slate-600 mt-1">${esc(subjudul)} • Tanggal Cetak: <b>${esc(tglPendek)}</b></p>
+          </div>
+
+          <!-- 5 KARTU RINGKASAN -->
+          <div class="kartu-grid grid grid-cols-2 sm:grid-cols-5 gap-2 text-center border border-slate-900 p-2 bg-slate-50">
+            <div class="sm:border-r border-slate-300 p-1">
+              <div class="text-[10px] font-bold uppercase text-slate-600">Jumlah Petani</div>
+              <div class="text-sm sm:text-base font-black text-slate-900 mt-0.5">${fmt(filtered.length)} Orang</div>
+              <div class="text-[9.5px] text-slate-500">${esc(badgeLabel)}</div>
+            </div>
+            <div class="sm:border-r border-slate-300 p-1">
+              <div class="text-[10px] font-bold uppercase text-slate-600">Urea (50 Kg)</div>
+              <div class="text-sm sm:text-base font-black text-emerald-800 mt-0.5">${fmt(tot.uKg)} Kg</div>
+              <div class="text-[9.5px] text-slate-600 font-semibold">${fmt(tot.uSak)} Sak${isKloterList ? ` (Ekuiv. ${fmt(eqU)})` : ''}</div>
+            </div>
+            <div class="sm:border-r border-slate-300 p-1">
+              <div class="text-[10px] font-bold uppercase text-slate-600">NPK (50 Kg)</div>
+              <div class="text-sm sm:text-base font-black text-amber-800 mt-0.5">${fmt(tot.pKg)} Kg</div>
+              <div class="text-[9.5px] text-slate-600 font-semibold">${fmt(tot.pSak)} Sak${isKloterList ? ` (Ekuiv. ${fmt(eqP)})` : ''}</div>
+            </div>
+            <div class="sm:border-r border-slate-300 p-1">
+              <div class="text-[10px] font-bold uppercase text-slate-600">Organik (40 Kg)</div>
+              <div class="text-sm sm:text-base font-black text-orange-800 mt-0.5">${fmt(tot.oKg)} Kg</div>
+              <div class="text-[9.5px] text-slate-600 font-semibold">${fmt(tot.oSak)} Sak${isKloterList ? ` (Ekuiv. ${fmt(eqO)})` : ''}</div>
+            </div>
+            <div class="col-span-2 sm:col-span-1 p-1">
+              <div class="text-[10px] font-bold uppercase text-slate-600">Total Pupuk</div>
+              <div class="text-sm sm:text-base font-black text-slate-900 mt-0.5">${fmt(tot.kg)} Kg</div>
+              <div class="text-[9.5px] text-slate-700 font-bold">${fmt(tot.sak)} Sak${isKloterList ? ` (Ekuiv. ${fmt(eqTot)})` : ''}</div>
+            </div>
+          </div>
+
+          <!-- TABEL DAFTAR PETANI -->
+          <div class="overflow-x-auto">
+            <table class="tbl-daftar min-w-[680px]">
+              <thead>
+                <tr>
+                  <th rowspan="2" class="text-center w-8">No</th>
+                  <th rowspan="2" class="text-center w-32">NIK</th>
+                  <th rowspan="2" class="text-left">Nama Petani</th>
+                  <th rowspan="2" class="text-center w-24">${isKloterList ? 'Kloter' : 'Status'}</th>
+                  <th colspan="2" class="text-center">Urea</th>
+                  <th colspan="2" class="text-center">NPK</th>
+                  <th colspan="2" class="text-center">Organik</th>
+                  <th colspan="2" class="text-center">Total</th>
+                  <th rowspan="2" class="text-center w-14">Ket</th>
+                </tr>
+                <tr>
+                  <th class="text-right w-11">Kg</th>
+                  <th class="text-right w-10">Sak</th>
+                  <th class="text-right w-11">Kg</th>
+                  <th class="text-right w-10">Sak</th>
+                  <th class="text-right w-11">Kg</th>
+                  <th class="text-right w-10">Sak</th>
+                  <th class="text-right w-12">Kg</th>
+                  <th class="text-right w-11">Sak</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+                <tr class="row-total">
+                  <td colspan="4" class="text-right uppercase">TOTAL KESELURUHAN (${fmt(filtered.length)} PETANI)</td>
+                  <td class="text-right num-col">${fmt(tot.uKg)}</td>
+                  <td class="text-right num-col">${fmt(tot.uSak)}</td>
+                  <td class="text-right num-col">${fmt(tot.pKg)}</td>
+                  <td class="text-right num-col">${fmt(tot.pSak)}</td>
+                  <td class="text-right num-col">${fmt(tot.oKg)}</td>
+                  <td class="text-right num-col">${fmt(tot.oSak)}</td>
+                  <td class="text-right num-col">${fmt(tot.kg)}</td>
+                  <td class="text-right num-col">${fmt(tot.sak)}</td>
+                  <td class="text-center">-</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          ${isKloterList ? `
+            <p class="text-[10px] text-slate-600 italic">
+              * Catatan: Kolom Kg mengikuti angka resmi <b>REKAP_KLOTER_CETAK</b> (ekuivalen kemasan 50/50/40 Kg = <b>${fmt(eqTot)} Sak</b>: Urea ${fmt(eqU)}, NPK ${fmt(eqP)}, Organik ${fmt(eqO)}); kolom Sak adalah realisasi pembagian di <b>ALOKASI PEMBAGIAN</b> (<b>${fmt(tot.sak)} Sak</b>).
+            </p>
+          ` : ''}
+
+          <!-- BLOK TANDA TANGAN 3 KOLOM -->
+          <div class="pt-6 ttd-grid grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-2 text-center text-xs">
+            <div class="flex flex-col items-center">
+              <p class="text-[11px]">Mengetahui,</p>
+              <p class="font-bold mt-1">Penerima Kuasa / Pengelola</p>
+              <p class="text-[10px] text-slate-500">Poktan &ldquo;SRI MULYO&rdquo;</p>
+              <div class="h-16"></div>
+              <p class="font-bold underline underline-offset-2">( SUPRIYANTO )</p>
+            </div>
+            <div class="flex flex-col items-center">
+              <p class="text-[11px]">&nbsp;</p>
+              <p class="font-bold mt-1">Ketua Kelompok Tani</p>
+              <p class="text-[10px] text-slate-500">Poktan &ldquo;SRI MULYO&rdquo;</p>
+              <div class="h-16"></div>
+              <p class="font-bold underline underline-offset-2">( SAMSI )</p>
+            </div>
+            <div class="flex flex-col items-center">
+              <p class="text-[11px]">${esc(tanggalDokumen)}</p>
+              <p class="font-bold mt-1">Pemilik Kios / PPTS</p>
+              <p class="text-[10px] text-slate-500">Kios Pupuk Bersubsidi</p>
+              <div class="h-16"></div>
+              <p class="font-bold underline underline-offset-2">( ................................ )</p>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderAktif() {
+      const container = document.getElementById('print-area');
+      if (!container) return;
+
+      const s1 = {
+        judul: '1. DAFTAR PETANI YANG MASUK SURAT KUASA',
+        subjudul: 'Sumber Data: Status "Surat Kuasa" — Sheet ALOKASI PEMBAGIAN (MT III 2026)',
+        badgeLabel: 'Status Surat Kuasa',
+        list: dataStatusKuasa,
+        isKloterList: false,
+      };
+      const s2 = {
+        judul: '2. DAFTAR PETANI FOTO KIOS',
+        subjudul: 'Sumber Data: Status "Foto di Kios" — Sheet ALOKASI PEMBAGIAN (MT III 2026)',
+        badgeLabel: 'Foto di Kios',
+        list: dataFotoKios,
+        isKloterList: false,
+      };
+      const s3 = {
+        judul: '3. DAFTAR PETANI YANG MASUK KE DALAM KLOTER',
+        subjudul: 'Sumber Data: Rombongan Surat Kuasa Kloter 1–10 — Sheet REKAP_KLOTER_CETAK (MT III 2026)',
+        badgeLabel: 'Masuk Kloter 1–10',
+        list: dataMasukKloter,
+        isKloterList: true,
+      };
+
+      if (activeMode === 'status_kuasa') {
+        container.innerHTML = buildSectionHtml(s1);
+      } else if (activeMode === 'foto_kios') {
+        container.innerHTML = buildSectionHtml(s2);
+      } else if (activeMode === 'masuk_kloter') {
+        container.innerHTML = buildSectionHtml(s3);
+      } else {
+        container.innerHTML =
+          buildSectionHtml({ ...s1, pageBreak: false }) +
+          buildSectionHtml({ ...s2, pageBreak: true }) +
+          buildSectionHtml({ ...s3, pageBreak: true });
+      }
+    }
+
+    async function muatSemuaData() {
+      if (sedangMuat) return;
+      sedangMuat = true;
+      const badge = document.getElementById('sync-badge');
+      const errBox = document.getElementById('error-box');
+      const btn = document.getElementById('btn-refresh');
+      if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-emerald-600"></i>';
+      if (badge) badge.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[9px]"></i> Memuat data live...';
+
+      try {
+        const [alokasiRows, kloterRows] = await Promise.all([
+          muatSheet('ALOKASI PEMBAGIAN'),
+          muatSheet('REKAP_KLOTER_CETAK'),
+        ]);
+        tanggalDokumen = cariTanggal(kloterRows, alokasiRows);
+
+        // 1. Parse ALOKASI PEMBAGIAN (e-RDKK)
+        const erdkkList = [];
+        const erdkkByNik = new Map();
+        const erdkkByNama = new Map();
+        let isNon = false;
+        (alokasiRows || []).forEach(r => {
+          const nama = T(r, 2);
+          if (nama.toUpperCase().includes('TIDAK MASUK ERDKK')) { isNon = true; return; }
+          if (isNon) return;
+          if (nama.toUpperCase().startsWith('TOTAL')) return;
+          const no = T(r, 0);
+          if (!nama || !no || !/^\d+$/.test(no)) return;
+          const nik = T(r, 1).replace(/^'/, '').trim();
+          const status = T(r, 5);
+          const item = {
+            nik,
+            nama: nama.toUpperCase(),
+            status,
+            kloter: '',
+            uKg: Math.round(num(V(r, 6))),
+            pKg: Math.round(num(V(r, 7))),
+            oKg: Math.round(num(V(r, 8))),
+            uSak: Math.round(num(V(r, 9))),
+            pSak: Math.round(num(V(r, 10))),
+            oSak: Math.round(num(V(r, 11))),
+          };
+          erdkkList.push(item);
+          if (nik) erdkkByNik.set(nik, item);
+          erdkkByNama.set(item.nama, item);
+        });
+
+        dataStatusKuasa = erdkkList.filter(f => f.status.toUpperCase().includes('SURAT KUASA'));
+        dataFotoKios = erdkkList.filter(f => f.status.toUpperCase().includes('FOTO'));
+
+        // 2. Parse REKAP_KLOTER_CETAK daftar anggota Kloter 1..10
+        dataMasukKloter = [];
+        const iNik = (kloterRows || []).findIndex(r => T(r, 2) === 'NIK');
+        if (iNik >= 0) {
+          for (let k = iNik + 1; k < kloterRows.length; k++) {
+            const r = kloterRows[k];
+            if (/^\d+$/.test(T(r, 1)) && T(r, 3)) {
+              const kl = T(r, 4);
+              if (/kloter/i.test(kl)) {
+                const nik = T(r, 2).replace(/^'/, '').trim();
+                const nama = T(r, 3).toUpperCase().trim();
+                const matched = erdkkByNik.get(nik) || erdkkByNama.get(nama);
+                dataMasukKloter.push({
+                  nik,
+                  nama,
+                  status: matched ? matched.status : 'SURAT KUASA',
+                  kloter: kl,
+                  uKg: Math.round(num(V(r, 6))) || (matched ? matched.uKg : 0),
+                  pKg: Math.round(num(V(r, 7))) || (matched ? matched.pKg : 0),
+                  oKg: Math.round(num(V(r, 8))) || (matched ? matched.oKg : 0),
+                  uSak: matched ? matched.uSak : 0,
+                  pSak: matched ? matched.pSak : 0,
+                  oSak: matched ? matched.oSak : 0,
+                });
+              }
+            } else if (dataMasukKloter.length && (T(r, 6) || kosong(r))) {
+              break;
+            }
+          }
+        }
+
+        // Urutkan daftar kloter berdasarkan nomor kloter (1 -> 10), lalu nama
+        dataMasukKloter.sort((a, b) => {
+          const na = parseInt((a.kloter.match(/\d+/) || ['99'])[0], 10);
+          const nb = parseInt((b.kloter.match(/\d+/) || ['99'])[0], 10);
+          if (na !== nb) return na - nb;
+          return a.nama.localeCompare(b.nama, 'id');
+        });
+
+        // Update badge jumlah pada tab
+        document.getElementById('count-status_kuasa').textContent = dataStatusKuasa.length + ' Org';
+        document.getElementById('count-foto_kios').textContent = dataFotoKios.length + ' Org';
+        document.getElementById('count-masuk_kloter').textContent = dataMasukKloter.length + ' Org';
+
+        renderAktif();
+        errBox.classList.add('hidden');
+        const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        if (badge) badge.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-600"></i> Sinkron Google Sheets • ' + jam;
+      } catch (err) {
+        console.error(err);
+        document.getElementById('error-text').textContent = 'Gagal memuat data Google Sheets (' + err.message + ').';
+        errBox.classList.remove('hidden');
+        if (badge) badge.innerHTML = '<i class="fa-solid fa-circle-xmark text-rose-600"></i> Gagal sinkron';
+      } finally {
+        sedangMuat = false;
+        if (btn) btn.innerHTML = '<i class="fa-solid fa-rotate text-emerald-600"></i>';
+      }
+    }
+
+    async function eksporPdf() {
+      const el = document.getElementById('print-area');
+      const btn = document.getElementById('btn-pdf');
+      if (!el) return;
+      const orig = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyusun PDF...';
+      }
+
+      const fileMap = {
+        status_kuasa: 'DAFTAR_PETANI_STATUS_SURAT_KUASA_POKTAN_SRI_MULYO.pdf',
+        foto_kios: 'DAFTAR_PETANI_FOTO_KIOS_POKTAN_SRI_MULYO.pdf',
+        masuk_kloter: 'DAFTAR_PETANI_MASUK_KLOTER_POKTAN_SRI_MULYO.pdf',
+        semua: 'DAFTAR_LENGKAP_3_KATEGORI_KIOS_POKTAN_SRI_MULYO.pdf',
+      };
+
+      document.body.classList.add('pdf-exporting');
+      await new Promise(r => setTimeout(r, 150));
+
+      try {
+        await html2pdf().set({
+          margin: [7, 8, 7, 8],
+          filename: fileMap[activeMode] || 'DAFTAR_PETANI_POKTAN_SRI_MULYO.pdf',
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, logging: false, windowWidth: 850, scrollX: 0, scrollY: 0 },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.ttd-grid', '.kartu-grid'] }
+        }).from(el).save();
+      } catch (err) {
+        console.error(err);
+        alert('Gagal menyusun PDF: ' + err.message);
+      } finally {
+        document.body.classList.remove('pdf-exporting');
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = orig;
+        }
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const hash = window.location.hash.replace('#', '');
+      pilihMode(MODES.includes(hash) ? hash : 'status_kuasa');
+      muatSemuaData();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') muatSemuaData();
+    });
+  </script>
+</body>
+</html>

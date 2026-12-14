@@ -185,6 +185,9 @@
           <a href="cetak-penggarap.html" class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition flex items-center justify-center gap-1 shadow-sm active:scale-95" title="Surat Kuasa Penggarap F4">
             <i class="fa-solid fa-file-signature"></i> Kuasa Penggarap
           </a>
+          <a href="cetak-daftar-kios.html" class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold transition flex items-center justify-center gap-1 shadow-sm active:scale-95" title="Cetak Daftar Petani Surat Kuasa, Foto Kios & Kloter">
+            <i class="fa-solid fa-list-ul"></i> Daftar Petani
+          </a>
           <button onclick="sinkronUlangData()" id="btn-refresh" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1 border border-slate-200" title="Segarkan data dari spreadsheet">
             <i class="fa-solid fa-rotate text-emerald-600"></i>
           </button>
@@ -1388,9 +1391,14 @@
             <i class="fa-solid fa-store text-rose-600 text-sm shrink-0"></i>
             <span><b>Siap Cetak A4 Portrait &amp; PDF:</b> Laporan ringkas 5 poin (Status Surat Kuasa, Foto Kios, Surat Kuasa Kloter, Pupuk Masuk Poktan, &amp; Uang DP / Lebih / Kurang Bayar) untuk diserahkan ke Kios.</span>
           </div>
-          <button onclick="salinRingkasanKiosWA()" id="btn-copy-wa-kios" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 shrink-0 shadow-sm">
-            <i class="fa-brands fa-whatsapp text-sm"></i> Salin Format WA Kios
-          </button>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <a href="cetak-daftar-kios.html#semua" class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 shadow-sm">
+              <i class="fa-solid fa-print text-xs"></i> Cetak 3 Daftar Petani
+            </a>
+            <button onclick="salinRingkasanKiosWA()" id="btn-copy-wa-kios" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 shadow-sm">
+              <i class="fa-brands fa-whatsapp text-sm"></i> Salin Format WA Kios
+            </button>
+          </div>
         </div>
 
         ${kop('LAPORAN RINGKASAN PENEBUSAN PUPUK &amp; KEUANGAN UNTUK KIOS')}
