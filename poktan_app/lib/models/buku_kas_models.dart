@@ -1,5 +1,6 @@
 class BukuKasEntry {
   final int urut;
+  final int sheetRow;
   final String tanggal;
   final String noBukti;
   final String uraian;
@@ -8,9 +9,12 @@ class BukuKasEntry {
   final int pengeluaran;
   final int saldoBerjalan;
   final String keterangan;
+  final bool isModalAwal;
+  final bool isAuto;
 
   const BukuKasEntry({
     required this.urut,
+    this.sheetRow = 0,
     required this.tanggal,
     required this.noBukti,
     required this.uraian,
@@ -19,13 +23,17 @@ class BukuKasEntry {
     required this.pengeluaran,
     required this.saldoBerjalan,
     required this.keterangan,
+    this.isModalAwal = false,
+    this.isAuto = false,
   });
 
   bool get isPemasukan => pemasukan > 0;
   bool get isPengeluaran => pengeluaran > 0;
+  bool get isEditableManual => !isModalAwal && !isAuto && sheetRow >= 16 && sheetRow <= 111;
 
   Map<String, dynamic> toJson() => {
         'urut': urut,
+        'sheetRow': sheetRow,
         'tanggal': tanggal,
         'noBukti': noBukti,
         'uraian': uraian,
@@ -34,10 +42,13 @@ class BukuKasEntry {
         'pengeluaran': pengeluaran,
         'saldoBerjalan': saldoBerjalan,
         'keterangan': keterangan,
+        'isModalAwal': isModalAwal,
+        'isAuto': isAuto,
       };
 
   factory BukuKasEntry.fromJson(Map<String, dynamic> j) => BukuKasEntry(
         urut: int.tryParse(j['urut']?.toString() ?? '0') ?? 0,
+        sheetRow: int.tryParse((j['sheetRow'] ?? j['row'])?.toString() ?? '0') ?? 0,
         tanggal: j['tanggal']?.toString() ?? '',
         noBukti: j['noBukti']?.toString() ?? '',
         uraian: j['uraian']?.toString() ?? '',
@@ -46,6 +57,8 @@ class BukuKasEntry {
         pengeluaran: int.tryParse(j['pengeluaran']?.toString() ?? '0') ?? 0,
         saldoBerjalan: int.tryParse(j['saldoBerjalan']?.toString() ?? '0') ?? 0,
         keterangan: j['keterangan']?.toString() ?? '',
+        isModalAwal: j['isModalAwal'] == true,
+        isAuto: j['isAuto'] == true,
       );
 }
 
@@ -67,6 +80,7 @@ class BukuKasCategoryRecap {
 
 class BukuKasData {
   static const List<String> defaultCategories = [
+    'Modal Awal Pupuk / Kas Poktan',
     'Setoran Pupuk Petani',
     'Setoran Kios / DP Pupuk',
     'Bongkar Muat & Transport',
@@ -77,6 +91,9 @@ class BukuKasData {
     'Kas Masuk Lainnya',
     'Pengeluaran Lainnya',
   ];
+
+  static List<String> get manualCategories =>
+      defaultCategories.where((c) => c != 'Modal Awal Pupuk / Kas Poktan').toList();
 
   final List<BukuKasEntry> entries;
   final bool isLive;
@@ -94,6 +111,14 @@ class BukuKasData {
         sourceLabel: 'Ketuk Sinkron untuk memuat BUKU_KAS_UMUM',
       );
 
+  BukuKasEntry? get modalAwalEntry {
+    for (final e in entries) {
+      if (e.isModalAwal) return e;
+    }
+    return null;
+  }
+
+  int get modalAwal => modalAwalEntry?.pemasukan ?? 0;
   int get totalPemasukan => entries.fold(0, (s, e) => s + e.pemasukan);
   int get totalPengeluaran => entries.fold(0, (s, e) => s + e.pengeluaran);
   int get saldoAkhir => totalPemasukan - totalPengeluaran;

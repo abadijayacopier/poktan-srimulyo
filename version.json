@@ -1,12 +1,11 @@
 {
-  "version": "1.8.3",
-  "versionCode": 13,
+  "version": "1.8.4",
+  "versionCode": 14,
   "apkUrl": "https://github.com/abadijayacopier/poktan-srimulyo/raw/main/poktan-srimulyo-release.apk",
   "changelog": [
-    "Fitur baru: GoKas · Buku Kas Umum & Laporan Pengeluaran tersinkron live dari sheet BUKU_KAS_UMUM",
-    "Rekap pemasukan, pengeluaran, saldo berjalan, filter kategori/jenis, dan rekap otomatis per kategori",
-    "Cetak / Unduh PDF A4 resmi Buku Kas Umum, Salin Format WA, dan pintasan input langsung ke Google Sheets",
-    "Termasuk fitur Laporan Ringkasan ke Kios (A4 & PDF) di menu GoLaporan"
+    "CRUD Buku Kas Umum lengkap di Web & APK: Tambah, Edit, dan Hapus transaksi langsung tersimpan ke Google Sheets",
+    "Modal Awal Pupuk / Kas Poktan dapat diatur langsung dari Web & APK",
+    "Setoran Petani (e-RDKK & Non-eRDKK) dan Setoran/DP Kios otomatis terisi real-time dari sheet sumber"
   ],
   "updatedAt": "2026-12-14"
 }

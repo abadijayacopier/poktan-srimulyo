@@ -10,6 +10,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <style>
     @page {
       size: A4 portrait;
@@ -132,47 +133,59 @@
 
   <!-- Toolbar Atas (Tidak Ikut Tercetak) -->
   <div class="max-w-6xl mx-auto mb-5 no-print space-y-3">
-    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-      <div>
-        <div class="flex flex-wrap items-center gap-2 mb-1">
-          <span class="px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase">KEUANGAN POKTAN</span>
-          <span class="text-xs text-slate-400">Sheet: BUKU_KAS_UMUM</span>
-          <span id="sync-badge" class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 text-[10px] font-semibold flex items-center gap-1">
-            <i class="fa-solid fa-spinner fa-spin text-[9px]"></i> Menghubungkan Google Sheets...
-          </span>
+    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3.5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span class="px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase">KEUANGAN POKTAN</span>
+            <span class="text-xs text-slate-400">Sheet: BUKU_KAS_UMUM</span>
+            <span id="sync-badge" class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 text-[10px] font-semibold flex items-center gap-1">
+              <i class="fa-solid fa-spinner fa-spin text-[9px]"></i> Menghubungkan Google Sheets...
+            </span>
+          </div>
+          <h1 class="text-lg sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-book-open text-emerald-700"></i>
+            Buku Kas Umum &amp; Laporan Pengeluaran
+          </h1>
+          <p class="text-xs text-slate-500 mt-0.5">Setoran petani &amp; setoran Kios terisi otomatis dari sheet • Kelola Modal Awal &amp; transaksi langsung dari sini</p>
         </div>
-        <h1 class="text-lg sm:text-2xl font-black text-slate-900 flex items-center gap-2">
-          <i class="fa-solid fa-book-open text-emerald-700"></i>
-          Buku Kas Umum &amp; Laporan Pengeluaran
-        </h1>
-        <p class="text-xs text-slate-500 mt-0.5">Rekap pemasukan, pengeluaran operasional, saldo berjalan otomatis, dan cetak laporan resmi A4/PDF</p>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button onclick="bukaModalTransaksi()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition flex items-center gap-1.5 shadow-sm active:scale-95">
+            <i class="fa-solid fa-plus"></i> Tambah Transaksi
+          </button>
+          <button onclick="bukaModalAwal()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold transition flex items-center gap-1.5 shadow-sm active:scale-95">
+            <i class="fa-solid fa-coins"></i> Atur Modal Awal
+          </button>
+        </div>
       </div>
 
-      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-2">
-          <button onclick="eksporPdf()" id="btn-pdf" class="px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm active:scale-95">
+      <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="eksporPdf()" id="btn-pdf" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm active:scale-95">
             <i class="fa-solid fa-file-pdf"></i> Unduh PDF A4
           </button>
-          <button onclick="window.print()" class="px-3.5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm active:scale-95">
+          <button onclick="window.print()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm active:scale-95">
             <i class="fa-solid fa-print"></i> Cetak / Print
           </button>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button onclick="salinWaKas()" id="btn-copy-wa" class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold transition flex items-center justify-center gap-1">
+          <button onclick="salinWaKas()" id="btn-copy-wa" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold transition flex items-center gap-1.5">
             <i class="fa-brands fa-whatsapp"></i> Salin WA
           </button>
           <a href="https://docs.google.com/spreadsheets/d/1c7R1klPcFSZ7W1PLaZyayZxBUOrVyLh-Lwc24Cf6CEY/edit#gid=1149810512" target="_blank" rel="noopener"
-             class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center justify-center gap-1 shadow-sm">
-            <i class="fa-solid fa-pen-to-square"></i> Input di Sheet
+             class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-table"></i> Buka Sheet
           </a>
-          <a href="laporan.html" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1 border border-slate-200">
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <a href="laporan.html" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1 border border-slate-200">
             <i class="fa-solid fa-file-lines"></i> Laporan
           </a>
-          <a href="index.html" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1 border border-slate-200">
+          <a href="index.html" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1 border border-slate-200">
             <i class="fa-solid fa-arrow-left"></i> Dashboard
           </a>
-          <button onclick="muatDataKas()" id="btn-refresh" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1 border border-slate-200" title="Segarkan data dari Google Sheets">
-            <i class="fa-solid fa-rotate text-emerald-600"></i>
+          <button onclick="muatDataKas()" id="btn-refresh" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center gap-1 border border-slate-200" title="Segarkan data dari Google Sheets">
+            <i class="fa-solid fa-rotate text-emerald-600"></i> Segarkan
           </button>
         </div>
       </div>
@@ -218,9 +231,119 @@
     </div>
   </div>
 
+  <!-- Modal CRUD Tambah / Edit Transaksi Buku Kas (No-Print) -->
+  <div id="modal-transaksi" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 bg-emerald-800 text-white flex items-center justify-between">
+        <h3 id="modal-tx-title" class="text-sm font-black flex items-center gap-2">
+          <i class="fa-solid fa-plus-circle"></i> Tambah Transaksi Buku Kas
+        </h3>
+        <button onclick="tutupModalTransaksi()" class="text-white/80 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <form id="form-transaksi" onsubmit="simpanTransaksi(event)" class="p-5 space-y-3.5 text-xs">
+        <input type="hidden" id="tx-row" value="">
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Jenis Transaksi *</label>
+            <select id="tx-jenis" onchange="sesuaikanKategoriDefault()" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-600">
+              <option value="KELUAR">Pengeluaran (Kredit)</option>
+              <option value="MASUK">Pemasukan (Debit)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Tanggal *</label>
+            <input type="date" id="tx-tanggal" required class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-600">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Uraian Transaksi *</label>
+          <input type="text" id="tx-uraian" required placeholder="Contoh: Ongkos bongkar muat pupuk 250 sak / Pembelian ATK"
+                 class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-600">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Kategori *</label>
+            <select id="tx-kategori" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-600"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Nominal (Rp) *</label>
+            <input type="number" id="tx-nominal" required min="1" step="100" placeholder="Contoh: 250000"
+                   class="w-full px-3 py-2 rounded-xl border border-slate-300 font-black text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-600">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">No. Bukti / Kwitansi</label>
+            <input type="text" id="tx-nobukti" placeholder="Otomatis jika dikosongkan"
+                   class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-600">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Penanggung Jawab / Ket.</label>
+            <input type="text" id="tx-ket" placeholder="Contoh: Sutikno / Nota terlampir"
+                   class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-600">
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="tutupModalTransaksi()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Batal</button>
+          <button type="submit" id="btn-simpan-tx" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-floppy-disk"></i> Simpan ke Sheet
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Atur Modal Awal Pupuk / Kas Poktan (No-Print) -->
+  <div id="modal-awal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 bg-amber-500 text-slate-950 flex items-center justify-between">
+        <h3 class="text-sm font-black flex items-center gap-2">
+          <i class="fa-solid fa-coins"></i> Modal Awal Pupuk / Kas Poktan
+        </h3>
+        <button onclick="tutupModalAwal()" class="text-slate-900/70 hover:text-slate-950 text-lg leading-none">&times;</button>
+      </div>
+      <form onsubmit="simpanModalAwal(event)" class="p-5 space-y-3.5 text-xs">
+        <p class="text-[11px] text-slate-600 bg-amber-50 border border-amber-200 rounded-xl p-3">
+          Nilai <b>Modal Awal Pupuk / Kas Poktan</b> dicatat di baris pertama Buku Kas Umum (baris 12) dan langsung dihitung ke Total Pemasukan &amp; Saldo Kas Akhir.
+        </p>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Nominal Modal Awal (Rp) *</label>
+          <input type="number" id="ma-nominal" required min="0" step="1000" placeholder="Contoh: 10000000"
+                 class="w-full px-3 py-2.5 rounded-xl border border-slate-300 font-black text-base text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:border-amber-500">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Tanggal Pencatatan</label>
+            <input type="text" id="ma-tanggal" value="01/11/2026"
+                   class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:border-amber-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Keterangan</label>
+            <input type="text" id="ma-ket" value="Modal Awal / Dana Talangan Kas Poktan"
+                   class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold text-slate-900 bg-slate-50 focus:bg-white focus:outline-none focus:border-amber-500">
+          </div>
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="tutupModalAwal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Batal</button>
+          <button type="submit" id="btn-simpan-ma" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-check"></i> Simpan Modal Awal
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     const SHEET_ID = '1c7R1klPcFSZ7W1PLaZyayZxBUOrVyLh-Lwc24Cf6CEY';
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyoJtATgF_5ESUILhf4gZvxVBdEnkTJ7qaWqmbWN8esgYTwtMJJR6bAptLuebR58zaZ/exec';
+
     const DEFAULT_CATEGORIES = [
+      'Modal Awal Pupuk / Kas Poktan',
       'Setoran Pupuk Petani',
       'Setoran Kios / DP Pupuk',
       'Bongkar Muat & Transport',
@@ -231,6 +354,7 @@
       'Kas Masuk Lainnya',
       'Pengeluaran Lainnya',
     ];
+    const MANUAL_CATEGORIES = DEFAULT_CATEGORIES.filter(c => c !== 'Modal Awal Pupuk / Kas Poktan');
 
     let allEntries = [];
     let allCategories = [...DEFAULT_CATEGORIES];
@@ -253,6 +377,43 @@
       const digits = parseInt(s.replace(/[^0-9]/g, ''), 10);
       if (isNaN(digits)) return 0;
       return neg ? -digits : digits;
+    }
+
+    function getAdminToken() {
+      const token = localStorage.getItem('poktan_session_token') || sessionStorage.getItem('poktan_session_token') || '';
+      const role = localStorage.getItem('poktan_session_role') || sessionStorage.getItem('poktan_session_role') || '';
+      return { token, role, isAdmin: !!token && role === 'admin' };
+    }
+
+    async function callGasApi(payload) {
+      const auth = getAdminToken();
+      if (!auth.isAdmin) {
+        const res = await Swal.fire({
+          icon: 'warning',
+          title: 'Login Admin Diperlukan',
+          text: 'Untuk menambah, mengedit, atau menghapus transaksi Buku Kas Umum, silakan login sebagai Admin di Dashboard terlebih dahulu.',
+          showCancelButton: true,
+          confirmButtonText: 'Buka Halaman Login',
+          cancelButtonText: 'Batal',
+          confirmButtonColor: '#047857'
+        });
+        if (res.isConfirmed) window.location.href = 'index.html';
+        return null;
+      }
+      const resp = await fetch(GAS_API_URL, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ ...payload, token: auth.token })
+      });
+      const json = await resp.json();
+      if (!json || !json.sukses) {
+        const msg = (json && json.pesan) ? json.pesan : 'Gagal menghubungi server Google Apps Script.';
+        throw new Error(msg.includes('Action tidak dikenali')
+          ? 'Backend Apps Script belum di-update dengan fungsi Buku Kas terbaru. Silakan update Code.gs di Google Apps Script lalu Deploy versi baru.'
+          : msg);
+      }
+      return json;
     }
 
     function muatSheet(name) {
@@ -279,11 +440,16 @@
 
     function isiDropdownKategori() {
       const sel = document.getElementById('filter-kategori');
-      if (!sel) return;
-      const cur = sel.value || 'SEMUA';
-      sel.innerHTML = '<option value="SEMUA">Semua Kategori Transaksi</option>' +
-        allCategories.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-      if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+      if (sel) {
+        const cur = sel.value || 'SEMUA';
+        sel.innerHTML = '<option value="SEMUA">Semua Kategori Transaksi</option>' +
+          allCategories.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+        if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+      }
+      const txKat = document.getElementById('tx-kategori');
+      if (txKat) {
+        txKat.innerHTML = MANUAL_CATEGORIES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      }
     }
 
     function resetFilter() {
@@ -296,12 +462,197 @@
       renderDokumen();
     }
 
+    // ---------- MODAL CRUD ----------
+    function toIsoDate(dmy) {
+      const m = String(dmy || '').match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+      if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+    function toDmyDate(iso) {
+      const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
+    }
+
+    function sesuaikanKategoriDefault() {
+      const jenis = document.getElementById('tx-jenis').value;
+      const kat = document.getElementById('tx-kategori');
+      if (!kat) return;
+      if (jenis === 'MASUK' && !['Setoran Pupuk Petani', 'Kas Masuk Lainnya'].includes(kat.value)) {
+        kat.value = 'Kas Masuk Lainnya';
+      } else if (jenis === 'KELUAR' && ['Setoran Pupuk Petani', 'Kas Masuk Lainnya'].includes(kat.value)) {
+        kat.value = 'Operasional & ATK / Fotokopi';
+      }
+    }
+
+    function bukaModalTransaksi(rowNum = null) {
+      isiDropdownKategori();
+      const title = document.getElementById('modal-tx-title');
+      document.getElementById('tx-row').value = rowNum ? String(rowNum) : '';
+      if (rowNum) {
+        const entry = allEntries.find(e => e.row === rowNum);
+        if (!entry) return;
+        title.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Edit Transaksi Buku Kas (Baris ' + rowNum + ')';
+        document.getElementById('tx-jenis').value = entry.pemasukan > 0 ? 'MASUK' : 'KELUAR';
+        document.getElementById('tx-tanggal').value = toIsoDate(entry.tanggal);
+        document.getElementById('tx-uraian').value = entry.uraian;
+        const katSel = document.getElementById('tx-kategori');
+        if ([...katSel.options].some(o => o.value === entry.kategori)) katSel.value = entry.kategori;
+        document.getElementById('tx-nominal').value = entry.pemasukan > 0 ? entry.pemasukan : entry.pengeluaran;
+        document.getElementById('tx-nobukti').value = entry.noBukti || '';
+        document.getElementById('tx-ket').value = entry.keterangan || '';
+      } else {
+        title.innerHTML = '<i class="fa-solid fa-plus-circle"></i> Tambah Transaksi Buku Kas';
+        document.getElementById('tx-jenis').value = 'KELUAR';
+        document.getElementById('tx-tanggal').value = toIsoDate('');
+        document.getElementById('tx-uraian').value = '';
+        document.getElementById('tx-kategori').value = 'Bongkar Muat & Transport';
+        document.getElementById('tx-nominal').value = '';
+        document.getElementById('tx-nobukti').value = '';
+        document.getElementById('tx-ket').value = '';
+      }
+      document.getElementById('modal-transaksi').classList.remove('hidden');
+    }
+
+    function tutupModalTransaksi() {
+      document.getElementById('modal-transaksi').classList.add('hidden');
+    }
+
+    async function simpanTransaksi(ev) {
+      ev.preventDefault();
+      const btn = document.getElementById('btn-simpan-tx');
+      const rowNum = parseInt(document.getElementById('tx-row').value, 10);
+      const jenis = document.getElementById('tx-jenis').value;
+      const nominal = parseInt(document.getElementById('tx-nominal').value, 10) || 0;
+      const payload = {
+        action: rowNum ? 'updateBukuKas' : 'addBukuKas',
+        row: rowNum || undefined,
+        tanggal: toDmyDate(document.getElementById('tx-tanggal').value),
+        noBukti: document.getElementById('tx-nobukti').value.trim(),
+        uraian: document.getElementById('tx-uraian').value.trim(),
+        kategori: document.getElementById('tx-kategori').value,
+        pemasukan: jenis === 'MASUK' ? nominal : 0,
+        pengeluaran: jenis === 'KELUAR' ? nominal : 0,
+        keterangan: document.getElementById('tx-ket').value.trim(),
+      };
+
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+      try {
+        const res = await callGasApi(payload);
+        if (!res) return;
+        tutupModalTransaksi();
+        if (Array.isArray(res.data)) {
+          terapkanRowsDariGas(res.data);
+        } else {
+          await muatDataKas();
+        }
+        Swal.fire({ icon: 'success', title: 'Berhasil Disimpan!', text: res.pesan, timer: 2200, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Menyimpan', text: err.message, confirmButtonColor: '#dc2626' });
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+    }
+
+    async function hapusTransaksi(rowNum, uraian) {
+      const konf = await Swal.fire({
+        icon: 'warning',
+        title: 'Hapus Transaksi Ini?',
+        html: `Transaksi <b>${esc(uraian)}</b> akan dihapus dari sheet <b>BUKU_KAS_UMUM</b>.`,
+        showCancelButton: true,
+        confirmButtonText: 'Ya, Hapus',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: '#dc2626'
+      });
+      if (!konf.isConfirmed) return;
+
+      try {
+        const res = await callGasApi({ action: 'deleteBukuKas', row: rowNum });
+        if (!res) return;
+        if (Array.isArray(res.data)) {
+          terapkanRowsDariGas(res.data);
+        } else {
+          await muatDataKas();
+        }
+        Swal.fire({ icon: 'success', title: 'Terhapus!', text: res.pesan, timer: 2000, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Menghapus', text: err.message, confirmButtonColor: '#dc2626' });
+      }
+    }
+
+    function bukaModalAwal() {
+      const ma = allEntries.find(e => e.isModalAwal);
+      document.getElementById('ma-nominal').value = ma ? ma.pemasukan : 0;
+      document.getElementById('ma-tanggal').value = (ma && ma.tanggal) ? ma.tanggal : '01/11/2026';
+      document.getElementById('ma-ket').value = (ma && ma.keterangan) ? ma.keterangan : 'Modal Awal / Dana Talangan Kas Poktan';
+      document.getElementById('modal-awal').classList.remove('hidden');
+    }
+
+    function tutupModalAwal() {
+      document.getElementById('modal-awal').classList.add('hidden');
+    }
+
+    async function simpanModalAwal(ev) {
+      ev.preventDefault();
+      const btn = document.getElementById('btn-simpan-ma');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+      try {
+        const res = await callGasApi({
+          action: 'saveModalAwal',
+          nominal: parseInt(document.getElementById('ma-nominal').value, 10) || 0,
+          tanggal: document.getElementById('ma-tanggal').value.trim(),
+          keterangan: document.getElementById('ma-ket').value.trim(),
+        });
+        if (!res) return;
+        tutupModalAwal();
+        if (Array.isArray(res.data)) {
+          terapkanRowsDariGas(res.data);
+        } else {
+          await muatDataKas();
+        }
+        Swal.fire({ icon: 'success', title: 'Modal Awal Diperbarui!', text: res.pesan, timer: 2200, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'Gagal Menyimpan Modal Awal', text: err.message, confirmButtonColor: '#dc2626' });
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+    }
+
+    function terapkanRowsDariGas(gasRows) {
+      const extraCats = new Set(DEFAULT_CATEGORIES);
+      allEntries = gasRows.map(r => {
+        const kat = r.kategori || 'Pengeluaran Lainnya';
+        extraCats.add(kat);
+        return {
+          row: r.row,
+          tanggal: r.tanggal || '',
+          noBukti: r.noBukti || '',
+          uraian: r.uraian || '-',
+          kategori: kat,
+          pemasukan: Number(r.pemasukan) || 0,
+          pengeluaran: Number(r.pengeluaran) || 0,
+          keterangan: r.keterangan || '',
+          isModalAwal: !!r.isModalAwal,
+          isAuto: !!r.isAuto,
+        };
+      });
+      allCategories = [...extraCats];
+      isiDropdownKategori();
+      renderDokumen();
+    }
+
+    // ---------- RENDER DOKUMEN ----------
     function renderDokumen() {
       const q = (document.getElementById('filter-cari')?.value || '').trim().toLowerCase();
       const kat = document.getElementById('filter-kategori')?.value || 'SEMUA';
       const jenis = document.getElementById('filter-jenis')?.value || 'SEMUA';
 
-      // Hitung saldo berjalan dari seluruh transaksi
       let runningAll = 0;
       const withBalance = allEntries.map((e, i) => {
         runningAll += (e.pemasukan - e.pengeluaran);
@@ -319,12 +670,13 @@
         return true;
       });
 
+      const modalAwalEntry = allEntries.find(e => e.isModalAwal);
+      const modalAwalVal = modalAwalEntry ? modalAwalEntry.pemasukan : 0;
       const totalMasuk = filtered.reduce((s, e) => s + e.pemasukan, 0);
       const totalKeluar = filtered.reduce((s, e) => s + e.pengeluaran, 0);
       const saldoAkhir = totalMasuk - totalKeluar;
       const isSurplus = saldoAkhir >= 0;
 
-      // Rekap per kategori dari keseluruhan transaksi
       const grandKeluarAll = allEntries.reduce((s, e) => s + e.pengeluaran, 0);
       const catRecap = allCategories.map(name => {
         const list = allEntries.filter(e => e.kategori.toUpperCase() === name.toUpperCase());
@@ -347,17 +699,17 @@
       const tglPendek = tanggalDokumen.replace(/^Kediren,\s*/, '');
       const isFiltered = (kat !== 'SEMUA' || jenis !== 'SEMUA' || q !== '');
 
-      // Siapkan teks salin WA
       const activeCats = catRecap.filter(c => c.count > 0);
       cachedWaText = [
         '*LAPORAN BUKU KAS UMUM & PENGELUARAN*',
         '*POKTAN "SRI MULYO" - DESA KEDIREN (MT III 2026)*',
         `Tanggal: ${tglPendek}`,
         '========================================',
+        `• Modal Awal Kas / Pupuk    : ${rupiah(modalAwalVal)}`,
         `• Total Pemasukan (Debit)   : ${rupiah(totalMasuk)}`,
         `• Total Pengeluaran (Kredit): ${rupiah(totalKeluar)}`,
         `• *SALDO KAS AKHIR*          : *${rupiah(saldoAkhir)}* (${isSurplus ? 'Surplus / Aman' : 'Defisit'})`,
-        `• Jumlah Transaksi          : ${filtered.length} Transaksi`,
+        `• Jumlah Transaksi          : ${filtered.length} Baris`,
         ...(activeCats.length ? [
           '----------------------------------------',
           '*REKAP PER KATEGORI:*',
@@ -368,24 +720,37 @@
       ].join('\n');
 
       const rowsHtml = filtered.length
-        ? filtered.map((e, idx) => `
-            <tr class="${idx % 2 === 1 ? 'bg-slate-50/60' : ''}">
-              <td class="text-center num-col font-semibold text-slate-600">${idx + 1}</td>
-              <td class="text-center num-col">${esc(e.tanggal || '-')}</td>
-              <td class="text-center num-col">${esc(e.noBukti || '-')}</td>
-              <td class="font-semibold text-slate-900">${esc(e.uraian)}</td>
-              <td class="text-slate-700">${esc(e.kategori || '-')}</td>
-              <td class="text-right num-col ${e.pemasukan > 0 ? 'font-bold text-emerald-700' : 'text-slate-400'}">${e.pemasukan > 0 ? rupiah(e.pemasukan) : '-'}</td>
-              <td class="text-right num-col ${e.pengeluaran > 0 ? 'font-bold text-rose-700' : 'text-slate-400'}">${e.pengeluaran > 0 ? rupiah(e.pengeluaran) : '-'}</td>
-              <td class="text-right num-col font-bold bg-slate-50 ${e.saldoBerjalan >= 0 ? 'text-slate-900' : 'text-rose-700'}">${rupiah(e.saldoBerjalan)}</td>
-              <td class="text-slate-600">${esc(e.keterangan || '-')}</td>
-            </tr>
-          `).join('')
-        : `<tr><td colspan="9" class="text-center py-8 text-slate-500 italic">
-            ${allEntries.length === 0
-              ? 'Belum ada transaksi tercatat di sheet <b>BUKU_KAS_UMUM</b>. Klik tombol <b>Input di Sheet</b> di atas untuk mulai mencatat pemasukan atau pengeluaran.'
-              : 'Tidak ada transaksi yang sesuai filter pencarian.'}
-          </td></tr>`;
+        ? filtered.map((e, idx) => {
+            const rowBg = e.isModalAwal ? 'bg-amber-50/70' : (e.isAuto ? 'bg-emerald-50/50' : (idx % 2 === 1 ? 'bg-slate-50/60' : ''));
+            const badge = e.isModalAwal
+              ? '<span class="no-print ml-1 px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 text-[9px] font-extrabold uppercase">Modal Awal</span>'
+              : (e.isAuto
+                  ? '<span class="no-print ml-1 px-1.5 py-0.5 rounded bg-emerald-200 text-emerald-900 text-[9px] font-extrabold uppercase">Otomatis Sheet</span>'
+                  : '');
+            const actionCell = e.isModalAwal
+              ? `<button onclick="bukaModalAwal()" class="px-2 py-1 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-bold" title="Ubah Modal Awal"><i class="fa-solid fa-pen"></i></button>`
+              : (e.isAuto
+                  ? `<span class="text-[9.5px] text-emerald-700 font-bold" title="Ditarik otomatis oleh rumus Google Sheets"><i class="fa-solid fa-link"></i> Auto</span>`
+                  : `<div class="flex items-center justify-center gap-1">
+                      <button onclick="bukaModalTransaksi(${e.row})" class="px-2 py-1 rounded-md bg-blue-100 hover:bg-blue-200 text-blue-800 text-[10px] font-bold" title="Edit"><i class="fa-solid fa-pen"></i></button>
+                      <button onclick="hapusTransaksi(${e.row}, '${esc(e.uraian).replace(/'/g, "\\'")}')" class="px-2 py-1 rounded-md bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-bold" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+                    </div>`);
+            return `
+              <tr class="${rowBg}">
+                <td class="text-center num-col font-semibold text-slate-600">${idx + 1}</td>
+                <td class="text-center num-col">${esc(e.tanggal || '-')}</td>
+                <td class="text-center num-col">${esc(e.noBukti || '-')}</td>
+                <td class="font-semibold text-slate-900">${esc(e.uraian)}${badge}</td>
+                <td class="text-slate-700">${esc(e.kategori || '-')}</td>
+                <td class="text-right num-col ${e.pemasukan > 0 ? 'font-bold text-emerald-700' : 'text-slate-400'}">${e.pemasukan > 0 || e.isModalAwal ? rupiah(e.pemasukan) : '-'}</td>
+                <td class="text-right num-col ${e.pengeluaran > 0 ? 'font-bold text-rose-700' : 'text-slate-400'}">${e.pengeluaran > 0 ? rupiah(e.pengeluaran) : '-'}</td>
+                <td class="text-right num-col font-bold bg-slate-50/80 ${e.saldoBerjalan >= 0 ? 'text-slate-900' : 'text-rose-700'}">${rupiah(e.saldoBerjalan)}</td>
+                <td class="text-slate-600">${esc(e.keterangan || '-')}</td>
+                <td class="text-center no-print">${actionCell}</td>
+              </tr>
+            `;
+          }).join('')
+        : `<tr><td colspan="10" class="text-center py-8 text-slate-500 italic">Tidak ada transaksi yang sesuai filter pencarian.</td></tr>`;
 
       const container = document.getElementById('print-area');
       container.innerHTML = `
@@ -410,46 +775,47 @@
 
         <!-- 4 KARTU KPI -->
         <div class="kartu-grid grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+          <div class="border border-amber-400 bg-amber-50 rounded-lg p-2.5">
+            <div class="text-[10px] font-bold uppercase text-amber-900">Modal Awal Kas / Pupuk</div>
+            <div class="text-sm sm:text-base font-black text-amber-700 mt-0.5 num-col">${rupiah(modalAwalVal)}</div>
+            <div class="text-[9.5px] text-amber-800/80">${filtered.length} baris transaksi tercatat</div>
+          </div>
           <div class="border border-emerald-400 bg-emerald-50 rounded-lg p-2.5">
             <div class="text-[10px] font-bold uppercase text-emerald-800">Total Pemasukan (Debit)</div>
             <div class="text-sm sm:text-base font-black text-emerald-700 mt-0.5 num-col">${rupiah(totalMasuk)}</div>
-            <div class="text-[9.5px] text-emerald-700/80">Akumulasi seluruh kas masuk</div>
+            <div class="text-[9.5px] text-emerald-700/80">Modal Awal + Setoran Petani</div>
           </div>
           <div class="border border-rose-400 bg-rose-50 rounded-lg p-2.5">
             <div class="text-[10px] font-bold uppercase text-rose-800">Total Pengeluaran (Kredit)</div>
             <div class="text-sm sm:text-base font-black text-rose-700 mt-0.5 num-col">${rupiah(totalKeluar)}</div>
-            <div class="text-[9.5px] text-rose-700/80">Akumulasi seluruh pengeluaran</div>
+            <div class="text-[9.5px] text-rose-700/80">Setoran Kios + Operasional</div>
           </div>
           <div class="border ${isSurplus ? 'border-blue-400 bg-blue-50' : 'border-rose-500 bg-rose-100'} rounded-lg p-2.5">
             <div class="text-[10px] font-bold uppercase ${isSurplus ? 'text-blue-900' : 'text-rose-900'}">Saldo Kas Akhir</div>
             <div class="text-sm sm:text-base font-black ${isSurplus ? 'text-blue-800' : 'text-rose-800'} mt-0.5 num-col">${rupiah(saldoAkhir)}</div>
             <div class="text-[9.5px] font-bold ${isSurplus ? 'text-blue-700' : 'text-rose-700'}">${isSurplus ? 'Status: Surplus / Aman' : 'Status: Defisit'}</div>
           </div>
-          <div class="border border-slate-300 bg-slate-50 rounded-lg p-2.5">
-            <div class="text-[10px] font-bold uppercase text-slate-700">Jumlah Transaksi</div>
-            <div class="text-sm sm:text-base font-black text-slate-900 mt-0.5 num-col">${filtered.length} Transaksi</div>
-            <div class="text-[9.5px] text-slate-500">Total tercatat: ${allEntries.length} baris</div>
-          </div>
         </div>
 
         <!-- I. TABEL TRANSAKSI BUKU KAS UMUM -->
         <div class="space-y-1.5">
           <h4 class="text-xs font-black uppercase text-slate-900 tracking-wide">
-            I. RINCIAN TRANSAKSI BUKU KAS UMUM (${filtered.length} TRANSAKSI)
+            I. RINCIAN TRANSAKSI BUKU KAS UMUM (${filtered.length} BARIS)
           </h4>
           <div class="overflow-x-auto rounded-lg">
-            <table class="tbl-kas min-w-[740px]">
+            <table class="tbl-kas min-w-[780px]">
               <thead>
                 <tr>
                   <th class="text-center w-8">No</th>
                   <th class="text-center w-24">Tanggal</th>
-                  <th class="text-center w-20">No. Bukti</th>
+                  <th class="text-center w-24">No. Bukti</th>
                   <th class="text-left">Uraian Transaksi</th>
                   <th class="text-left w-36">Kategori</th>
                   <th class="text-right w-28">Pemasukan (Rp)</th>
                   <th class="text-right w-28">Pengeluaran (Rp)</th>
                   <th class="text-right w-28">Saldo (Rp)</th>
                   <th class="text-left w-28">Ket / PJ</th>
+                  <th class="text-center w-16 no-print">Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -460,6 +826,7 @@
                   <td class="text-right num-col text-rose-800">${rupiah(totalKeluar)}</td>
                   <td class="text-right num-col ${isSurplus ? 'text-blue-900 bg-blue-100/70' : 'text-rose-900 bg-rose-100'}">${rupiah(saldoAkhir)}</td>
                   <td class="text-center text-[10px]">${isSurplus ? 'SURPLUS' : 'DEFISIT'}</td>
+                  <td class="no-print"></td>
                 </tr>
               </tbody>
             </table>
@@ -542,7 +909,7 @@
       const badge = document.getElementById('sync-badge');
       const errBox = document.getElementById('error-box');
       const btn = document.getElementById('btn-refresh');
-      if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-emerald-600"></i>';
+      if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-emerald-600"></i> Memuat...';
       if (badge) badge.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[9px]"></i> Sinkron BUKU_KAS_UMUM...';
 
       try {
@@ -554,33 +921,69 @@
           }
         }
 
-        // Cari baris header tabel transaksi (kolom D === 'Uraian Transaksi')
-        const iHeader = rows.findIndex(r => T(r, 3).toUpperCase().includes('URAIAN TRANSAKSI'));
-        const entries = [];
-        const extraCats = new Set(DEFAULT_CATEGORIES);
-
-        if (iHeader >= 0) {
-          for (let k = iHeader + 1; k < rows.length; k++) {
-            const r = rows[k];
-            const firstCol = T(r, 0).toUpperCase();
-            if (firstCol.startsWith('TOTAL')) break;
-            const tanggal = T(r, 1);
-            const noBukti = T(r, 2);
-            const uraian = T(r, 3);
-            const kategori = T(r, 4);
-            const pemasukan = Math.abs(parseSignedMoney(V(r, 5), T(r, 5)));
-            const pengeluaran = Math.abs(parseSignedMoney(V(r, 6), T(r, 6)));
-            const keterangan = T(r, 8);
-            if (!uraian && pemasukan === 0 && pengeluaran === 0) continue;
-            if (kategori) extraCats.add(kategori);
-            entries.push({ tanggal, noBukti, uraian: uraian || '-', kategori: kategori || 'Pengeluaran Lainnya', pemasukan, pengeluaran, keterangan });
-          }
+        // Prioritas baca live via Apps Script (untuk row number presisi 12..111 saat admin login), fallback GViz
+        let loadedViaGas = false;
+        const auth = getAdminToken();
+        if (auth.token) {
+          try {
+            const resp = await fetch(GAS_API_URL, {
+              method: 'POST',
+              redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'getBukuKas', token: auth.token })
+            });
+            const json = await resp.json();
+            if (json && json.sukses && Array.isArray(json.rows)) {
+              terapkanRowsDariGas(json.rows);
+              loadedViaGas = true;
+            }
+          } catch (_) {}
         }
 
-        allEntries = entries;
-        allCategories = [...extraCats];
-        isiDropdownKategori();
-        renderDokumen();
+        if (!loadedViaGas) {
+          const iHeader = rows.findIndex(r => T(r, 3).toUpperCase().includes('URAIAN TRANSAKSI'));
+          const entries = [];
+          const extraCats = new Set(DEFAULT_CATEGORIES);
+
+          if (iHeader >= 0) {
+            // Di sheet BUKU_KAS_UMUM, baris header = row 11, baris data pertama = row 12
+            let offsetFromHeader = 0;
+            for (let k = iHeader + 1; k < rows.length; k++) {
+              offsetFromHeader++;
+              const sheetRow = 11 + offsetFromHeader;
+              const r = rows[k];
+              const firstCol = T(r, 0).toUpperCase();
+              if (firstCol.startsWith('TOTAL')) break;
+              const tanggal = T(r, 1);
+              const noBukti = T(r, 2);
+              const uraian = T(r, 3);
+              const kategori = T(r, 4);
+              const pemasukan = Math.abs(parseSignedMoney(V(r, 5), T(r, 5)));
+              const pengeluaran = Math.abs(parseSignedMoney(V(r, 6), T(r, 6)));
+              const keterangan = T(r, 8);
+              const isModalAwal = noBukti.toUpperCase() === 'MODAL-01' || sheetRow === 12;
+              const isAuto = noBukti.toUpperCase().startsWith('AUTO-') || (sheetRow >= 13 && sheetRow <= 15);
+              if (!isModalAwal && !isAuto && !uraian && pemasukan === 0 && pengeluaran === 0) continue;
+              if (kategori) extraCats.add(kategori);
+              entries.push({
+                row: sheetRow,
+                tanggal,
+                noBukti,
+                uraian: uraian || '-',
+                kategori: kategori || 'Pengeluaran Lainnya',
+                pemasukan,
+                pengeluaran,
+                keterangan,
+                isModalAwal,
+                isAuto,
+              });
+            }
+          }
+          allEntries = entries;
+          allCategories = [...extraCats];
+          isiDropdownKategori();
+          renderDokumen();
+        }
 
         errBox.classList.add('hidden');
         const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
@@ -592,7 +995,7 @@
         if (badge) badge.innerHTML = '<i class="fa-solid fa-circle-xmark text-rose-600"></i> Gagal sinkron';
       } finally {
         sedangMuat = false;
-        if (btn) btn.innerHTML = '<i class="fa-solid fa-rotate text-emerald-600"></i>';
+        if (btn) btn.innerHTML = '<i class="fa-solid fa-rotate text-emerald-600"></i> Segarkan';
       }
     }
 
@@ -645,7 +1048,10 @@
       }
     }
 
-    document.addEventListener('DOMContentLoaded', () => { muatDataKas(); });
+    document.addEventListener('DOMContentLoaded', () => {
+      isiDropdownKategori();
+      muatDataKas();
+    });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') muatDataKas(); });
   </script>
 </body>

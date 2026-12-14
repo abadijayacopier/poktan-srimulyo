@@ -493,7 +493,146 @@ class DataService extends ChangeNotifier {
     return ok;
   }
 
+  void _applyBukuKasFromGasRows(List<dynamic> gasRows) {
+    final entries = <BukuKasEntry>[];
+    int running = 0;
+    for (final item in gasRows) {
+      final map = item as Map<String, dynamic>;
+      final pemasukan = int.tryParse(map['pemasukan']?.toString() ?? '0') ?? 0;
+      final pengeluaran = int.tryParse(map['pengeluaran']?.toString() ?? '0') ?? 0;
+      running += (pemasukan - pengeluaran);
+      entries.add(BukuKasEntry(
+        urut: entries.length + 1,
+        sheetRow: int.tryParse(map['row']?.toString() ?? '0') ?? 0,
+        tanggal: map['tanggal']?.toString() ?? '',
+        noBukti: map['noBukti']?.toString() ?? '',
+        uraian: map['uraian']?.toString() ?? '-',
+        kategori: map['kategori']?.toString() ?? 'Pengeluaran Lainnya',
+        pemasukan: pemasukan,
+        pengeluaran: pengeluaran,
+        saldoBerjalan: running,
+        keterangan: map['keterangan']?.toString() ?? '',
+        isModalAwal: map['isModalAwal'] == true,
+        isAuto: map['isAuto'] == true,
+      ));
+    }
+    _bukuKas = BukuKasData(
+      entries: entries,
+      isLive: true,
+      sourceLabel: 'Live Apps Script BUKU_KAS_UMUM (${entries.length} baris)',
+    );
+    try {
+      final f = _getLocalFile(_bukuKasFilename);
+      if (f != null) f.writeAsStringSync(json.encode(_bukuKas.toJson()));
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  Future<Map<String, dynamic>> _postBukuKasAction(Map<String, dynamic> body) async {
+    final auth = AuthService();
+    if (!auth.isAdmin || !auth.hasValidServerToken) {
+      return {'sukses': false, 'pesan': 'Akses ditolak: wajib login sebagai Admin untuk mengubah Buku Kas Umum.'};
+    }
+    try {
+      final res = await GasApiService.post(
+        {...body, 'token': auth.token},
+        timeout: const Duration(seconds: 20),
+      );
+      if (res['sukses'] == true) {
+        if (res['data'] is List) {
+          _applyBukuKasFromGasRows(res['data'] as List);
+        } else {
+          await syncBukuKas();
+        }
+        return {'sukses': true, 'pesan': res['pesan']?.toString() ?? 'Berhasil disimpan!'};
+      }
+      final msg = res['pesan']?.toString() ?? 'Gagal menyimpan ke Google Sheets.';
+      if (msg.contains('Action tidak dikenali')) {
+        return {
+          'sukses': false,
+          'pesan': 'Backend Apps Script (Code.gs) belum di-update dengan endpoint Buku Kas. Update Code.gs & Deploy versi baru di Apps Script.',
+        };
+      }
+      return {'sukses': false, 'pesan': msg};
+    } catch (e) {
+      return {'sukses': false, 'pesan': 'Koneksi gagal: $e'};
+    }
+  }
+
+  Future<Map<String, dynamic>> saveModalAwal({
+    required int nominal,
+    String tanggal = '01/11/2026',
+    String keterangan = 'Modal Awal / Dana Talangan Kas Poktan',
+  }) =>
+      _postBukuKasAction({
+        'action': 'saveModalAwal',
+        'nominal': nominal,
+        'tanggal': tanggal,
+        'keterangan': keterangan,
+      });
+
+  Future<Map<String, dynamic>> addBukuKas({
+    required String tanggal,
+    String noBukti = '',
+    required String uraian,
+    required String kategori,
+    int pemasukan = 0,
+    int pengeluaran = 0,
+    String keterangan = '',
+  }) =>
+      _postBukuKasAction({
+        'action': 'addBukuKas',
+        'tanggal': tanggal,
+        'noBukti': noBukti,
+        'uraian': uraian,
+        'kategori': kategori,
+        'pemasukan': pemasukan,
+        'pengeluaran': pengeluaran,
+        'keterangan': keterangan,
+      });
+
+  Future<Map<String, dynamic>> updateBukuKas({
+    required int row,
+    required String tanggal,
+    String noBukti = '',
+    required String uraian,
+    required String kategori,
+    int pemasukan = 0,
+    int pengeluaran = 0,
+    String keterangan = '',
+  }) =>
+      _postBukuKasAction({
+        'action': 'updateBukuKas',
+        'row': row,
+        'tanggal': tanggal,
+        'noBukti': noBukti,
+        'uraian': uraian,
+        'kategori': kategori,
+        'pemasukan': pemasukan,
+        'pengeluaran': pengeluaran,
+        'keterangan': keterangan,
+      });
+
+  Future<Map<String, dynamic>> deleteBukuKas(int row) =>
+      _postBukuKasAction({'action': 'deleteBukuKas', 'row': row});
+
   Future<bool> _syncLiveBukuKas() async {
+    // 1. Coba tarik langsung via Apps Script jika punya token (mendapat nomor baris presisi 12..111)
+    try {
+      final auth = AuthService();
+      if (auth.hasValidServerToken) {
+        final gasRes = await GasApiService.post(
+          {'action': 'getBukuKas', 'token': auth.token},
+          timeout: const Duration(seconds: 10),
+        );
+        if (gasRes['sukses'] == true && gasRes['rows'] is List) {
+          _applyBukuKasFromGasRows(gasRes['rows'] as List);
+          return true;
+        }
+      }
+    } catch (_) {}
+
+    // 2. Fallback live GViz
     try {
       final rows = await GasApiService.fetchGvizRows(
         sheetName: 'BUKU_KAS_UMUM',
@@ -505,12 +644,20 @@ class DataService extends ChangeNotifier {
 
       final entries = <BukuKasEntry>[];
       int runningSaldo = 0;
+      int rowOffset = 0;
+      bool started = false;
 
       for (final cols in rows) {
         final colA = c(cols, 0).toUpperCase();
         final colD = c(cols, 3);
-        if (colD.toUpperCase().contains('URAIAN TRANSAKSI')) continue;
+        if (colD.toUpperCase().contains('URAIAN TRANSAKSI')) {
+          started = true;
+          rowOffset = 0;
+          continue;
+        }
         if (colA.startsWith('TOTAL')) break;
+        if (started) rowOffset++;
+        final sheetRow = started ? (11 + rowOffset) : (12 + entries.length);
 
         final tanggal = c(cols, 1);
         final noBukti = c(cols, 2);
@@ -518,12 +665,15 @@ class DataService extends ChangeNotifier {
         final pemasukan = _parsePositiveInt(c(cols, 5));
         final pengeluaran = _parsePositiveInt(c(cols, 6));
         final keterangan = c(cols, 8);
+        final isModalAwal = noBukti.toUpperCase() == 'MODAL-01' || sheetRow == 12;
+        final isAuto = noBukti.toUpperCase().startsWith('AUTO-') || (sheetRow >= 13 && sheetRow <= 15);
 
-        if (colD.isEmpty && pemasukan == 0 && pengeluaran == 0) continue;
+        if (!isModalAwal && !isAuto && colD.isEmpty && pemasukan == 0 && pengeluaran == 0) continue;
 
         runningSaldo += (pemasukan - pengeluaran);
         entries.add(BukuKasEntry(
           urut: entries.length + 1,
+          sheetRow: sheetRow,
           tanggal: tanggal,
           noBukti: noBukti,
           uraian: colD.isEmpty ? '-' : colD,
@@ -532,13 +682,15 @@ class DataService extends ChangeNotifier {
           pengeluaran: pengeluaran,
           saldoBerjalan: runningSaldo,
           keterangan: keterangan,
+          isModalAwal: isModalAwal,
+          isAuto: isAuto,
         ));
       }
 
       _bukuKas = BukuKasData(
         entries: entries,
         isLive: true,
-        sourceLabel: 'Live Sheet BUKU_KAS_UMUM (${entries.length} transaksi)',
+        sourceLabel: 'Live Sheet BUKU_KAS_UMUM (${entries.length} baris)',
       );
 
       try {

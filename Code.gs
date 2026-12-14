@@ -98,6 +98,27 @@ function doPost(e) {
       return createJsonResponse(tambahPetaniKeKloter(payload.nik, payload.kloterTujuan));
     }
 
+    // CRUD BUKU KAS UMUM (Sheet: BUKU_KAS_UMUM)
+    if (action === 'getBukuKas') {
+      return createJsonResponse(getBukuKas_());
+    }
+    if (action === 'saveModalAwal') {
+      if (role !== 'admin') return createJsonResponse({ sukses: false, pesan: 'Akses ditolak. Hanya administrator dapat mengubah Modal Awal.' });
+      return createJsonResponse(saveModalAwal_(payload));
+    }
+    if (action === 'addBukuKas') {
+      if (role !== 'admin') return createJsonResponse({ sukses: false, pesan: 'Akses ditolak. Hanya administrator dapat menambah transaksi Buku Kas.' });
+      return createJsonResponse(addBukuKas_(payload));
+    }
+    if (action === 'updateBukuKas') {
+      if (role !== 'admin') return createJsonResponse({ sukses: false, pesan: 'Akses ditolak. Hanya administrator dapat mengubah transaksi Buku Kas.' });
+      return createJsonResponse(updateBukuKas_(payload));
+    }
+    if (action === 'deleteBukuKas') {
+      if (role !== 'admin') return createJsonResponse({ sukses: false, pesan: 'Akses ditolak. Hanya administrator dapat menghapus transaksi Buku Kas.' });
+      return createJsonResponse(deleteBukuKas_(payload));
+    }
+
     if (action === 'getLogs') {
       if (role !== 'admin') return createJsonResponse({ sukses: false, pesan: 'Akses ditolak. Log sistem hanya untuk administrator.' });
       return createJsonResponse(getSystemLogs_());
@@ -957,5 +978,240 @@ function getRencanaTani_() {
     return { sukses: true, rows: rows };
   } catch (err) {
     return { sukses: false, pesan: err.message || String(err) };
+  }
+}
+
+// ========================================================
+// CRUD BUKU KAS UMUM & MODAL AWAL (Sheet: BUKU_KAS_UMUM)
+// Baris 12      : Modal Awal Pupuk / Kas Poktan (Editable)
+// Baris 13 - 15 : Setoran e-RDKK, Non-eRDKK & DP Kios (Otomatis Rumus Sheet)
+// Baris 16 - 111: Transaksi Manual CRUD (96 slot, rumus A & H dijaga)
+// ========================================================
+function parseMoneyInt_(val) {
+  if (typeof val === 'number' && !isNaN(val)) return Math.round(val);
+  const s = String(val || '').replace(/[^0-9-]/g, '');
+  const n = parseInt(s, 10);
+  return isNaN(n) ? 0 : Math.abs(n);
+}
+
+function getBukuKas_() {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('BUKU_KAS_UMUM');
+    if (!sheet) return { sukses: false, pesan: "Sheet 'BUKU_KAS_UMUM' tidak ditemukan." };
+
+    const startRow = 12;
+    const count = 100; // rows 12..111
+    const rawVals = sheet.getRange(startRow, 1, count, 9).getValues();
+    const dispVals = sheet.getRange(startRow, 1, count, 9).getDisplayValues();
+    const rows = [];
+
+    for (let i = 0; i < count; i++) {
+      const sheetRow = startRow + i;
+      const d = dispVals[i];
+      const r = rawVals[i];
+      const uraian = String(d[3] || '').trim();
+      const pemasukan = parseMoneyInt_(r[5] !== '' ? r[5] : d[5]);
+      const pengeluaran = parseMoneyInt_(r[6] !== '' ? r[6] : d[6]);
+      const noBukti = String(d[2] || '').trim();
+      const isModalAwal = sheetRow === 12 || noBukti.toUpperCase() === 'MODAL-01';
+      const isAuto = (sheetRow >= 13 && sheetRow <= 15) || noBukti.toUpperCase().indexOf('AUTO-') === 0;
+
+      if (!isModalAwal && !isAuto && !uraian && pemasukan === 0 && pengeluaran === 0) continue;
+
+      rows.push({
+        row: sheetRow,
+        tanggal: String(d[1] || '').trim(),
+        noBukti: noBukti,
+        uraian: uraian || '-',
+        kategori: String(d[4] || '').trim() || 'Pengeluaran Lainnya',
+        pemasukan: pemasukan,
+        pengeluaran: pengeluaran,
+        saldoBerjalan: (typeof r[7] === 'number' && !isNaN(r[7])) ? Math.round(r[7]) : parseMoneyInt_(d[7]),
+        keterangan: String(d[8] || '').trim(),
+        isModalAwal: isModalAwal,
+        isAuto: isAuto
+      });
+    }
+
+    return { sukses: true, rows: rows };
+  } catch (err) {
+    return { sukses: false, pesan: err.message || String(err) };
+  }
+}
+
+function saveModalAwal_(payload) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('BUKU_KAS_UMUM');
+    if (!sheet) throw new Error("Sheet 'BUKU_KAS_UMUM' tidak ditemukan.");
+
+    const nominal = parseMoneyInt_(payload.nominal);
+    const tanggal = String(payload.tanggal || '01/11/2026').trim();
+    const uraian = String(payload.uraian || 'Modal Awal Pupuk / Kas Poktan Sri Mulyo').trim();
+    const keterangan = String(payload.keterangan || 'Modal Awal / Dana Talangan Kas Poktan').trim();
+
+    sheet.getRange(12, 2, 1, 6).setValues([[
+      tanggal,
+      'MODAL-01',
+      uraian,
+      'Modal Awal Pupuk / Kas Poktan',
+      nominal,
+      ''
+    ]]);
+    sheet.getRange(12, 9).setValue(keterangan);
+    SpreadsheetApp.flush();
+
+    logToSheet_('Update Modal Awal', 'Modal Awal Kas Poktan diubah menjadi Rp ' + nominal.toLocaleString('id-ID'), '-', 'Magetan', 'Buku Kas Umum', 'Sukses', 'admin', 'admin');
+    return { sukses: true, pesan: 'Modal Awal Pupuk / Kas Poktan berhasil disimpan!', nominal: nominal, data: getBukuKas_().rows };
+  } catch (err) {
+    return { sukses: false, pesan: err.message || String(err) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function addBukuKas_(payload) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('BUKU_KAS_UMUM');
+    if (!sheet) throw new Error("Sheet 'BUKU_KAS_UMUM' tidak ditemukan.");
+
+    const uraian = String(payload.uraian || '').trim();
+    const kategori = String(payload.kategori || 'Pengeluaran Lainnya').trim();
+    const pemasukan = parseMoneyInt_(payload.pemasukan);
+    const pengeluaran = parseMoneyInt_(payload.pengeluaran);
+    const tanggal = String(payload.tanggal || Utilities.formatDate(new Date(), 'Asia/Jakarta', 'dd/MM/yyyy')).trim();
+    const noBukti = String(payload.noBukti || '').trim();
+    const keterangan = String(payload.keterangan || '').trim();
+
+    if (!uraian) throw new Error('Uraian transaksi wajib diisi.');
+    if (pemasukan === 0 && pengeluaran === 0) throw new Error('Nominal pemasukan atau pengeluaran harus lebih dari 0.');
+
+    // Cari baris kosong pertama di rentang manual 16..111
+    const scanVals = sheet.getRange(16, 4, 96, 4).getValues(); // D..G
+    let targetRow = -1;
+    for (let i = 0; i < scanVals.length; i++) {
+      const d = String(scanVals[i][0] || '').trim();
+      const f = String(scanVals[i][2] || '').trim();
+      const g = String(scanVals[i][3] || '').trim();
+      if (!d && !f && !g) {
+        targetRow = 16 + i;
+        break;
+      }
+    }
+    if (targetRow === -1) throw new Error('Slot baris Buku Kas (baris 16-111) sudah penuh.');
+
+    const autoBukti = noBukti || ((pemasukan > 0 ? 'KM-' : 'KK-') + String(targetRow - 11).padStart(3, '0'));
+    sheet.getRange(targetRow, 2, 1, 6).setValues([[
+      tanggal,
+      autoBukti,
+      uraian,
+      kategori,
+      pemasukan > 0 ? pemasukan : '',
+      pengeluaran > 0 ? pengeluaran : ''
+    ]]);
+    sheet.getRange(targetRow, 9).setValue(keterangan);
+    SpreadsheetApp.flush();
+
+    logToSheet_('Tambah Buku Kas', uraian + ' (' + kategori + ') - Masuk: ' + pemasukan + ', Keluar: ' + pengeluaran, '-', 'Magetan', 'Buku Kas Umum', 'Sukses', 'admin', 'admin');
+    return { sukses: true, pesan: 'Transaksi Buku Kas berhasil ditambahkan di baris ' + targetRow + '!', row: targetRow, data: getBukuKas_().rows };
+  } catch (err) {
+    return { sukses: false, pesan: err.message || String(err) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function updateBukuKas_(payload) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const row = parseInt(payload.row, 10);
+    if (isNaN(row) || row < 16 || row > 111) {
+      throw new Error('Hanya transaksi manual (baris 16–111) yang dapat diubah. Baris otomatis disinkronkan dari sheet sumber.');
+    }
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('BUKU_KAS_UMUM');
+    if (!sheet) throw new Error("Sheet 'BUKU_KAS_UMUM' tidak ditemukan.");
+
+    const uraian = String(payload.uraian || '').trim();
+    const kategori = String(payload.kategori || 'Pengeluaran Lainnya').trim();
+    const pemasukan = parseMoneyInt_(payload.pemasukan);
+    const pengeluaran = parseMoneyInt_(payload.pengeluaran);
+    const tanggal = String(payload.tanggal || '').trim();
+    const noBukti = String(payload.noBukti || '').trim();
+    const keterangan = String(payload.keterangan || '').trim();
+
+    if (!uraian) throw new Error('Uraian transaksi wajib diisi.');
+    if (pemasukan === 0 && pengeluaran === 0) throw new Error('Nominal pemasukan atau pengeluaran harus lebih dari 0.');
+
+    sheet.getRange(row, 2, 1, 6).setValues([[
+      tanggal,
+      noBukti,
+      uraian,
+      kategori,
+      pemasukan > 0 ? pemasukan : '',
+      pengeluaran > 0 ? pengeluaran : ''
+    ]]);
+    sheet.getRange(row, 9).setValue(keterangan);
+    SpreadsheetApp.flush();
+
+    logToSheet_('Edit Buku Kas', 'Baris ' + row + ': ' + uraian + ' - Masuk: ' + pemasukan + ', Keluar: ' + pengeluaran, '-', 'Magetan', 'Buku Kas Umum', 'Sukses', 'admin', 'admin');
+    return { sukses: true, pesan: 'Transaksi Buku Kas berhasil diperbarui!', row: row, data: getBukuKas_().rows };
+  } catch (err) {
+    return { sukses: false, pesan: err.message || String(err) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteBukuKas_(payload) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const row = parseInt(payload.row, 10);
+    if (isNaN(row) || row < 16 || row > 111) {
+      throw new Error('Baris Modal Awal dan baris Setoran Otomatis tidak dapat dihapus.');
+    }
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('BUKU_KAS_UMUM');
+    if (!sheet) throw new Error("Sheet 'BUKU_KAS_UMUM' tidak ditemukan.");
+
+    const oldUraian = String(sheet.getRange(row, 4).getDisplayValue() || '').trim();
+
+    // Ambil semua baris manual 16..111, buang baris yg dihapus, rapatkan ke atas tanpa menghapus struktur baris sheet
+    const bToG = sheet.getRange(16, 2, 96, 6).getValues();
+    const colI = sheet.getRange(16, 9, 96, 1).getValues();
+    const keptBG = [];
+    const keptI = [];
+    for (let i = 0; i < 96; i++) {
+      const curRow = 16 + i;
+      if (curRow === row) continue;
+      const d = String(bToG[i][2] || '').trim();
+      const f = String(bToG[i][4] || '').trim();
+      const g = String(bToG[i][5] || '').trim();
+      if (!d && !f && !g) continue;
+      keptBG.push(bToG[i]);
+      keptI.push(colI[i]);
+    }
+    while (keptBG.length < 96) {
+      keptBG.push(['', '', '', '', '', '']);
+      keptI.push(['']);
+    }
+    sheet.getRange(16, 2, 96, 6).setValues(keptBG);
+    sheet.getRange(16, 9, 96, 1).setValues(keptI);
+    SpreadsheetApp.flush();
+
+    logToSheet_('Hapus Buku Kas', 'Menghapus transaksi baris ' + row + ': ' + oldUraian, '-', 'Magetan', 'Buku Kas Umum', 'Sukses', 'admin', 'admin');
+    return { sukses: true, pesan: 'Transaksi Buku Kas berhasil dihapus!', data: getBukuKas_().rows };
+  } catch (err) {
+    return { sukses: false, pesan: err.message || String(err) };
+  } finally {
+    lock.releaseLock();
   }
 }

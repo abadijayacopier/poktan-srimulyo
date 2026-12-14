@@ -1318,10 +1318,10 @@ class PdfService {
           // 4 KPI STRIP
           pw.Row(
             children: [
-              kpiBox('TOTAL PEMASUKAN', _fmtRp(data.totalPemasukan), 'Kas Masuk (Debit)', PdfColors.green900, PdfColors.green50),
-              kpiBox('TOTAL PENGELUARAN', _fmtRp(data.totalPengeluaran), 'Kas Keluar (Kredit)', PdfColors.red900, PdfColors.red50),
+              kpiBox('MODAL AWAL KAS', _fmtRp(data.modalAwal), '${data.entries.length} Baris · $tglCetak', PdfColors.orange900, PdfColors.amber50),
+              kpiBox('TOTAL PEMASUKAN', _fmtRp(data.totalPemasukan), 'Modal Awal + Setoran', PdfColors.green900, PdfColors.green50),
+              kpiBox('TOTAL PENGELUARAN', _fmtRp(data.totalPengeluaran), 'Setoran Kios + Ops.', PdfColors.red900, PdfColors.red50),
               kpiBox('SALDO KAS AKHIR', _fmtRp(data.saldoAkhir), data.isSurplus ? 'Surplus / Aman' : 'Defisit', data.isSurplus ? PdfColors.blue900 : PdfColors.red900, data.isSurplus ? PdfColors.blue50 : PdfColors.red50),
-              kpiBox('JUMLAH TRANSAKSI', '${data.entries.length} Transaksi', 'Tanggal: $tglCetak', PdfColors.grey900, PdfColors.grey100),
             ],
           ),
           pw.SizedBox(height: 10),
