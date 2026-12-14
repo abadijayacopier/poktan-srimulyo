@@ -1223,15 +1223,20 @@
               </div>
               <div>
                 <h3 class="text-sm sm:text-base font-black text-white flex items-center gap-2">
-                  <span>Selisih Pupuk: Rekap Kloter vs Kiriman dari Kios</span>
+                  <span>Selisih Pupuk: Total Kebutuhan Kloter vs Kiriman dari Kios</span>
                 </h3>
-                <p class="text-[11px] text-emerald-200/70">Perhitungan real-time kurang atau lebih pupuk fisik di gudang untuk rombongan surat kuasa</p>
+                <p class="text-[11px] text-emerald-200/70">Total Kebutuhan = Kloter Masuk + Status Surat Kuasa + Foto Kios (real-time Google Sheets)</p>
               </div>
             </div>
             <div id="komparasi-badge-total" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-black self-start sm:self-auto flex items-center gap-1.5">
               <i class="fa-solid fa-circle-check"></i>
               <span>Menghitung status...</span>
             </div>
+          </div>
+
+          <div id="komparasi-rincian-sumber" class="flex flex-wrap items-center gap-2 text-[11px] text-emerald-100/90 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2">
+            <span class="font-bold text-emerald-300"><i class="fa-solid fa-calculator mr-1"></i>Rumus Kebutuhan:</span>
+            <span>Memuat rincian Kloter + Surat Kuasa + Foto Kios...</span>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
@@ -1247,9 +1252,10 @@
               </div>
               <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-300 pt-1 border-t border-white/10">
                 <div>
-                  <span class="text-slate-400 text-[10px] block">Kebutuhan Kloter:</span>
+                  <span class="text-slate-400 text-[10px] block">Total Kebutuhan:</span>
                   <strong id="diff-kloter-urea" class="text-white font-mono font-bold text-xs">0 Sak</strong>
                   <span id="diff-kloter-urea-kg" class="text-[10px] text-slate-400 block">(0 Kg)</span>
+                  <span id="diff-kloter-urea-breakdown" class="text-[9px] text-emerald-200/70 block mt-0.5"></span>
                 </div>
                 <div>
                   <span class="text-slate-400 text-[10px] block">Kirim dari Kios:</span>
@@ -1275,9 +1281,10 @@
               </div>
               <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-300 pt-1 border-t border-white/10">
                 <div>
-                  <span class="text-slate-400 text-[10px] block">Kebutuhan Kloter:</span>
+                  <span class="text-slate-400 text-[10px] block">Total Kebutuhan:</span>
                   <strong id="diff-kloter-npk" class="text-white font-mono font-bold text-xs">0 Sak</strong>
                   <span id="diff-kloter-npk-kg" class="text-[10px] text-slate-400 block">(0 Kg)</span>
+                  <span id="diff-kloter-npk-breakdown" class="text-[9px] text-blue-200/70 block mt-0.5"></span>
                 </div>
                 <div>
                   <span class="text-slate-400 text-[10px] block">Kirim dari Kios:</span>
@@ -1303,9 +1310,10 @@
               </div>
               <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-300 pt-1 border-t border-white/10">
                 <div>
-                  <span class="text-slate-400 text-[10px] block">Kebutuhan Kloter:</span>
+                  <span class="text-slate-400 text-[10px] block">Total Kebutuhan:</span>
                   <strong id="diff-kloter-organik" class="text-white font-mono font-bold text-xs">0 Sak</strong>
                   <span id="diff-kloter-organik-kg" class="text-[10px] text-slate-400 block">(0 Kg)</span>
+                  <span id="diff-kloter-organik-breakdown" class="text-[9px] text-amber-200/70 block mt-0.5"></span>
                 </div>
                 <div>
                   <span class="text-slate-400 text-[10px] block">Kirim dari Kios:</span>
@@ -1372,6 +1380,29 @@
                 </tr>
 
                 <!-- Baris 2: Realisasi Pupuk Fisik Dikirim dari Kios (Drop Gudang) -->
+                <!-- Tambahan: Status Surat Kuasa & Foto Kios -->
+                <tr class="text-slate-700 bg-amber-50/70 border-b border-slate-200 font-semibold">
+                  <td colspan="3" class="py-2 px-3.5 text-[11px] uppercase">+ Status Surat Kuasa (Alokasi Pembagian)</td>
+                  <td id="foot-kuasa-petani" class="py-2 px-3.5 text-center text-[11px] font-bold text-amber-900 border-x border-slate-200">0 Petani</td>
+                  <td id="foot-kuasa-urea" class="py-2 px-3.5 text-right font-mono text-xs">0 Kg</td>
+                  <td id="foot-kuasa-npk" class="py-2 px-3.5 text-right font-mono text-xs">0 Kg</td>
+                  <td id="foot-kuasa-organik" class="py-2 px-3.5 text-right font-mono text-xs">0 Kg</td>
+                </tr>
+                <tr class="text-slate-700 bg-sky-50/70 border-b border-slate-200 font-semibold">
+                  <td colspan="3" class="py-2 px-3.5 text-[11px] uppercase">+ Foto di Kios (Alokasi Pembagian)</td>
+                  <td id="foot-foto-petani" class="py-2 px-3.5 text-center text-[11px] font-bold text-sky-900 border-x border-slate-200">0 Petani</td>
+                  <td id="foot-foto-urea" class="py-2 px-3.5 text-right font-mono text-xs">0 Kg</td>
+                  <td id="foot-foto-npk" class="py-2 px-3.5 text-right font-mono text-xs">0 Kg</td>
+                  <td id="foot-foto-organik" class="py-2 px-3.5 text-right font-mono text-xs">0 Kg</td>
+                </tr>
+                <tr class="text-slate-900 bg-emerald-100/80 border-b-2 border-emerald-300 font-black">
+                  <td colspan="3" class="py-2.5 px-3.5 text-[11px] uppercase">TOTAL KEBUTUHAN (KLOTER + SURAT KUASA + FOTO KIOS)</td>
+                  <td id="foot-gab-petani" class="py-2.5 px-3.5 text-center text-[11px] font-black text-emerald-900 border-x border-emerald-200">0 Petani</td>
+                  <td id="foot-gab-urea" class="py-2.5 px-3.5 text-right font-mono text-xs">0 Kg</td>
+                  <td id="foot-gab-npk" class="py-2.5 px-3.5 text-right font-mono text-xs">0 Kg</td>
+                  <td id="foot-gab-organik" class="py-2.5 px-3.5 text-right font-mono text-xs">0 Kg</td>
+                </tr>
+
                 <tr class="text-slate-700 bg-slate-100/90 border-b border-slate-200 font-bold">
                   <td colspan="3" class="py-2.5 px-3.5">
                     <div class="flex items-center gap-2">
@@ -1402,7 +1433,7 @@
                       <span class="w-6 h-6 rounded-lg bg-emerald-700 text-white flex items-center justify-center text-[10px] shrink-0">
                         <i class="fa-solid fa-scale-balanced"></i>
                       </span>
-                      <span class="font-black text-[11px] uppercase tracking-wide text-emerald-950">STATUS SELISIH (KIRIM KIOS – KEBUTUHAN KLOTER)</span>
+                      <span class="font-black text-[11px] uppercase tracking-wide text-emerald-950">STATUS SELISIH (KIRIM KIOS – TOTAL KEBUTUHAN)</span>
                     </div>
                   </td>
                   <td id="foot-diff-summary" class="py-2.5 px-3.5 text-center text-[11px] font-black text-emerald-900 bg-emerald-100/80 border-x border-emerald-200">
@@ -3801,11 +3832,29 @@
         </tr>
       `}).join('');
 
-      // Hitung ekuivalen sak: Urea (50kg), NPK (50kg), Organik (40kg)
-      const sakUrea = Math.round(totalUrea / 50);
-      const sakNpk = Math.round(totalNpk / 50);
-      const sakOrganik = Math.round(totalOrganik / 40);
-      const totalAllKg = totalUrea + totalNpk + totalOrganik;
+      // Tambahan kebutuhan dari Status Surat Kuasa & Foto di Kios (ALOKASI PEMBAGIAN)
+      const addData = window.liveTambahanKloter || {
+        kuasa: { orang: 0, uKg: 0, pKg: 0, oKg: 0 },
+        foto: { orang: 0, uKg: 0, pKg: 0, oKg: 0 }
+      };
+      const kU = addData.kuasa.uKg || 0, kP = addData.kuasa.pKg || 0, kO = addData.kuasa.oKg || 0;
+      const fU = addData.foto.uKg || 0, fP = addData.foto.pKg || 0, fO = addData.foto.oKg || 0;
+
+      // Total Kebutuhan Kloter = Total Kloter Masuk + Surat Kuasa + Foto Kios
+      const kebPetani = totalPetani + (addData.kuasa.orang || 0) + (addData.foto.orang || 0);
+      const kebUreaKg = totalUrea + kU + fU;
+      const kebNpkKg = totalNpk + kP + fP;
+      const kebOrgKg = totalOrganik + kO + fO;
+
+      // Ekuivalen sak: Urea (50kg), NPK (50kg), Organik (40kg)
+      const sakKloterU = Math.round(totalUrea / 50);
+      const sakKloterN = Math.round(totalNpk / 50);
+      const sakKloterO = Math.round(totalOrganik / 40);
+
+      const sakUrea = Math.round(kebUreaKg / 50);
+      const sakNpk = Math.round(kebNpkKg / 50);
+      const sakOrganik = Math.round(kebOrgKg / 40);
+      const totalAllKg = kebUreaKg + kebNpkKg + kebOrgKg;
       const totalAllSak = sakUrea + sakNpk + sakOrganik;
 
       // Ambil data drop kiriman kios (live atau dari globalData)
@@ -3854,24 +3903,24 @@
         return `0 Sak (Pas)`;
       }
 
-      // Update Card KPI Rekap Kloter
+      // Update Card KPI Rekap Kloter (Gabungan Kloter + Surat Kuasa + Foto Kios)
       const elPetani = document.getElementById('kloter-total-petani');
-      if (elPetani) elPetani.innerText = formatNumber(totalPetani) + ' Petani';
+      if (elPetani) elPetani.innerText = formatNumber(kebPetani) + ' Petani';
       const elSubPetani = document.getElementById('kloter-sub-petani');
-      if (elSubPetani) elSubPetani.innerText = `${kloterAktif} Kloter Terisi · ${kloterList.length - kloterAktif} Belum Terisi`;
+      if (elSubPetani) elSubPetani.innerText = `Kloter ${totalPetani} + Kuasa ${addData.kuasa.orang || 0} + Foto ${addData.foto.orang || 0}`;
 
       const elUrea = document.getElementById('kloter-total-urea');
-      if (elUrea) elUrea.innerText = formatNumber(totalUrea) + ' Kg';
+      if (elUrea) elUrea.innerText = formatNumber(kebUreaKg) + ' Kg';
       const elUreaSak = document.getElementById('kloter-total-urea-sak');
       if (elUreaSak) elUreaSak.innerText = formatNumber(sakUrea) + ' Sak';
 
       const elNpk = document.getElementById('kloter-total-npk');
-      if (elNpk) elNpk.innerText = formatNumber(totalNpk) + ' Kg';
+      if (elNpk) elNpk.innerText = formatNumber(kebNpkKg) + ' Kg';
       const elNpkSak = document.getElementById('kloter-total-npk-sak');
       if (elNpkSak) elNpkSak.innerText = formatNumber(sakNpk) + ' Sak';
 
       const elOrg = document.getElementById('kloter-total-organik');
-      if (elOrg) elOrg.innerText = formatNumber(totalOrganik) + ' Kg';
+      if (elOrg) elOrg.innerText = formatNumber(kebOrgKg) + ' Kg';
       const elOrgSak = document.getElementById('kloter-total-organik-sak');
       if (elOrgSak) elOrgSak.innerText = formatNumber(sakOrganik) + ' Sak';
 
@@ -3906,14 +3955,28 @@
       }
 
       // Update Panel Komparasi
+      const elRincianSumber = document.getElementById('komparasi-rincian-sumber');
+      if (elRincianSumber) {
+        elRincianSumber.innerHTML = `
+          <span class="font-bold text-emerald-300"><i class="fa-solid fa-calculator mr-1"></i>Total Kebutuhan:</span>
+          <span class="px-2 py-0.5 rounded-md bg-white/10 font-bold">Kloter Masuk: ${formatNumber(totalPetani)} Org</span>
+          <span>+</span>
+          <span class="px-2 py-0.5 rounded-md bg-amber-400/20 text-amber-200 font-bold">Surat Kuasa: ${formatNumber(addData.kuasa.orang || 0)} Org</span>
+          <span>+</span>
+          <span class="px-2 py-0.5 rounded-md bg-sky-400/20 text-sky-200 font-bold">Foto Kios: ${formatNumber(addData.foto.orang || 0)} Org</span>
+          <span>=</span>
+          <span class="px-2 py-0.5 rounded-md bg-emerald-400/20 text-emerald-200 font-black">${formatNumber(kebPetani)} Org (${formatNumber(totalAllSak)} Sak)</span>
+        `;
+      }
+
       const elBadgeTotal = document.getElementById('komparasi-badge-total');
       if (elBadgeTotal) {
         if (diffTotal >= 0) {
           elBadgeTotal.className = 'px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-black self-start sm:self-auto flex items-center gap-1.5';
-          elBadgeTotal.innerHTML = `<i class="fa-solid fa-circle-check"></i> <span>Kirim Kios Lebih +${formatNumber(diffTotal)} Sak dari Kloter (Stok Aman)</span>`;
+          elBadgeTotal.innerHTML = `<i class="fa-solid fa-circle-check"></i> <span>Kirim Kios Lebih +${formatNumber(diffTotal)} Sak dari Kebutuhan (Stok Aman)</span>`;
         } else {
           elBadgeTotal.className = 'px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/30 text-rose-300 text-xs font-black self-start sm:self-auto flex items-center gap-1.5';
-          elBadgeTotal.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> <span>Kirim Kios Kurang ${formatNumber(Math.abs(diffTotal))} Sak dari Kloter</span>`;
+          elBadgeTotal.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> <span>Kirim Kios Kurang ${formatNumber(Math.abs(diffTotal))} Sak dari Total Kebutuhan</span>`;
         }
       }
 
@@ -3921,7 +3984,9 @@
       const elDKU = document.getElementById('diff-kloter-urea');
       if (elDKU) elDKU.innerText = `${formatNumber(sakUrea)} Sak`;
       const elDKUKg = document.getElementById('diff-kloter-urea-kg');
-      if (elDKUKg) elDKUKg.innerText = `(${formatNumber(totalUrea)} Kg)`;
+      if (elDKUKg) elDKUKg.innerText = `(${formatNumber(kebUreaKg)} Kg)`;
+      const elDKUBrk = document.getElementById('diff-kloter-urea-breakdown');
+      if (elDKUBrk) elDKUBrk.innerText = `Kloter ${formatNumber(totalUrea)} + Kuasa ${formatNumber(kU)} + Foto ${formatNumber(fU)}`;
       const elDKioU = document.getElementById('diff-kios-urea');
       if (elDKioU) elDKioU.innerText = `${formatNumber(kiosUrea)} Sak`;
       const elDKioUKg = document.getElementById('diff-kios-urea-kg');
@@ -3938,7 +4003,9 @@
       const elDKN = document.getElementById('diff-kloter-npk');
       if (elDKN) elDKN.innerText = `${formatNumber(sakNpk)} Sak`;
       const elDKNKg = document.getElementById('diff-kloter-npk-kg');
-      if (elDKNKg) elDKNKg.innerText = `(${formatNumber(totalNpk)} Kg)`;
+      if (elDKNKg) elDKNKg.innerText = `(${formatNumber(kebNpkKg)} Kg)`;
+      const elDKNBrk = document.getElementById('diff-kloter-npk-breakdown');
+      if (elDKNBrk) elDKNBrk.innerText = `Kloter ${formatNumber(totalNpk)} + Kuasa ${formatNumber(kP)} + Foto ${formatNumber(fP)}`;
       const elDKioN = document.getElementById('diff-kios-npk');
       if (elDKioN) elDKioN.innerText = `${formatNumber(kiosNpk)} Sak`;
       const elDKioNKg = document.getElementById('diff-kios-npk-kg');
@@ -3955,7 +4022,9 @@
       const elDKO = document.getElementById('diff-kloter-organik');
       if (elDKO) elDKO.innerText = `${formatNumber(sakOrganik)} Sak`;
       const elDKOKg = document.getElementById('diff-kloter-organik-kg');
-      if (elDKOKg) elDKOKg.innerText = `(${formatNumber(totalOrganik)} Kg)`;
+      if (elDKOKg) elDKOKg.innerText = `(${formatNumber(kebOrgKg)} Kg)`;
+      const elDKOBrk = document.getElementById('diff-kloter-organik-breakdown');
+      if (elDKOBrk) elDKOBrk.innerText = `Kloter ${formatNumber(totalOrganik)} + Kuasa ${formatNumber(kO)} + Foto ${formatNumber(fO)}`;
       const elDKioO = document.getElementById('diff-kios-organik');
       if (elDKioO) elDKioO.innerText = `${formatNumber(kiosOrg)} Sak`;
       const elDKioOKg = document.getElementById('diff-kios-organik-kg');
@@ -3968,18 +4037,34 @@
       const elDBO = document.getElementById('diff-badge-organik');
       if (elDBO) elDBO.innerHTML = getDiffBadge(diffOrg);
 
-      // Update Table Footer
+      // Update Table Footer (Kloter 1-10, + Surat Kuasa, + Foto Kios, Total Gabungan)
       const footPetani = document.getElementById('foot-kloter-petani');
       if (footPetani) footPetani.innerHTML = `<span class="px-2.5 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800">${formatNumber(totalPetani)} Petani</span>`;
 
       const footUrea = document.getElementById('foot-kloter-urea');
-      if (footUrea) footUrea.innerHTML = `${formatNumber(totalUrea)} Kg<div class="text-[10px] font-semibold text-teal-700">~${formatNumber(sakUrea)} Sak</div>`;
+      if (footUrea) footUrea.innerHTML = `${formatNumber(totalUrea)} Kg<div class="text-[10px] font-semibold text-teal-700">~${formatNumber(sakKloterU)} Sak</div>`;
 
       const footNpk = document.getElementById('foot-kloter-npk');
-      if (footNpk) footNpk.innerHTML = `${formatNumber(totalNpk)} Kg<div class="text-[10px] font-semibold text-blue-700">~${formatNumber(sakNpk)} Sak</div>`;
+      if (footNpk) footNpk.innerHTML = `${formatNumber(totalNpk)} Kg<div class="text-[10px] font-semibold text-blue-700">~${formatNumber(sakKloterN)} Sak</div>`;
 
       const footOrg = document.getElementById('foot-kloter-organik');
-      if (footOrg) footOrg.innerHTML = `${formatNumber(totalOrganik)} Kg<div class="text-[10px] font-semibold text-amber-700">~${formatNumber(sakOrganik)} Sak</div>`;
+      if (footOrg) footOrg.innerHTML = `${formatNumber(totalOrganik)} Kg<div class="text-[10px] font-semibold text-amber-700">~${formatNumber(sakKloterO)} Sak</div>`;
+
+      const setEl = (id, html) => { const e = document.getElementById(id); if (e) e.innerHTML = html; };
+      setEl('foot-kuasa-petani', `${formatNumber(addData.kuasa.orang || 0)} Petani`);
+      setEl('foot-kuasa-urea', `${formatNumber(kU)} Kg`);
+      setEl('foot-kuasa-npk', `${formatNumber(kP)} Kg`);
+      setEl('foot-kuasa-organik', `${formatNumber(kO)} Kg`);
+
+      setEl('foot-foto-petani', `${formatNumber(addData.foto.orang || 0)} Petani`);
+      setEl('foot-foto-urea', `${formatNumber(fU)} Kg`);
+      setEl('foot-foto-npk', `${formatNumber(fP)} Kg`);
+      setEl('foot-foto-organik', `${formatNumber(fO)} Kg`);
+
+      setEl('foot-gab-petani', `${formatNumber(kebPetani)} Petani`);
+      setEl('foot-gab-urea', `${formatNumber(kebUreaKg)} Kg<div class="text-[10px] font-bold text-teal-800">~${formatNumber(sakUrea)} Sak</div>`);
+      setEl('foot-gab-npk', `${formatNumber(kebNpkKg)} Kg<div class="text-[10px] font-bold text-blue-800">~${formatNumber(sakNpk)} Sak</div>`);
+      setEl('foot-gab-organik', `${formatNumber(kebOrgKg)} Kg<div class="text-[10px] font-bold text-amber-800">~${formatNumber(sakOrganik)} Sak</div>`);
 
       // Update Table Footer Kios & Diff Rows
       const elFKU = document.getElementById('foot-kios-urea');
@@ -4024,6 +4109,16 @@
           })
           .catch(() => null);
 
+        // 1B. Ambil Status Surat Kuasa & Foto di Kios secara live dari ALOKASI PEMBAGIAN (range A2:I200)
+        const alokasiTambahanUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent('ALOKASI PEMBAGIAN')}&range=A2:I200&headers=0&_=${Date.now()}`;
+        const alokasiTambahanPromise = fetch(alokasiTambahanUrl)
+          .then(r => r.text())
+          .then(txt => {
+            const start = txt.indexOf('{'), end = txt.lastIndexOf('}');
+            return JSON.parse(txt.substring(start, end + 1));
+          })
+          .catch(() => null);
+
         // 2. Ambil dari sheet KLOTER 1 - 10 secara paralel untuk mendeteksi perubahan langsung di tiap tab
         const kloterPromises = [];
         for (let i = 1; i <= 10; i++) {
@@ -4053,8 +4148,47 @@
           );
         }
 
-        const [rekapJson, ...kloterResults] = await Promise.all([rekapPromise, ...kloterPromises]);
+        const [rekapJson, alokasiTambahanJson, ...kloterResults] = await Promise.all([rekapPromise, alokasiTambahanPromise, ...kloterPromises]);
         const rekapRows = rekapJson && rekapJson.table ? rekapJson.table.rows : [];
+
+        // Parsing tambahan kebutuhan Status Surat Kuasa & Foto di Kios dari ALOKASI PEMBAGIAN
+        const alRows = alokasiTambahanJson && alokasiTambahanJson.table ? alokasiTambahanJson.table.rows : [];
+        if (alRows.length > 0) {
+          const tambahan = {
+            kuasa: { orang: 0, uKg: 0, pKg: 0, oKg: 0 },
+            foto: { orang: 0, uKg: 0, pKg: 0, oKg: 0 }
+          };
+          const parseKg = (cell) => {
+            if (!cell || cell.v === undefined || cell.v === null) return 0;
+            if (typeof cell.v === 'number') return Math.round(cell.v);
+            const cleaned = String(cell.v).replace(/\./g, '').replace(',', '.').replace(/[^0-9.]/g, '');
+            return Math.round(parseFloat(cleaned) || 0);
+          };
+          for (const r of alRows) {
+            if (!r || !r.c) continue;
+            const noTxt = String(r.c[0] && r.c[0].v != null ? r.c[0].v : '').trim();
+            const namaTxt = String(r.c[2] && r.c[2].v != null ? r.c[2].v : '').toUpperCase().trim();
+            if (namaTxt.includes('TIDAK MASUK ERDKK') || namaTxt.startsWith('TOTAL')) break;
+            if (!namaTxt || !/^\d+$/.test(noTxt)) continue;
+            const statusTxt = String(r.c[5] && r.c[5].v != null ? r.c[5].v : '').toUpperCase();
+            const uKg = parseKg(r.c[6]);
+            const pKg = parseKg(r.c[7]);
+            const oKg = parseKg(r.c[8]);
+            if (statusTxt.includes('SURAT KUASA')) {
+              tambahan.kuasa.orang++;
+              tambahan.kuasa.uKg += uKg;
+              tambahan.kuasa.pKg += pKg;
+              tambahan.kuasa.oKg += oKg;
+            }
+            if (statusTxt.includes('FOTO')) {
+              tambahan.foto.orang++;
+              tambahan.foto.uKg += uKg;
+              tambahan.foto.pKg += pKg;
+              tambahan.foto.oKg += oKg;
+            }
+          }
+          window.liveTambahanKloter = tambahan;
+        }
 
         // Parsing data drop realisasi kiriman kios dari baris 25-28
         let liveDrop = { urea: 0, npk: 0, organik: 0 };
