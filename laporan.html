@@ -143,128 +143,268 @@
       -webkit-overflow-scrolling: touch;
       overscroll-behavior-x: contain;
     }
+
+    /* Grouped Dropdown Menu */
+    .lp-nav-group { position: relative; }
+    .lp-nav-chevron { transition: transform 0.2s ease; }
+    .lp-nav-group.open .lp-nav-chevron { transform: rotate(180deg); }
+    .lp-dropdown-panel {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      min-width: 265px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
+      padding: 7px;
+      z-index: 60;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-6px) scale(0.98);
+      transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+    }
+    .lp-nav-group.open .lp-dropdown-panel {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+    }
+    .lp-dropdown-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 11px;
+      text-align: left;
+      transition: background-color 0.15s ease;
+    }
+    .lp-dropdown-item:hover { background-color: #f1f5f9; }
+    .laporan-tab.active-tab {
+      background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 100%);
+      box-shadow: 0 6px 16px -6px rgba(5, 150, 105, 0.28);
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen p-2.5 sm:p-5 lg:p-8 font-sans">
 
-  <!-- Navigasi & Action Toolbar Atas (No-Print) -->
-  <div class="max-w-6xl mx-auto mb-5 no-print space-y-3">
-    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <div>
-        <div class="flex flex-wrap items-center gap-2 mb-1">
-          <span class="px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase">DOKUMEN RESMI POKTAN</span>
-          <span class="text-xs text-slate-400">Musim Tanam III 2026</span>
-          <span id="sync-badge" class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 text-[10px] font-semibold flex items-center gap-1">
-            <i class="fa-solid fa-spinner fa-spin text-[9px]"></i> Menghubungkan Google Sheets...
-          </span>
+  <!-- Navigasi & Action Toolbar Atas Terkelompok (No-Print) -->
+  <div class="max-w-6xl mx-auto mb-5 no-print space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-visible">
+      <!-- BARIS 1: Judul Lega & 3 Aksi Utama Dokumen -->
+      <div class="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-start gap-3.5 min-w-0">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-emerald-800 to-teal-600 text-white flex items-center justify-center text-lg shadow-md shadow-emerald-900/15 shrink-0">
+            <i class="fa-solid fa-print text-emerald-100"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wide">DOKUMEN RESMI POKTAN</span>
+              <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">MT III 2026</span>
+              <span id="sync-badge" class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold inline-flex items-center gap-1">
+                <i class="fa-solid fa-spinner fa-spin text-[9px]"></i> Menghubungkan Google Sheets...
+              </span>
+            </div>
+            <h1 class="text-lg sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
+              Pusat Cetak &amp; Laporan Resmi
+            </h1>
+            <p class="text-xs text-slate-500 mt-0.5">Format cetak resmi sinkron live dari Google Sheets Poktan Sri Mulyo — siap print A4 &amp; unduh PDF</p>
+          </div>
         </div>
-        <h1 class="text-lg sm:text-2xl font-black text-slate-900 flex items-center gap-2">
-          <i class="fa-solid fa-print text-emerald-600"></i>
-          Pusat Cetak &amp; Laporan Resmi
-        </h1>
-        <p class="text-xs text-slate-500 mt-0.5">Format cetak resmi sinkron otomatis dari sheet utama Poktan Sri Mulyo (Siap Print A4 &amp; PDF)</p>
-      </div>
 
-      <!-- Tombol Aksi: Dioptimalkan untuk HP (Mode Portrait) & Laptop -->
-      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
-        <div class="grid grid-cols-2 sm:flex sm:items-center gap-2">
-          <button onclick="eksporPdfLaporan()" id="btn-pdf-laporan" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm active:scale-95">
+        <!-- 3 Tombol Aksi Utama (Bersih, Tidak Sesak) -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button onclick="eksporPdfLaporan()" id="btn-pdf-laporan" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5 shadow-sm active:scale-95 whitespace-nowrap">
             <i class="fa-solid fa-file-pdf"></i> Unduh PDF
           </button>
-          <button onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm active:scale-95">
+          <button onclick="window.print()" class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition flex items-center justify-center gap-1.5 shadow-sm active:scale-95 whitespace-nowrap">
             <i class="fa-solid fa-print"></i> Cetak / Print
           </button>
-        </div>
-        <div class="flex items-center gap-1.5 justify-between sm:justify-start">
-          <a href="index.html" class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1 border border-slate-200">
-            <i class="fa-solid fa-arrow-left"></i> Dashboard
-          </a>
-          <a href="cetak-kloter.html" class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold transition flex items-center justify-center gap-1 shadow-sm active:scale-95">
-            <i class="fa-solid fa-file-contract"></i> Kloter F4
-          </a>
-          <a href="cetak-penggarap.html" class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition flex items-center justify-center gap-1 shadow-sm active:scale-95" title="Surat Kuasa Penggarap F4">
-            <i class="fa-solid fa-file-signature"></i> Kuasa Penggarap
-          </a>
-          <a href="cetak-daftar-kios.html" class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold transition flex items-center justify-center gap-1 shadow-sm active:scale-95" title="Cetak Daftar Petani Surat Kuasa, Foto Kios & Kloter">
-            <i class="fa-solid fa-list-ul"></i> Daftar Petani
-          </a>
-          <a href="buku-kas.html" class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition flex items-center justify-center gap-1 shadow-sm active:scale-95" title="Buku Kas Umum & Pengeluaran">
-            <i class="fa-solid fa-book-open"></i> Buku Kas
-          </a>
-          <button onclick="sinkronUlangData()" id="btn-refresh" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1 border border-slate-200" title="Segarkan data dari spreadsheet">
-            <i class="fa-solid fa-rotate text-emerald-600"></i>
+          <button onclick="sinkronUlangData()" id="btn-refresh" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1.5 border border-slate-200 whitespace-nowrap" title="Segarkan data dari spreadsheet">
+            <i class="fa-solid fa-rotate text-emerald-600"></i> Segarkan
           </button>
+        </div>
+      </div>
+
+      <!-- BARIS 2: Navigasi Terkelompok (Anti-Potong di Semua Layar) -->
+      <div class="px-4 sm:px-5 py-2.5 bg-slate-50/90 border-t border-slate-100 rounded-b-2xl flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <a href="index.html" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition inline-flex items-center gap-1.5 whitespace-nowrap">
+            <i class="fa-solid fa-arrow-left text-slate-500 text-[11px]"></i> Dashboard
+          </a>
+
+          <!-- Dropdown 1: Cetak & Berkas Lainnya -->
+          <div class="lp-nav-group" data-lp-group="berkas">
+            <button type="button" onclick="toggleLpGroup('berkas', event)" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-900 border border-slate-200 text-xs font-bold transition inline-flex items-center gap-1.5 whitespace-nowrap">
+              <i class="fa-solid fa-folder-open text-purple-600 text-[11px]"></i>
+              <span>Berkas Cetak F4 &amp; Kios</span>
+              <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 lp-nav-chevron"></i>
+            </button>
+            <div class="lp-dropdown-panel">
+              <div class="px-2.5 pt-1 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Cetak Berkas Terpisah</div>
+              <a href="cetak-daftar-kios.html" class="lp-dropdown-item">
+                <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-list-ul text-xs"></i></span>
+                <span>
+                  <span class="block text-xs font-bold text-slate-800">3 Daftar Petani Kios (A4)</span>
+                  <span class="block text-[10px] text-slate-500">Surat Kuasa, Foto Kios &amp; Kloter (Kg)</span>
+                </span>
+              </a>
+              <a href="cetak-kloter.html" class="lp-dropdown-item">
+                <span class="w-8 h-8 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-file-contract text-xs"></i></span>
+                <span>
+                  <span class="block text-xs font-bold text-slate-800">Surat Kuasa Kloter (F4)</span>
+                  <span class="block text-[10px] text-slate-500">Lembar TTD Kloter 1 s/d 10</span>
+                </span>
+              </a>
+              <a href="cetak-penggarap.html" class="lp-dropdown-item">
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-file-signature text-xs"></i></span>
+                <span>
+                  <span class="block text-xs font-bold text-slate-800">Surat Kuasa Penggarap (F4)</span>
+                  <span class="block text-[10px] text-slate-500">Form &amp; cetak surat kuasa penggarap</span>
+                </span>
+              </a>
+              <a href="panduan-tani.html#laporan-bpp" class="lp-dropdown-item">
+                <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-clipboard-list text-xs"></i></span>
+                <span>
+                  <span class="block text-xs font-bold text-slate-800">Rekap Cetak BPP</span>
+                  <span class="block text-[10px] text-slate-500">Laporan jadwal tanam &amp; OPT/hama</span>
+                </span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Dropdown 2: Keuangan & Modul Lain -->
+          <div class="lp-nav-group" data-lp-group="keuangan">
+            <button type="button" onclick="toggleLpGroup('keuangan', event)" class="px-3 py-1.5 rounded-xl bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-900 border border-slate-200 text-xs font-bold transition inline-flex items-center gap-1.5 whitespace-nowrap">
+              <i class="fa-solid fa-wallet text-blue-600 text-[11px]"></i>
+              <span>Keuangan &amp; Layanan</span>
+              <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 lp-nav-chevron"></i>
+            </button>
+            <div class="lp-dropdown-panel">
+              <div class="px-2.5 pt-1 pb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Keuangan &amp; Operasional</div>
+              <a href="buku-kas.html" class="lp-dropdown-item">
+                <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-book-open text-xs"></i></span>
+                <span>
+                  <span class="block text-xs font-bold text-slate-800">Buku Kas Umum</span>
+                  <span class="block text-[10px] text-slate-500">Modal awal, setoran &amp; pengeluaran</span>
+                </span>
+              </a>
+              <a href="kalkulator-lep.html" class="lp-dropdown-item">
+                <span class="w-8 h-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-faucet-drip text-xs"></i></span>
+                <span>
+                  <span class="block text-xs font-bold text-slate-800">Nota Lep Sawah</span>
+                  <span class="block text-[10px] text-slate-500">Kalkulator &amp; cetak nota irigasi A4/A5</span>
+                </span>
+              </a>
+              <a href="sisa-pupuk.html" class="lp-dropdown-item">
+                <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-calculator text-xs"></i></span>
+                <span>
+                  <span class="block text-xs font-bold text-slate-800">Target Sisa Pupuk</span>
+                  <span class="block text-[10px] text-slate-500">Kalkulasi target sisa kuota</span>
+                </span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Indikator Orientasi Kertas Aktif -->
+        <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+          <i class="fa-solid fa-file-lines text-emerald-600"></i>
+          <span>Kertas:</span>
+          <span id="active-paper-badge" class="px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-800 font-bold">A4 Portrait</span>
         </div>
       </div>
     </div>
 
-    <!-- Pilihan Tab Dokumen Laporan Cetak -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
-      <!-- 1. LAPORAN_CETAK -->
-      <button onclick="pilihLaporan('laporan_cetak')" id="tab-laporan_cetak" 
-              class="laporan-tab active-tab bg-white p-3.5 sm:p-4 rounded-xl border-2 border-emerald-600 shadow-sm text-left transition group">
-        <div class="flex items-center justify-between mb-1">
-          <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-xs sm:text-sm font-bold">1</span>
-          <i class="fa-solid fa-file-invoice text-emerald-600 text-xs sm:text-sm"></i>
+    <!-- Pilihan Dokumen Laporan Terkelompok (2 Grup Bersih x 3 Dokumen) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+      <!-- GRUP A: LAPORAN RESMI & REKAP SHEET -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-3 shadow-xs space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[10.5px] font-black uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+            <i class="fa-solid fa-folder text-emerald-600"></i> Kelompok 1 · Laporan Resmi &amp; Rekap Sheet
+          </span>
+          <span class="text-[10px] font-bold text-slate-400">Dokumen 1–3</span>
         </div>
-        <div class="text-xs font-bold text-slate-900 leading-tight">Laporan Penyaluran</div>
-        <div class="text-[9.5px] sm:text-[10px] text-slate-500 mt-0.5">Sheet: LAPORAN_CETAK</div>
-      </button>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <!-- 1. LAPORAN_CETAK -->
+          <button onclick="pilihLaporan('laporan_cetak')" id="tab-laporan_cetak"
+                  class="laporan-tab active-tab bg-white p-3 rounded-xl border-2 border-emerald-600 text-left transition hover:border-emerald-400">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center text-[11px] font-black">1</span>
+              <i class="fa-solid fa-file-invoice text-emerald-600 text-xs"></i>
+            </div>
+            <div class="text-xs font-extrabold text-slate-900 leading-tight">Laporan Penyaluran</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">LAPORAN_CETAK</div>
+          </button>
 
-      <!-- 2. REKAP_KLOTER_CETAK -->
-      <button onclick="pilihLaporan('rekap_kloter')" id="tab-rekap_kloter" 
-              class="laporan-tab bg-white p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 shadow-sm text-left transition group">
-        <div class="flex items-center justify-between mb-1">
-          <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center text-xs sm:text-sm font-bold">2</span>
-          <i class="fa-solid fa-list-check text-purple-600 text-xs sm:text-sm"></i>
-        </div>
-        <div class="text-xs font-bold text-slate-900 leading-tight">Rekap Kloter &amp; Petani</div>
-        <div class="text-[9.5px] sm:text-[10px] text-slate-500 mt-0.5">Sheet: REKAP_KLOTER</div>
-      </button>
+          <!-- 2. REKAP_KLOTER_CETAK -->
+          <button onclick="pilihLaporan('rekap_kloter')" id="tab-rekap_kloter"
+                  class="laporan-tab bg-white p-3 rounded-xl border-2 border-slate-200 hover:border-purple-300 text-left transition">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="w-6 h-6 rounded-lg bg-purple-100 text-purple-800 flex items-center justify-center text-[11px] font-black">2</span>
+              <i class="fa-solid fa-list-check text-purple-600 text-xs"></i>
+            </div>
+            <div class="text-xs font-extrabold text-slate-900 leading-tight">Rekap Kloter</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">REKAP_KLOTER</div>
+          </button>
 
-      <!-- 3. LAPORAN_NON_ERDKK -->
-      <button onclick="pilihLaporan('non_erdkk')" id="tab-non_erdkk" 
-              class="laporan-tab bg-white p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 shadow-sm text-left transition group">
-        <div class="flex items-center justify-between mb-1">
-          <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center text-xs sm:text-sm font-bold">3</span>
-          <i class="fa-solid fa-users-gear text-blue-600 text-xs sm:text-sm"></i>
+          <!-- 3. LAPORAN_NON_ERDKK -->
+          <button onclick="pilihLaporan('non_erdkk')" id="tab-non_erdkk"
+                  class="laporan-tab bg-white p-3 rounded-xl border-2 border-slate-200 hover:border-blue-300 text-left transition">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="w-6 h-6 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center text-[11px] font-black">3</span>
+              <i class="fa-solid fa-users-gear text-blue-600 text-xs"></i>
+            </div>
+            <div class="text-xs font-extrabold text-slate-900 leading-tight">Petani Non-eRDKK</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">NON_ERDKK</div>
+          </button>
         </div>
-        <div class="text-xs font-bold text-slate-900 leading-tight">Petani Non-eRDKK</div>
-        <div class="text-[9.5px] sm:text-[10px] text-slate-500 mt-0.5">Sheet: NON_ERDKK</div>
-      </button>
+      </div>
 
-      <!-- 4. LAPORAN_TARGET_SISA -->
-      <button onclick="pilihLaporan('target_sisa')" id="tab-target_sisa" 
-              class="laporan-tab bg-white p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 shadow-sm text-left transition group">
-        <div class="flex items-center justify-between mb-1">
-          <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center text-xs sm:text-sm font-bold">4</span>
-          <i class="fa-solid fa-boxes-stacked text-amber-600 text-xs sm:text-sm"></i>
+      <!-- GRUP B: ANALISIS, FILTER & LAPORAN KIOS -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-3 shadow-xs space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[10.5px] font-black uppercase tracking-wider text-rose-800 flex items-center gap-1.5">
+            <i class="fa-solid fa-store text-rose-600"></i> Kelompok 2 · Analisis, Filter &amp; Laporan Kios
+          </span>
+          <span class="text-[10px] font-bold text-slate-400">Dokumen 4–6</span>
         </div>
-        <div class="text-xs font-bold text-slate-900 leading-tight">Target Sisa Pupuk</div>
-        <div class="text-[9.5px] sm:text-[10px] text-slate-500 mt-0.5">Sheet: TARGET_SISA</div>
-      </button>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <!-- 4. LAPORAN_TARGET_SISA -->
+          <button onclick="pilihLaporan('target_sisa')" id="tab-target_sisa"
+                  class="laporan-tab bg-white p-3 rounded-xl border-2 border-slate-200 hover:border-amber-300 text-left transition">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center text-[11px] font-black">4</span>
+              <i class="fa-solid fa-boxes-stacked text-amber-600 text-xs"></i>
+            </div>
+            <div class="text-xs font-extrabold text-slate-900 leading-tight">Target Sisa Pupuk</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">TARGET_SISA</div>
+          </button>
 
-      <!-- 5. FILTER_PENEBUSAN -->
-      <button onclick="pilihLaporan('filter_penebusan')" id="tab-filter_penebusan" 
-              class="laporan-tab bg-white p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 shadow-sm text-left transition group">
-        <div class="flex items-center justify-between mb-1">
-          <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center text-xs sm:text-sm font-bold">5</span>
-          <i class="fa-solid fa-filter-circle-dollar text-teal-600 text-xs sm:text-sm"></i>
-        </div>
-        <div class="text-xs font-bold text-slate-900 leading-tight">Filter Penebusan &amp; Kloter</div>
-        <div class="text-[9.5px] sm:text-[10px] text-slate-500 mt-0.5">Status, Sak &amp; Kloter Petani</div>
-      </button>
+          <!-- 5. FILTER_PENEBUSAN -->
+          <button onclick="pilihLaporan('filter_penebusan')" id="tab-filter_penebusan"
+                  class="laporan-tab bg-white p-3 rounded-xl border-2 border-slate-200 hover:border-teal-300 text-left transition">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="w-6 h-6 rounded-lg bg-teal-100 text-teal-800 flex items-center justify-center text-[11px] font-black">5</span>
+              <i class="fa-solid fa-filter-circle-dollar text-teal-600 text-xs"></i>
+            </div>
+            <div class="text-xs font-extrabold text-slate-900 leading-tight">Filter Penebusan</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">Status &amp; Kloter (A4 L)</div>
+          </button>
 
-      <!-- 6. RINGKASAN_KIOS -->
-      <button onclick="pilihLaporan('ringkasan_kios')" id="tab-ringkasan_kios" 
-              class="laporan-tab bg-white p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 shadow-sm text-left transition group">
-        <div class="flex items-center justify-between mb-1">
-          <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-rose-50 text-rose-700 flex items-center justify-center text-xs sm:text-sm font-bold">6</span>
-          <i class="fa-solid fa-store text-rose-600 text-xs sm:text-sm"></i>
+          <!-- 6. RINGKASAN_KIOS -->
+          <button onclick="pilihLaporan('ringkasan_kios')" id="tab-ringkasan_kios"
+                  class="laporan-tab bg-white p-3 rounded-xl border-2 border-slate-200 hover:border-rose-300 text-left transition">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="w-6 h-6 rounded-lg bg-rose-100 text-rose-800 flex items-center justify-center text-[11px] font-black">6</span>
+              <i class="fa-solid fa-store text-rose-600 text-xs"></i>
+            </div>
+            <div class="text-xs font-extrabold text-slate-900 leading-tight">Ringkasan Kios</div>
+            <div class="text-[10px] text-slate-500 mt-0.5">5 Poin Laporan (A4 P)</div>
+          </button>
         </div>
-        <div class="text-xs font-bold text-slate-900 leading-tight">Ringkasan Laporan Kios</div>
-        <div class="text-[9.5px] sm:text-[10px] text-slate-500 mt-0.5">Kuasa, Foto, Masuk &amp; DP (A4)</div>
-      </button>
+      </div>
     </div>
   </div>
 
@@ -334,7 +474,26 @@
       }
     }
 
+    function closeAllLpGroups() {
+      document.querySelectorAll('.lp-nav-group.open').forEach(g => g.classList.remove('open'));
+    }
+    function toggleLpGroup(name, ev) {
+      if (ev) ev.stopPropagation();
+      const target = document.querySelector(`.lp-nav-group[data-lp-group="${name}"]`);
+      if (!target) return;
+      const wasOpen = target.classList.contains('open');
+      closeAllLpGroups();
+      if (!wasOpen) target.classList.add('open');
+    }
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.lp-nav-group')) closeAllLpGroups();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAllLpGroups();
+    });
+
     function pilihLaporan(id) {
+      closeAllLpGroups();
       DOCS.forEach(docId => {
         const el = document.getElementById('doc-' + docId);
         const tab = document.getElementById('tab-' + docId);
@@ -345,6 +504,8 @@
       const targetTab = document.getElementById('tab-' + id);
       if (targetDoc) targetDoc.classList.remove('hidden');
       if (targetTab) { targetTab.classList.remove('border-slate-200'); targetTab.classList.add('border-emerald-600', 'active-tab'); }
+      const paperBadge = document.getElementById('active-paper-badge');
+      if (paperBadge) paperBadge.textContent = (id === 'filter_penebusan') ? 'A4 Landscape' : 'A4 Portrait';
       aturOrientasiCetak(id);
       if (history.replaceState) history.replaceState(null, '', '#' + id);
     }
