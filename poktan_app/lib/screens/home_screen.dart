@@ -14,6 +14,7 @@ import '../widgets/gojek_service_icon.dart';
 import '../widgets/gojek_wallet_card.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/stok_sisa_chart_widget.dart';
+import 'buku_kas_screen.dart';
 import 'cek_petani_screen.dart';
 import 'drop_gudang_screen.dart';
 import 'kalkulator_lep_screen.dart';
@@ -1363,6 +1364,61 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
 
         const SizedBox(height: 18),
+
+        // Kartu Pintasan Cepat Buku Kas Umum (GoKas) untuk Admin / Pengurus
+        if (isAdmin) ...[
+          InkWell(
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BukuKasScreen())),
+            borderRadius: BorderRadius.circular(18),
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF0F4C81), Color(0xFF1565C0)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(color: const Color(0xFF1565C0).withValues(alpha: 0.22), blurRadius: 10, offset: const Offset(0, 4)),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: const Icon(Icons.menu_book_rounded, color: Colors.white, size: 24),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'GoKas · Buku Kas Umum',
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13.5),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Pemasukan, Pengeluaran & PDF A4 (${_dataService.bukuKas.entries.length} Transaksi)',
+                          style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 15),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
 
         // Grafik Analitik Interaktif di Halaman Utama (Giarno tidak melihat Tab Pupuk Sak!)
         DashboardChartsWidget(

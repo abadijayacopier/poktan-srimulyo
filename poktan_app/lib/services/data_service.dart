@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../models/buku_kas_models.dart';
 import '../models/drop_stok_models.dart';
 import '../models/farmer.dart';
 import '../models/kloter.dart';
@@ -21,6 +22,7 @@ class DataService extends ChangeNotifier {
   static const String _penggarapFilename = 'poktan_custom_penggarap.json';
   static const String _dropGudangFilename = 'poktan_drop_gudang_v1.json';
   static const String _stokSisaFilename = 'poktan_stok_sisa_v1.json';
+  static const String _bukuKasFilename = 'poktan_buku_kas_v1.json';
 
   List<Farmer> _erdkkFarmers = [];
   List<Farmer> _nonErdkkFarmers = [];
@@ -29,6 +31,7 @@ class DataService extends ChangeNotifier {
   Map<String, String> _farmerKloterMap = {}; // nik -> 'Kloter 4' / 'Mandiri / Belum'
   DropGudangSummary _dropGudang = DropGudangSummary.defaultSnapshot();
   StokSisaPupukData _stokSisa = StokSisaPupukData.defaultSnapshot();
+  BukuKasData _bukuKas = BukuKasData.empty();
   bool _isLoading = false;
   bool _hasOnlineSynced = false;
   DateTime? _lastSync;
@@ -42,6 +45,7 @@ class DataService extends ChangeNotifier {
   Map<String, String> get farmerKloterMap => _farmerKloterMap;
   DropGudangSummary get dropGudang => _dropGudang;
   StokSisaPupukData get stokSisa => _stokSisa;
+  BukuKasData get bukuKas => _bukuKas;
   bool get isLoading => _isLoading;
   bool get hasOnlineSynced => _hasOnlineSynced;
   DateTime? get lastSync => _lastSync;
@@ -161,6 +165,16 @@ class DataService extends ChangeNotifier {
           final sContent = await sFile.readAsString();
           if (sContent.isNotEmpty) {
             _stokSisa = StokSisaPupukData.fromJson(json.decode(sContent) as Map<String, dynamic>);
+          }
+        }
+      } catch (_) {}
+
+      try {
+        final bFile = _getLocalFile(_bukuKasFilename);
+        if (bFile != null && bFile.existsSync()) {
+          final bContent = await bFile.readAsString();
+          if (bContent.isNotEmpty) {
+            _bukuKas = BukuKasData.fromJson(json.decode(bContent) as Map<String, dynamic>);
           }
         }
       } catch (_) {}
@@ -434,11 +448,12 @@ class DataService extends ChangeNotifier {
         }
       }
 
-      // 4. Tarik Live Kloter 1-10, Drop Gudang & DP Kios, dan Stok Sisa Pupuk secara paralel
+      // 4. Tarik Live Kloter 1-10, Drop Gudang & DP Kios, Stok Sisa Pupuk, dan Buku Kas Umum secara paralel
       final results = await Future.wait([
         _syncLiveKloters(),
         _syncLiveDropGudang(),
         _syncLiveStokSisa(),
+        _syncLiveBukuKas(),
       ]);
       final kloterOk = results[0];
       if (!kloterOk) {
@@ -469,6 +484,72 @@ class DataService extends ChangeNotifier {
     ]);
     notifyListeners();
     return res[0] || res[1];
+  }
+
+  /// Sinkronisasi cepat khusus Buku Kas Umum (sheet BUKU_KAS_UMUM)
+  Future<bool> syncBukuKas() async {
+    final ok = await _syncLiveBukuKas();
+    notifyListeners();
+    return ok;
+  }
+
+  Future<bool> _syncLiveBukuKas() async {
+    try {
+      final rows = await GasApiService.fetchGvizRows(
+        sheetName: 'BUKU_KAS_UMUM',
+        range: 'A11:I115',
+      );
+      if (rows.isEmpty) return false;
+
+      String c(List<String> cols, int idx) => idx < cols.length ? cols[idx].trim() : '';
+
+      final entries = <BukuKasEntry>[];
+      int runningSaldo = 0;
+
+      for (final cols in rows) {
+        final colA = c(cols, 0).toUpperCase();
+        final colD = c(cols, 3);
+        if (colD.toUpperCase().contains('URAIAN TRANSAKSI')) continue;
+        if (colA.startsWith('TOTAL')) break;
+
+        final tanggal = c(cols, 1);
+        final noBukti = c(cols, 2);
+        final kategori = c(cols, 4);
+        final pemasukan = _parsePositiveInt(c(cols, 5));
+        final pengeluaran = _parsePositiveInt(c(cols, 6));
+        final keterangan = c(cols, 8);
+
+        if (colD.isEmpty && pemasukan == 0 && pengeluaran == 0) continue;
+
+        runningSaldo += (pemasukan - pengeluaran);
+        entries.add(BukuKasEntry(
+          urut: entries.length + 1,
+          tanggal: tanggal,
+          noBukti: noBukti,
+          uraian: colD.isEmpty ? '-' : colD,
+          kategori: kategori.isEmpty ? 'Pengeluaran Lainnya' : kategori,
+          pemasukan: pemasukan,
+          pengeluaran: pengeluaran,
+          saldoBerjalan: runningSaldo,
+          keterangan: keterangan,
+        ));
+      }
+
+      _bukuKas = BukuKasData(
+        entries: entries,
+        isLive: true,
+        sourceLabel: 'Live Sheet BUKU_KAS_UMUM (${entries.length} transaksi)',
+      );
+
+      try {
+        final f = _getLocalFile(_bukuKasFilename);
+        if (f != null) await f.writeAsString(json.encode(_bukuKas.toJson()));
+      } catch (_) {}
+
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   static int _parseSignedMoneyOrInt(String raw) {

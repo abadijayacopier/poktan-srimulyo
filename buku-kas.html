@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buku Kas Umum &amp; Laporan Pengeluaran - Poktan Sri Mulyo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 8mm 9mm;
+    }
+
+    body, table, th, td {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    .tbl-kas {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+    .tbl-kas th,
+    .tbl-kas td {
+      border: 1px solid #475569;
+      padding: 5px 6px;
+      font-size: 11px;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      vertical-align: middle;
+    }
+    .tbl-kas thead th {
+      background-color: #14532d;
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .tbl-kas-recap thead th {
+      background-color: #1e293b;
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .tbl-kas tr.row-total td {
+      background-color: #e2e8f0;
+      font-weight: 800;
+      border-top: 2px solid #0f172a;
+      color: #0f172a;
+    }
+    .num-col {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      html, body {
+        background: white !important;
+        color: black !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .print-page {
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        background: white !important;
+      }
+      .overflow-x-auto { overflow: visible !important; width: 100% !important; }
+      .tbl-kas { width: 100% !important; min-width: 100% !important; }
+      .tbl-kas th, .tbl-kas td {
+        font-size: 8.5pt !important;
+        padding: 3px 4.5px !important;
+        border-color: #334155 !important;
+      }
+      thead { display: table-header-group !important; }
+      tr { page-break-inside: avoid !important; break-inside: avoid !important; }
+      .kartu-grid {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      .ttd-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+    }
+
+    body.pdf-exporting { background: white !important; padding: 0 !important; margin: 0 !important; }
+    body.pdf-exporting .no-print { display: none !important; }
+    body.pdf-exporting .print-page {
+      box-shadow: none !important;
+      border: none !important;
+      border-radius: 0 !important;
+      margin: 0 !important;
+      padding: 6mm 8mm !important;
+      width: 794px !important;
+      min-width: 794px !important;
+      max-width: 794px !important;
+      box-sizing: border-box !important;
+      background: white !important;
+    }
+    body.pdf-exporting .overflow-x-auto { overflow: visible !important; width: 100% !important; }
+    body.pdf-exporting .tbl-kas { width: 100% !important; min-width: 100% !important; }
+    body.pdf-exporting .tbl-kas th, body.pdf-exporting .tbl-kas td {
+      font-size: 9.5px !important;
+      padding: 3.5px 4.5px !important;
+    }
+    body.pdf-exporting .kartu-grid {
+      display: grid !important;
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    }
+    body.pdf-exporting .ttd-grid {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen p-2.5 sm:p-5 lg:p-8">
+
+  <!-- Toolbar Atas (Tidak Ikut Tercetak) -->
+  <div class="max-w-6xl mx-auto mb-5 no-print space-y-3">
+    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <span class="px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase">KEUANGAN POKTAN</span>
+          <span class="text-xs text-slate-400">Sheet: BUKU_KAS_UMUM</span>
+          <span id="sync-badge" class="px-2 py-0.5 rounded-md bg-blue-100 text-blue-700 text-[10px] font-semibold flex items-center gap-1">
+            <i class="fa-solid fa-spinner fa-spin text-[9px]"></i> Menghubungkan Google Sheets...
+          </span>
+        </div>
+        <h1 class="text-lg sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+          <i class="fa-solid fa-book-open text-emerald-700"></i>
+          Buku Kas Umum &amp; Laporan Pengeluaran
+        </h1>
+        <p class="text-xs text-slate-500 mt-0.5">Rekap pemasukan, pengeluaran operasional, saldo berjalan otomatis, dan cetak laporan resmi A4/PDF</p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-2">
+          <button onclick="eksporPdf()" id="btn-pdf" class="px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm active:scale-95">
+            <i class="fa-solid fa-file-pdf"></i> Unduh PDF A4
+          </button>
+          <button onclick="window.print()" class="px-3.5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm active:scale-95">
+            <i class="fa-solid fa-print"></i> Cetak / Print
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="salinWaKas()" id="btn-copy-wa" class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold transition flex items-center justify-center gap-1">
+            <i class="fa-brands fa-whatsapp"></i> Salin WA
+          </button>
+          <a href="https://docs.google.com/spreadsheets/d/1c7R1klPcFSZ7W1PLaZyayZxBUOrVyLh-Lwc24Cf6CEY/edit#gid=1149810512" target="_blank" rel="noopener"
+             class="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition flex items-center justify-center gap-1 shadow-sm">
+            <i class="fa-solid fa-pen-to-square"></i> Input di Sheet
+          </a>
+          <a href="laporan.html" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1 border border-slate-200">
+            <i class="fa-solid fa-file-lines"></i> Laporan
+          </a>
+          <a href="index.html" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1 border border-slate-200">
+            <i class="fa-solid fa-arrow-left"></i> Dashboard
+          </a>
+          <button onclick="muatDataKas()" id="btn-refresh" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1 border border-slate-200" title="Segarkan data dari Google Sheets">
+            <i class="fa-solid fa-rotate text-emerald-600"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bar Filter Transaksi (No-Print) -->
+    <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+        <input id="filter-cari" type="text" oninput="renderDokumen()" placeholder="Cari uraian, no. bukti, penanggung jawab..."
+               class="w-full pl-8 pr-3 py-2 rounded-lg border border-slate-300 text-xs bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-600">
+      </div>
+      <div>
+        <select id="filter-kategori" onchange="renderDokumen()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-800 bg-slate-50 focus:outline-none focus:border-emerald-600">
+          <option value="SEMUA">Semua Kategori Transaksi</option>
+        </select>
+      </div>
+      <div class="flex items-center gap-2">
+        <select id="filter-jenis" onchange="renderDokumen()" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-800 bg-slate-50 focus:outline-none focus:border-emerald-600">
+          <option value="SEMUA">Semua Jenis (Masuk &amp; Keluar)</option>
+          <option value="MASUK">Hanya Pemasukan (Debit)</option>
+          <option value="KELUAR">Hanya Pengeluaran (Kredit)</option>
+        </select>
+        <button onclick="resetFilter()" class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold whitespace-nowrap">
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <div id="error-box" class="hidden p-3.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 text-xs flex items-center justify-between gap-3">
+      <span><i class="fa-solid fa-triangle-exclamation mr-1"></i> <span id="error-text">Gagal memuat data.</span></span>
+      <button onclick="muatDataKas()" class="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold">Coba Lagi</button>
+    </div>
+  </div>
+
+  <!-- Lembar Dokumen Resmi Siap Cetak A4 -->
+  <div class="max-w-6xl mx-auto">
+    <div id="print-area" class="print-page bg-white p-4 sm:p-8 lg:p-10 rounded-2xl border border-slate-200 shadow-md space-y-5">
+      <div class="py-24 text-center text-slate-500 text-sm">
+        <i class="fa-solid fa-spinner fa-spin text-2xl text-emerald-600 mb-3 block"></i>
+        Mengambil data terbaru dari sheet BUKU_KAS_UMUM...
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SHEET_ID = '1c7R1klPcFSZ7W1PLaZyayZxBUOrVyLh-Lwc24Cf6CEY';
+    const DEFAULT_CATEGORIES = [
+      'Setoran Pupuk Petani',
+      'Setoran Kios / DP Pupuk',
+      'Bongkar Muat & Transport',
+      'Operasional & ATK / Fotokopi',
+      'Materai & Administrasi Kuasa',
+      'Rapat & Konsumsi',
+      'Perawatan Gudang / Irigasi',
+      'Kas Masuk Lainnya',
+      'Pengeluaran Lainnya',
+    ];
+
+    let allEntries = [];
+    let allCategories = [...DEFAULT_CATEGORIES];
+    let tanggalDokumen = '';
+    let cachedWaText = '';
+    let sedangMuat = false;
+
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const T = (row, i) => (row && row[i] ? row[i].t : '');
+    const V = (row, i) => (row && row[i] ? row[i].v : null);
+    const rupiah = n => {
+      const val = Math.round(Number(n) || 0);
+      return (val < 0 ? '-Rp ' : 'Rp ') + Math.abs(val).toLocaleString('id-ID');
+    };
+    function parseSignedMoney(v, rawText = '') {
+      if (typeof v === 'number' && !isNaN(v)) return Math.round(v);
+      const s = String(rawText || v || '').trim();
+      if (!s) return 0;
+      const neg = s.includes('-') || /\(.*\)/.test(s);
+      const digits = parseInt(s.replace(/[^0-9]/g, ''), 10);
+      if (isNaN(digits)) return 0;
+      return neg ? -digits : digits;
+    }
+
+    function muatSheet(name) {
+      return new Promise((resolve, reject) => {
+        const cb = '__gviz_bku_' + Date.now() + '_' + Math.floor(Math.random() * 999);
+        const s = document.createElement('script');
+        const timer = setTimeout(() => { done(); reject(new Error('Waktu habis memuat ' + name)); }, 25000);
+        function done() { clearTimeout(timer); try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove(); }
+        window[cb] = resp => {
+          done();
+          if (!resp || resp.status === 'error' || !resp.table) return reject(new Error('Sheet ' + name + ' tidak dapat dibaca'));
+          resolve(resp.table.rows.map(r => (r.c || []).map(c => {
+            if (!c) return { v: null, t: '' };
+            const t = c.f != null ? String(c.f) : (c.v == null ? '' : String(c.v));
+            return { v: c.v, t: t.replace(/\s+/g, ' ').trim() };
+          })));
+        };
+        s.onerror = () => { done(); reject(new Error('Gagal memuat ' + name)); };
+        s.src = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:json;responseHandler:' + cb +
+                '&sheet=' + encodeURIComponent(name) + '&_=' + Date.now();
+        document.head.appendChild(s);
+      });
+    }
+
+    function isiDropdownKategori() {
+      const sel = document.getElementById('filter-kategori');
+      if (!sel) return;
+      const cur = sel.value || 'SEMUA';
+      sel.innerHTML = '<option value="SEMUA">Semua Kategori Transaksi</option>' +
+        allCategories.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+    }
+
+    function resetFilter() {
+      const q = document.getElementById('filter-cari');
+      const k = document.getElementById('filter-kategori');
+      const j = document.getElementById('filter-jenis');
+      if (q) q.value = '';
+      if (k) k.value = 'SEMUA';
+      if (j) j.value = 'SEMUA';
+      renderDokumen();
+    }
+
+    function renderDokumen() {
+      const q = (document.getElementById('filter-cari')?.value || '').trim().toLowerCase();
+      const kat = document.getElementById('filter-kategori')?.value || 'SEMUA';
+      const jenis = document.getElementById('filter-jenis')?.value || 'SEMUA';
+
+      // Hitung saldo berjalan dari seluruh transaksi
+      let runningAll = 0;
+      const withBalance = allEntries.map((e, i) => {
+        runningAll += (e.pemasukan - e.pengeluaran);
+        return { ...e, urut: i + 1, saldoBerjalan: runningAll };
+      });
+
+      const filtered = withBalance.filter(e => {
+        if (kat !== 'SEMUA' && e.kategori.toUpperCase() !== kat.toUpperCase()) return false;
+        if (jenis === 'MASUK' && e.pemasukan <= 0) return false;
+        if (jenis === 'KELUAR' && e.pengeluaran <= 0) return false;
+        if (q) {
+          const hay = (e.tanggal + ' ' + e.noBukti + ' ' + e.uraian + ' ' + e.kategori + ' ' + e.keterangan).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const totalMasuk = filtered.reduce((s, e) => s + e.pemasukan, 0);
+      const totalKeluar = filtered.reduce((s, e) => s + e.pengeluaran, 0);
+      const saldoAkhir = totalMasuk - totalKeluar;
+      const isSurplus = saldoAkhir >= 0;
+
+      // Rekap per kategori dari keseluruhan transaksi
+      const grandKeluarAll = allEntries.reduce((s, e) => s + e.pengeluaran, 0);
+      const catRecap = allCategories.map(name => {
+        const list = allEntries.filter(e => e.kategori.toUpperCase() === name.toUpperCase());
+        const m = list.reduce((s, e) => s + e.pemasukan, 0);
+        const k = list.reduce((s, e) => s + e.pengeluaran, 0);
+        return {
+          name,
+          count: list.length,
+          masuk: m,
+          keluar: k,
+          netto: m - k,
+          pct: grandKeluarAll > 0 ? (k / grandKeluarAll) * 100 : 0,
+        };
+      });
+      const recTotCount = catRecap.reduce((s, c) => s + c.count, 0);
+      const recTotMasuk = catRecap.reduce((s, c) => s + c.masuk, 0);
+      const recTotKeluar = catRecap.reduce((s, c) => s + c.keluar, 0);
+      const recTotNetto = recTotMasuk - recTotKeluar;
+
+      const tglPendek = tanggalDokumen.replace(/^Kediren,\s*/, '');
+      const isFiltered = (kat !== 'SEMUA' || jenis !== 'SEMUA' || q !== '');
+
+      // Siapkan teks salin WA
+      const activeCats = catRecap.filter(c => c.count > 0);
+      cachedWaText = [
+        '*LAPORAN BUKU KAS UMUM & PENGELUARAN*',
+        '*POKTAN "SRI MULYO" - DESA KEDIREN (MT III 2026)*',
+        `Tanggal: ${tglPendek}`,
+        '========================================',
+        `• Total Pemasukan (Debit)   : ${rupiah(totalMasuk)}`,
+        `• Total Pengeluaran (Kredit): ${rupiah(totalKeluar)}`,
+        `• *SALDO KAS AKHIR*          : *${rupiah(saldoAkhir)}* (${isSurplus ? 'Surplus / Aman' : 'Defisit'})`,
+        `• Jumlah Transaksi          : ${filtered.length} Transaksi`,
+        ...(activeCats.length ? [
+          '----------------------------------------',
+          '*REKAP PER KATEGORI:*',
+          ...activeCats.map(c => `• ${c.name} (${c.count}x): Masuk ${rupiah(c.masuk)} | Keluar ${rupiah(c.keluar)}`)
+        ] : []),
+        '========================================',
+        'Sumber: Sheet BUKU_KAS_UMUM Poktan Sri Mulyo'
+      ].join('\n');
+
+      const rowsHtml = filtered.length
+        ? filtered.map((e, idx) => `
+            <tr class="${idx % 2 === 1 ? 'bg-slate-50/60' : ''}">
+              <td class="text-center num-col font-semibold text-slate-600">${idx + 1}</td>
+              <td class="text-center num-col">${esc(e.tanggal || '-')}</td>
+              <td class="text-center num-col">${esc(e.noBukti || '-')}</td>
+              <td class="font-semibold text-slate-900">${esc(e.uraian)}</td>
+              <td class="text-slate-700">${esc(e.kategori || '-')}</td>
+              <td class="text-right num-col ${e.pemasukan > 0 ? 'font-bold text-emerald-700' : 'text-slate-400'}">${e.pemasukan > 0 ? rupiah(e.pemasukan) : '-'}</td>
+              <td class="text-right num-col ${e.pengeluaran > 0 ? 'font-bold text-rose-700' : 'text-slate-400'}">${e.pengeluaran > 0 ? rupiah(e.pengeluaran) : '-'}</td>
+              <td class="text-right num-col font-bold bg-slate-50 ${e.saldoBerjalan >= 0 ? 'text-slate-900' : 'text-rose-700'}">${rupiah(e.saldoBerjalan)}</td>
+              <td class="text-slate-600">${esc(e.keterangan || '-')}</td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="9" class="text-center py-8 text-slate-500 italic">
+            ${allEntries.length === 0
+              ? 'Belum ada transaksi tercatat di sheet <b>BUKU_KAS_UMUM</b>. Klik tombol <b>Input di Sheet</b> di atas untuk mulai mencatat pemasukan atau pengeluaran.'
+              : 'Tidak ada transaksi yang sesuai filter pencarian.'}
+          </td></tr>`;
+
+      const container = document.getElementById('print-area');
+      container.innerHTML = `
+        <!-- KOP RESMI -->
+        <div class="text-center border-b-2 border-slate-900 pb-3">
+          <h2 class="text-base sm:text-lg font-black tracking-wider uppercase text-slate-900">KELOMPOK TANI &ldquo;SRI MULYO&rdquo;</h2>
+          <p class="text-[11px] sm:text-xs font-bold tracking-widest uppercase text-slate-700">DESA KEDIREN, KECAMATAN LEMBEYAN, KABUPATEN MAGETAN</p>
+          <h3 class="text-xs sm:text-sm font-extrabold uppercase mt-1.5 text-slate-900 underline underline-offset-4">BUKU KAS UMUM &amp; LAPORAN PENGELUARAN OPERASIONAL (MT III 2026)</h3>
+        </div>
+
+        <!-- METADATA -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-4 text-[11px] sm:text-xs bg-slate-50 border border-slate-300 rounded-lg px-3 py-2">
+          <table class="w-full">
+            <tr><td class="w-36 text-slate-600 py-0.5">Periode / Musim Tanam</td><td class="font-bold text-slate-900">: MT III Tahun 2026</td></tr>
+            <tr><td class="text-slate-600 py-0.5">Pengelola / Kuasa</td><td class="font-bold text-slate-900">: SUPRIYANTO</td></tr>
+          </table>
+          <table class="w-full">
+            <tr><td class="w-36 text-slate-600 py-0.5">Bendahara Poktan</td><td class="font-bold text-slate-900">: SUTIKNO</td></tr>
+            <tr><td class="text-slate-600 py-0.5">Tanggal Laporan</td><td class="font-bold text-slate-900">: ${esc(tglPendek)}${isFiltered ? ' (Terfilter)' : ''}</td></tr>
+          </table>
+        </div>
+
+        <!-- 4 KARTU KPI -->
+        <div class="kartu-grid grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+          <div class="border border-emerald-400 bg-emerald-50 rounded-lg p-2.5">
+            <div class="text-[10px] font-bold uppercase text-emerald-800">Total Pemasukan (Debit)</div>
+            <div class="text-sm sm:text-base font-black text-emerald-700 mt-0.5 num-col">${rupiah(totalMasuk)}</div>
+            <div class="text-[9.5px] text-emerald-700/80">Akumulasi seluruh kas masuk</div>
+          </div>
+          <div class="border border-rose-400 bg-rose-50 rounded-lg p-2.5">
+            <div class="text-[10px] font-bold uppercase text-rose-800">Total Pengeluaran (Kredit)</div>
+            <div class="text-sm sm:text-base font-black text-rose-700 mt-0.5 num-col">${rupiah(totalKeluar)}</div>
+            <div class="text-[9.5px] text-rose-700/80">Akumulasi seluruh pengeluaran</div>
+          </div>
+          <div class="border ${isSurplus ? 'border-blue-400 bg-blue-50' : 'border-rose-500 bg-rose-100'} rounded-lg p-2.5">
+            <div class="text-[10px] font-bold uppercase ${isSurplus ? 'text-blue-900' : 'text-rose-900'}">Saldo Kas Akhir</div>
+            <div class="text-sm sm:text-base font-black ${isSurplus ? 'text-blue-800' : 'text-rose-800'} mt-0.5 num-col">${rupiah(saldoAkhir)}</div>
+            <div class="text-[9.5px] font-bold ${isSurplus ? 'text-blue-700' : 'text-rose-700'}">${isSurplus ? 'Status: Surplus / Aman' : 'Status: Defisit'}</div>
+          </div>
+          <div class="border border-slate-300 bg-slate-50 rounded-lg p-2.5">
+            <div class="text-[10px] font-bold uppercase text-slate-700">Jumlah Transaksi</div>
+            <div class="text-sm sm:text-base font-black text-slate-900 mt-0.5 num-col">${filtered.length} Transaksi</div>
+            <div class="text-[9.5px] text-slate-500">Total tercatat: ${allEntries.length} baris</div>
+          </div>
+        </div>
+
+        <!-- I. TABEL TRANSAKSI BUKU KAS UMUM -->
+        <div class="space-y-1.5">
+          <h4 class="text-xs font-black uppercase text-slate-900 tracking-wide">
+            I. RINCIAN TRANSAKSI BUKU KAS UMUM (${filtered.length} TRANSAKSI)
+          </h4>
+          <div class="overflow-x-auto rounded-lg">
+            <table class="tbl-kas min-w-[740px]">
+              <thead>
+                <tr>
+                  <th class="text-center w-8">No</th>
+                  <th class="text-center w-24">Tanggal</th>
+                  <th class="text-center w-20">No. Bukti</th>
+                  <th class="text-left">Uraian Transaksi</th>
+                  <th class="text-left w-36">Kategori</th>
+                  <th class="text-right w-28">Pemasukan (Rp)</th>
+                  <th class="text-right w-28">Pengeluaran (Rp)</th>
+                  <th class="text-right w-28">Saldo (Rp)</th>
+                  <th class="text-left w-28">Ket / PJ</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+                <tr class="row-total">
+                  <td colspan="5" class="text-right uppercase">TOTAL PEMASUKAN, PENGELUARAN &amp; SALDO AKHIR</td>
+                  <td class="text-right num-col text-emerald-800">${rupiah(totalMasuk)}</td>
+                  <td class="text-right num-col text-rose-800">${rupiah(totalKeluar)}</td>
+                  <td class="text-right num-col ${isSurplus ? 'text-blue-900 bg-blue-100/70' : 'text-rose-900 bg-rose-100'}">${rupiah(saldoAkhir)}</td>
+                  <td class="text-center text-[10px]">${isSurplus ? 'SURPLUS' : 'DEFISIT'}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- II. REKAPITULASI PER KATEGORI -->
+        <div class="space-y-1.5 pt-2">
+          <h4 class="text-xs font-black uppercase text-slate-900 tracking-wide">
+            II. REKAPITULASI PEMASUKAN &amp; PENGELUARAN PER KATEGORI
+          </h4>
+          <div class="overflow-x-auto rounded-lg">
+            <table class="tbl-kas tbl-kas-recap min-w-[620px]">
+              <thead>
+                <tr>
+                  <th class="text-center w-8">No</th>
+                  <th class="text-left">Kategori Transaksi</th>
+                  <th class="text-center w-24">Transaksi</th>
+                  <th class="text-right w-32">Total Pemasukan</th>
+                  <th class="text-right w-32">Total Pengeluaran</th>
+                  <th class="text-right w-32">Selisih / Netto</th>
+                  <th class="text-right w-24">Porsi Keluar</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${catRecap.map((c, idx) => `
+                  <tr class="${idx % 2 === 1 ? 'bg-slate-50/60' : ''}">
+                    <td class="text-center num-col">${idx + 1}</td>
+                    <td class="font-semibold text-slate-900">${esc(c.name)}</td>
+                    <td class="text-center num-col">${c.count}</td>
+                    <td class="text-right num-col ${c.masuk > 0 ? 'font-bold text-emerald-700' : 'text-slate-500'}">${rupiah(c.masuk)}</td>
+                    <td class="text-right num-col ${c.keluar > 0 ? 'font-bold text-rose-700' : 'text-slate-500'}">${rupiah(c.keluar)}</td>
+                    <td class="text-right num-col font-semibold ${c.netto >= 0 ? 'text-slate-900' : 'text-rose-700'}">${rupiah(c.netto)}</td>
+                    <td class="text-right num-col">${c.pct.toFixed(1).replace('.', ',')}%</td>
+                  </tr>
+                `).join('')}
+                <tr class="row-total">
+                  <td colspan="2" class="text-right uppercase">TOTAL REKAPITULASI PER KATEGORI</td>
+                  <td class="text-center num-col">${recTotCount}</td>
+                  <td class="text-right num-col text-emerald-800">${rupiah(recTotMasuk)}</td>
+                  <td class="text-right num-col text-rose-800">${rupiah(recTotKeluar)}</td>
+                  <td class="text-right num-col">${rupiah(recTotNetto)}</td>
+                  <td class="text-right num-col">${grandKeluarAll > 0 ? '100,0%' : '0,0%'}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- BLOK TANDA TANGAN 3 KOLOM -->
+        <div class="pt-6 ttd-grid grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-2 text-center text-xs">
+          <div class="flex flex-col items-center">
+            <p class="text-[11px]">Mengetahui,</p>
+            <p class="font-bold mt-1">Ketua Kelompok Tani &ldquo;SRI MULYO&rdquo;</p>
+            <div class="h-16"></div>
+            <p class="font-bold underline underline-offset-2">( SAMSI )</p>
+            <p class="text-[10px] text-slate-500 mt-0.5">Ketua Poktan Sri Mulyo</p>
+          </div>
+          <div class="flex flex-col items-center">
+            <p class="text-[11px]">&nbsp;</p>
+            <p class="font-bold mt-1">Pengelola / Penerima Kuasa</p>
+            <div class="h-16"></div>
+            <p class="font-bold underline underline-offset-2">( SUPRIYANTO )</p>
+            <p class="text-[10px] text-slate-500 mt-0.5">Pengelola / Penerima Kuasa</p>
+          </div>
+          <div class="flex flex-col items-center">
+            <p class="text-[11px]">${esc(tanggalDokumen)}</p>
+            <p class="font-bold mt-1">Bendahara Kelompok Tani</p>
+            <div class="h-16"></div>
+            <p class="font-bold underline underline-offset-2">( SUTIKNO )</p>
+            <p class="text-[10px] text-slate-500 mt-0.5">Bendahara Poktan Sri Mulyo</p>
+          </div>
+        </div>
+      `;
+    }
+
+    async function muatDataKas() {
+      if (sedangMuat) return;
+      sedangMuat = true;
+      const badge = document.getElementById('sync-badge');
+      const errBox = document.getElementById('error-box');
+      const btn = document.getElementById('btn-refresh');
+      if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-emerald-600"></i>';
+      if (badge) badge.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[9px]"></i> Sinkron BUKU_KAS_UMUM...';
+
+      try {
+        const rows = await muatSheet('BUKU_KAS_UMUM');
+        tanggalDokumen = 'Kediren, ' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        for (const r of rows) {
+          for (const c of r) {
+            if (c && /^Kediren,\s/.test(c.t)) { tanggalDokumen = c.t; break; }
+          }
+        }
+
+        // Cari baris header tabel transaksi (kolom D === 'Uraian Transaksi')
+        const iHeader = rows.findIndex(r => T(r, 3).toUpperCase().includes('URAIAN TRANSAKSI'));
+        const entries = [];
+        const extraCats = new Set(DEFAULT_CATEGORIES);
+
+        if (iHeader >= 0) {
+          for (let k = iHeader + 1; k < rows.length; k++) {
+            const r = rows[k];
+            const firstCol = T(r, 0).toUpperCase();
+            if (firstCol.startsWith('TOTAL')) break;
+            const tanggal = T(r, 1);
+            const noBukti = T(r, 2);
+            const uraian = T(r, 3);
+            const kategori = T(r, 4);
+            const pemasukan = Math.abs(parseSignedMoney(V(r, 5), T(r, 5)));
+            const pengeluaran = Math.abs(parseSignedMoney(V(r, 6), T(r, 6)));
+            const keterangan = T(r, 8);
+            if (!uraian && pemasukan === 0 && pengeluaran === 0) continue;
+            if (kategori) extraCats.add(kategori);
+            entries.push({ tanggal, noBukti, uraian: uraian || '-', kategori: kategori || 'Pengeluaran Lainnya', pemasukan, pengeluaran, keterangan });
+          }
+        }
+
+        allEntries = entries;
+        allCategories = [...extraCats];
+        isiDropdownKategori();
+        renderDokumen();
+
+        errBox.classList.add('hidden');
+        const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        if (badge) badge.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-600"></i> Sinkron Google Sheets • ' + jam;
+      } catch (err) {
+        console.error(err);
+        document.getElementById('error-text').textContent = 'Gagal memuat BUKU_KAS_UMUM (' + err.message + ').';
+        errBox.classList.remove('hidden');
+        if (badge) badge.innerHTML = '<i class="fa-solid fa-circle-xmark text-rose-600"></i> Gagal sinkron';
+      } finally {
+        sedangMuat = false;
+        if (btn) btn.innerHTML = '<i class="fa-solid fa-rotate text-emerald-600"></i>';
+      }
+    }
+
+    function salinWaKas() {
+      if (!cachedWaText) return;
+      const done = () => {
+        const btn = document.getElementById('btn-copy-wa');
+        if (!btn) return;
+        const orig = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-check"></i> Tersalin!';
+        setTimeout(() => { btn.innerHTML = orig; }, 2000);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(cachedWaText).then(done).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = cachedWaText; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done();
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = cachedWaText; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done();
+      }
+    }
+
+    async function eksporPdf() {
+      const el = document.getElementById('print-area');
+      const btn = document.getElementById('btn-pdf');
+      if (!el) return;
+      const orig = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyusun PDF...';
+      }
+      document.body.classList.add('pdf-exporting');
+      await new Promise(r => setTimeout(r, 150));
+      try {
+        await html2pdf().set({
+          margin: [7, 8, 7, 8],
+          filename: 'BUKU_KAS_UMUM_POKTAN_SRI_MULYO.pdf',
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, logging: false, windowWidth: 850, scrollX: 0, scrollY: 0 },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.ttd-grid', '.kartu-grid'] }
+        }).from(el).save();
+      } catch (err) {
+        console.error(err);
+        alert('Gagal menyusun PDF: ' + err.message);
+      } finally {
+        document.body.classList.remove('pdf-exporting');
+        if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => { muatDataKas(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') muatDataKas(); });
+  </script>
+</body>
+</html>

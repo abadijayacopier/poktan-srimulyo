@@ -1,12 +1,12 @@
 {
-  "version": "1.8.2",
-  "versionCode": 12,
+  "version": "1.8.3",
+  "versionCode": 13,
   "apkUrl": "https://github.com/abadijayacopier/poktan-srimulyo/raw/main/poktan-srimulyo-release.apk",
   "changelog": [
-    "Fitur baru: Laporan Ringkasan ke Kios (A4 & PDF) di menu GoLaporan",
-    "Rekap lengkap 5 poin: Status Surat Kuasa, Foto Kios, Surat Kuasa Kloter 1-10 (Orang, Sak, Kg), Pupuk Masuk Poktan, dan Uang DP / Lebih / Kurang Bayar",
-    "Tombol Cetak / Unduh PDF A4 resmi dan Salin Format WA Kios langsung dari aplikasi",
-    "Sinkronisasi live data Kloter Kg dan DP Kios terbaru dari Google Sheets"
+    "Fitur baru: GoKas · Buku Kas Umum & Laporan Pengeluaran tersinkron live dari sheet BUKU_KAS_UMUM",
+    "Rekap pemasukan, pengeluaran, saldo berjalan, filter kategori/jenis, dan rekap otomatis per kategori",
+    "Cetak / Unduh PDF A4 resmi Buku Kas Umum, Salin Format WA, dan pintasan input langsung ke Google Sheets",
+    "Termasuk fitur Laporan Ringkasan ke Kios (A4 & PDF) di menu GoLaporan"
   ],
   "updatedAt": "2026-12-14"
 }
