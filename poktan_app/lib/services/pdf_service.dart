@@ -2,8 +2,34 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import '../models/drop_stok_models.dart';
 import '../models/farmer.dart';
 import '../models/kloter.dart';
+
+class KiosCategoryRecap {
+  final int orang;
+  final int ureaSak;
+  final int npkSak;
+  final int organikSak;
+  final int ureaKg;
+  final int npkKg;
+  final int organikKg;
+  final String note;
+
+  const KiosCategoryRecap({
+    required this.orang,
+    required this.ureaSak,
+    required this.npkSak,
+    required this.organikSak,
+    required this.ureaKg,
+    required this.npkKg,
+    required this.organikKg,
+    this.note = '',
+  });
+
+  int get totalSak => ureaSak + npkSak + organikSak;
+  int get totalKg => ureaKg + npkKg + organikKg;
+}
 
 class PdfService {
   /// Helper baris Key : Value dengan titik dua (:) rata vertikal presisi (tidak bergeser pada font proporsional)
@@ -764,6 +790,442 @@ class PdfService {
 
     final bytes = await pdf.save();
     return _savePdfFile('kartu_alokasi_${farmer.nama.toLowerCase().replaceAll(' ', '_')}.pdf', bytes);
+  }
+
+  static String _fmtNum(int n) {
+    final neg = n < 0;
+    final s = n.abs().toString();
+    final buf = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      final rem = s.length - i;
+      buf.write(s[i]);
+      if (rem > 1 && rem % 3 == 1) buf.write('.');
+    }
+    return neg ? '-${buf.toString()}' : buf.toString();
+  }
+
+  static String _fmtRp(int n) => 'Rp ${_fmtNum(n)}';
+
+  /// Ekspor Laporan Ringkasan untuk KIOS (5 Poin) dalam layout A4 Portrait resmi
+  static Future<File> generateLaporanKiosPdf({
+    required KiosCategoryRecap statusSuratKuasa,
+    required KiosCategoryRecap fotoKios,
+    required KiosCategoryRecap suratKuasaKloter,
+    required int kloterTerisi,
+    required int kloterTotalCount,
+    required int kloterSakRiil,
+    required DropGudangSummary dropGudang,
+    String overlapNote = '',
+  }) async {
+    final pdf = pw.Document();
+    final now = DateTime.now();
+    const bulan = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    final tglCetak = '${now.day} ${bulan[now.month - 1]} ${now.year}';
+
+    final gabOrang = statusSuratKuasa.orang + fotoKios.orang + suratKuasaKloter.orang;
+    final gabUSak = statusSuratKuasa.ureaSak + fotoKios.ureaSak + suratKuasaKloter.ureaSak;
+    final gabPSak = statusSuratKuasa.npkSak + fotoKios.npkSak + suratKuasaKloter.npkSak;
+    final gabOSak = statusSuratKuasa.organikSak + fotoKios.organikSak + suratKuasaKloter.organikSak;
+    final gabTotSak = gabUSak + gabPSak + gabOSak;
+    final gabUKg = statusSuratKuasa.ureaKg + fotoKios.ureaKg + suratKuasaKloter.ureaKg;
+    final gabPKg = statusSuratKuasa.npkKg + fotoKios.npkKg + suratKuasaKloter.npkKg;
+    final gabOKg = statusSuratKuasa.organikKg + fotoKios.organikKg + suratKuasaKloter.organikKg;
+    final gabTotKg = gabUKg + gabPKg + gabOKg;
+
+    final totMasukKg = dropGudang.items.fold<int>(0, (s, d) => s + (d.terkirimSak * d.kemasanKg));
+    final selisih = dropGudang.totalTagihan - dropGudang.dpDisetor;
+    final isLebihBayar = selisih < 0;
+    final isLunas = selisih == 0;
+    final nominalSelisih = selisih.abs();
+    final statusLabel = isLunas
+        ? 'LUNAS'
+        : (isLebihBayar ? 'LEBIH BAYAR (DEPOSIT DI KIOS)' : 'KURANG BAYAR (SISA TAGIHAN)');
+    final statusBg = isLunas
+        ? PdfColors.green50
+        : (isLebihBayar ? PdfColors.blue50 : PdfColors.red50);
+    final statusFg = isLunas
+        ? PdfColors.green900
+        : (isLebihBayar ? PdfColors.blue900 : PdfColors.red900);
+
+    pw.Widget cell(
+      String text, {
+      pw.Alignment align = pw.Alignment.centerLeft,
+      bool bold = false,
+      double fontSize = 7.5,
+      PdfColor? color,
+      PdfColor? bg,
+      pw.EdgeInsets padding = const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+    }) {
+      return pw.Container(
+        alignment: align,
+        color: bg,
+        padding: padding,
+        child: pw.Text(
+          text,
+          textAlign: align == pw.Alignment.center
+              ? pw.TextAlign.center
+              : (align == pw.Alignment.centerRight ? pw.TextAlign.right : pw.TextAlign.left),
+          style: pw.TextStyle(
+            fontSize: fontSize,
+            fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+            color: color ?? PdfColors.black,
+          ),
+        ),
+      );
+    }
+
+    pw.Widget kpiBox(String title, String mainVal, String subVal, PdfColor valColor) {
+      return pw.Expanded(
+        child: pw.Container(
+          padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 6),
+          decoration: pw.BoxDecoration(
+            border: pw.Border.all(color: PdfColors.grey400, width: 0.6),
+            color: PdfColors.grey50,
+          ),
+          child: pw.Column(
+            children: [
+              pw.Text(title, textAlign: pw.TextAlign.center, style: pw.TextStyle(fontSize: 6.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey700)),
+              pw.SizedBox(height: 2),
+              pw.Text(mainVal, textAlign: pw.TextAlign.center, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: valColor)),
+              pw.SizedBox(height: 1),
+              pw.Text(subVal, textAlign: pw.TextAlign.center, style: const pw.TextStyle(fontSize: 6, color: PdfColors.grey700)),
+            ],
+          ),
+        ),
+      );
+    }
+
+    pdf.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.symmetric(horizontal: 24, vertical: 22),
+        build: (pw.Context context) => [
+          // KOP RESMI
+          pw.Center(
+            child: pw.Column(
+              children: [
+                pw.Text('KELOMPOK TANI "SRI MULYO"', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold, color: PdfColors.green900)),
+                pw.SizedBox(height: 1.5),
+                pw.Text('DESA KEDIREN, KECAMATAN LEMBEYAN, KABUPATEN MAGETAN', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey800)),
+                pw.SizedBox(height: 4),
+                pw.Container(height: 1.8, color: PdfColors.black),
+                pw.SizedBox(height: 1),
+                pw.Container(height: 0.5, color: PdfColors.black),
+                pw.SizedBox(height: 6),
+                pw.Text(
+                  'LAPORAN RINGKASAN PENEBUSAN PUPUK & KEUANGAN UNTUK KIOS',
+                  style: pw.TextStyle(fontSize: 10.5, fontWeight: pw.FontWeight.bold, decoration: pw.TextDecoration.underline),
+                ),
+              ],
+            ),
+          ),
+          pw.SizedBox(height: 8),
+
+          // METADATA
+          pw.Container(
+            padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            decoration: pw.BoxDecoration(
+              color: PdfColors.grey100,
+              border: pw.Border.all(color: PdfColors.grey400, width: 0.6),
+              borderRadius: pw.BorderRadius.circular(3),
+            ),
+            child: pw.Row(
+              children: [
+                pw.Expanded(
+                  child: pw.Column(
+                    children: [
+                      _pdfColonRow('Kepada Yth.', 'Pemilik Kios Resmi Pupuk Bersubsidi (PPTS)', labelWidth: 62, fontSize: 7.5, boldValue: true),
+                      _pdfColonRow('Kelompok Tani', 'POKTAN "SRI MULYO" (Ds. Kediren, Lembeyan)', labelWidth: 62, fontSize: 7.5, boldValue: true),
+                    ],
+                  ),
+                ),
+                pw.SizedBox(width: 10),
+                pw.Expanded(
+                  child: pw.Column(
+                    children: [
+                      _pdfColonRow('Musim Tanam', 'Musim Tanam III Tahun 2026 (e-RDKK)', labelWidth: 64, fontSize: 7.5, boldValue: true),
+                      _pdfColonRow('Tanggal Cetak', tglCetak, labelWidth: 64, fontSize: 7.5, boldValue: true),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          pw.SizedBox(height: 8),
+
+          // 5 KPI STRIP
+          pw.Row(
+            children: [
+              kpiBox('1. STATUS KUASA', '${statusSuratKuasa.orang} Orang', '${_fmtNum(statusSuratKuasa.totalSak)} Sak | ${_fmtNum(statusSuratKuasa.totalKg)} Kg', PdfColors.orange900),
+              kpiBox('2. FOTO KIOS', '${fotoKios.orang} Orang', '${_fmtNum(fotoKios.totalSak)} Sak | ${_fmtNum(fotoKios.totalKg)} Kg', PdfColors.blue900),
+              kpiBox('3. KUASA KLOTER', '${suratKuasaKloter.orang} Orang', '${_fmtNum(suratKuasaKloter.totalSak)} Sak | ${_fmtNum(suratKuasaKloter.totalKg)} Kg', PdfColors.purple900),
+              kpiBox('4. MASUK POKTAN', '${_fmtNum(dropGudang.totalTerkirimSak)} Sak', '${_fmtNum(totMasukKg)} Kg', PdfColors.green900),
+              kpiBox(isLunas ? '5. LUNAS' : (isLebihBayar ? '5. LEBIH BAYAR' : '5. KURANG BAYAR'), _fmtRp(nominalSelisih), 'DP: ${_fmtRp(dropGudang.dpDisetor)}', statusFg),
+            ],
+          ),
+          pw.SizedBox(height: 10),
+
+          // BAGIAN I: STATUS SURAT KUASA, FOTO KIOS, SURAT KUASA KLOTER
+          pw.Text(
+            'I. REKAPITULASI PENEBUSAN PER KATEGORI (STATUS SURAT KUASA, FOTO KIOS & SURAT KUASA KLOTER)',
+            style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: PdfColors.black),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Table(
+            border: pw.TableBorder.all(color: PdfColors.grey700, width: 0.6),
+            columnWidths: {
+              0: const pw.FixedColumnWidth(18),
+              1: const pw.FlexColumnWidth(2.6),
+              2: const pw.FixedColumnWidth(36),
+              3: const pw.FixedColumnWidth(32),
+              4: const pw.FixedColumnWidth(38),
+              5: const pw.FixedColumnWidth(32),
+              6: const pw.FixedColumnWidth(38),
+              7: const pw.FixedColumnWidth(32),
+              8: const pw.FixedColumnWidth(38),
+              9: const pw.FixedColumnWidth(40),
+              10: const pw.FixedColumnWidth(46),
+            },
+            children: [
+              pw.TableRow(
+                decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+                children: [
+                  cell('No', align: pw.Alignment.center, bold: true, fontSize: 7),
+                  cell('Kategori Laporan', bold: true, fontSize: 7),
+                  cell('Petani', align: pw.Alignment.center, bold: true, fontSize: 7),
+                  cell('Urea\n(Sak)', align: pw.Alignment.centerRight, bold: true, fontSize: 6.8),
+                  cell('Urea\n(Kg)', align: pw.Alignment.centerRight, bold: true, fontSize: 6.8),
+                  cell('NPK\n(Sak)', align: pw.Alignment.centerRight, bold: true, fontSize: 6.8),
+                  cell('NPK\n(Kg)', align: pw.Alignment.centerRight, bold: true, fontSize: 6.8),
+                  cell('Org\n(Sak)', align: pw.Alignment.centerRight, bold: true, fontSize: 6.8),
+                  cell('Org\n(Kg)', align: pw.Alignment.centerRight, bold: true, fontSize: 6.8),
+                  cell('Tot\nSak', align: pw.Alignment.centerRight, bold: true, fontSize: 7, bg: PdfColors.grey300),
+                  cell('Tot\nKg', align: pw.Alignment.centerRight, bold: true, fontSize: 7, bg: PdfColors.grey300),
+                ],
+              ),
+              pw.TableRow(children: [
+                cell('1', align: pw.Alignment.center, bold: true),
+                cell('STATUS SURAT KUASA\n(Tag Status di Alokasi Pembagian)', bold: true, fontSize: 7),
+                cell('${statusSuratKuasa.orang} Org', align: pw.Alignment.center, bold: true),
+                cell(_fmtNum(statusSuratKuasa.ureaSak), align: pw.Alignment.centerRight),
+                cell(_fmtNum(statusSuratKuasa.ureaKg), align: pw.Alignment.centerRight),
+                cell(_fmtNum(statusSuratKuasa.npkSak), align: pw.Alignment.centerRight),
+                cell(_fmtNum(statusSuratKuasa.npkKg), align: pw.Alignment.centerRight),
+                cell(_fmtNum(statusSuratKuasa.organikSak), align: pw.Alignment.centerRight),
+                cell(_fmtNum(statusSuratKuasa.organikKg), align: pw.Alignment.centerRight),
+                cell(_fmtNum(statusSuratKuasa.totalSak), align: pw.Alignment.centerRight, bold: true, bg: PdfColors.grey100),
+                cell(_fmtNum(statusSuratKuasa.totalKg), align: pw.Alignment.centerRight, bold: true, bg: PdfColors.grey100),
+              ]),
+              pw.TableRow(children: [
+                cell('2', align: pw.Alignment.center, bold: true),
+                cell('FOTO KIOS\n(Tag Foto di Kios di Alokasi Pembagian)', bold: true, fontSize: 7),
+                cell('${fotoKios.orang} Org', align: pw.Alignment.center, bold: true),
+                cell(_fmtNum(fotoKios.ureaSak), align: pw.Alignment.centerRight),
+                cell(_fmtNum(fotoKios.ureaKg), align: pw.Alignment.centerRight),
+                cell(_fmtNum(fotoKios.npkSak), align: pw.Alignment.centerRight),
+                cell(_fmtNum(fotoKios.npkKg), align: pw.Alignment.centerRight),
+                cell(_fmtNum(fotoKios.organikSak), align: pw.Alignment.centerRight),
+                cell(_fmtNum(fotoKios.organikKg), align: pw.Alignment.centerRight),
+                cell(_fmtNum(fotoKios.totalSak), align: pw.Alignment.centerRight, bold: true, bg: PdfColors.grey100),
+                cell(_fmtNum(fotoKios.totalKg), align: pw.Alignment.centerRight, bold: true, bg: PdfColors.grey100),
+              ]),
+              pw.TableRow(children: [
+                cell('3', align: pw.Alignment.center, bold: true),
+                cell('SURAT KUASA (KLOTER 1-$kloterTotalCount)\n($kloterTerisi Kloter terisi; Riil pembagian: ${_fmtNum(kloterSakRiil)} Sak)', bold: true, fontSize: 7),
+                cell('${suratKuasaKloter.orang} Org', align: pw.Alignment.center, bold: true, color: PdfColors.purple900),
+                cell(_fmtNum(suratKuasaKloter.ureaSak), align: pw.Alignment.centerRight),
+                cell(_fmtNum(suratKuasaKloter.ureaKg), align: pw.Alignment.centerRight),
+                cell(_fmtNum(suratKuasaKloter.npkSak), align: pw.Alignment.centerRight),
+                cell(_fmtNum(suratKuasaKloter.npkKg), align: pw.Alignment.centerRight),
+                cell(_fmtNum(suratKuasaKloter.organikSak), align: pw.Alignment.centerRight),
+                cell(_fmtNum(suratKuasaKloter.organikKg), align: pw.Alignment.centerRight),
+                cell(_fmtNum(suratKuasaKloter.totalSak), align: pw.Alignment.centerRight, bold: true, color: PdfColors.purple900, bg: PdfColors.purple50),
+                cell(_fmtNum(suratKuasaKloter.totalKg), align: pw.Alignment.centerRight, bold: true, color: PdfColors.purple900, bg: PdfColors.purple50),
+              ]),
+              pw.TableRow(
+                decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+                children: [
+                  cell('', align: pw.Alignment.center),
+                  cell('TOTAL AKUMULASI (POIN 1 + 2 + 3)', bold: true, fontSize: 7.2),
+                  cell('$gabOrang Org', align: pw.Alignment.center, bold: true),
+                  cell(_fmtNum(gabUSak), align: pw.Alignment.centerRight, bold: true),
+                  cell(_fmtNum(gabUKg), align: pw.Alignment.centerRight, bold: true),
+                  cell(_fmtNum(gabPSak), align: pw.Alignment.centerRight, bold: true),
+                  cell(_fmtNum(gabPKg), align: pw.Alignment.centerRight, bold: true),
+                  cell(_fmtNum(gabOSak), align: pw.Alignment.centerRight, bold: true),
+                  cell(_fmtNum(gabOKg), align: pw.Alignment.centerRight, bold: true),
+                  cell(_fmtNum(gabTotSak), align: pw.Alignment.centerRight, bold: true, bg: PdfColors.grey300),
+                  cell(_fmtNum(gabTotKg), align: pw.Alignment.centerRight, bold: true, bg: PdfColors.grey300),
+                ],
+              ),
+            ],
+          ),
+          if (overlapNote.isNotEmpty) ...[
+            pw.SizedBox(height: 3),
+            pw.Text('* Catatan: $overlapNote', style: const pw.TextStyle(fontSize: 6.5, color: PdfColors.grey700)),
+          ],
+          pw.SizedBox(height: 11),
+
+          // BAGIAN II: JUMLAH PUPUK MASUK KE POKTAN
+          pw.Text(
+            'II. JUMLAH PUPUK MASUK KE POKTAN (REALISASI KIRIMAN / DROP DARI KIOS)',
+            style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: PdfColors.black),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Table(
+            border: pw.TableBorder.all(color: PdfColors.grey700, width: 0.6),
+            columnWidths: {
+              0: const pw.FixedColumnWidth(20),
+              1: const pw.FlexColumnWidth(2.4),
+              2: const pw.FixedColumnWidth(42),
+              3: const pw.FixedColumnWidth(48),
+              4: const pw.FixedColumnWidth(54),
+              5: const pw.FixedColumnWidth(56),
+              6: const pw.FixedColumnWidth(48),
+              7: const pw.FixedColumnWidth(58),
+              8: const pw.FixedColumnWidth(72),
+            },
+            children: [
+              pw.TableRow(
+                decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+                children: [
+                  cell('No', align: pw.Alignment.center, bold: true, fontSize: 7.2),
+                  cell('Jenis Pupuk Subsidi', bold: true, fontSize: 7.2),
+                  cell('Kemasan', align: pw.Alignment.center, bold: true, fontSize: 7.2),
+                  cell('Alokasi\n(Sak)', align: pw.Alignment.centerRight, bold: true, fontSize: 7),
+                  cell('Masuk\n(Sak)', align: pw.Alignment.centerRight, bold: true, fontSize: 7, bg: PdfColors.green50),
+                  cell('Masuk\n(Kg)', align: pw.Alignment.centerRight, bold: true, fontSize: 7, bg: PdfColors.green50),
+                  cell('Belum\n(Sak)', align: pw.Alignment.centerRight, bold: true, fontSize: 7),
+                  cell('Harga / Sak', align: pw.Alignment.centerRight, bold: true, fontSize: 7),
+                  cell('Nilai Tagihan', align: pw.Alignment.centerRight, bold: true, fontSize: 7),
+                ],
+              ),
+              ...dropGudang.items.asMap().entries.map((e) {
+                final idx = e.key + 1;
+                final d = e.value;
+                return pw.TableRow(children: [
+                  cell('$idx', align: pw.Alignment.center, bold: true),
+                  cell(d.jenis, bold: true),
+                  cell('${d.kemasanKg} Kg', align: pw.Alignment.center),
+                  cell(_fmtNum(d.alokasiSak), align: pw.Alignment.centerRight),
+                  cell(_fmtNum(d.terkirimSak), align: pw.Alignment.centerRight, bold: true, color: PdfColors.green900, bg: PdfColors.green50),
+                  cell(_fmtNum(d.terkirimSak * d.kemasanKg), align: pw.Alignment.centerRight, bold: true, color: PdfColors.green900, bg: PdfColors.green50),
+                  cell(_fmtNum(d.sisaSak), align: pw.Alignment.centerRight, color: PdfColors.orange900),
+                  cell(_fmtRp(d.harga), align: pw.Alignment.centerRight),
+                  cell(_fmtRp(d.totalTagihan), align: pw.Alignment.centerRight, bold: true),
+                ]);
+              }),
+              pw.TableRow(
+                decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+                children: [
+                  cell('', align: pw.Alignment.center),
+                  cell('TOTAL PUPUK MASUK KE POKTAN', bold: true, fontSize: 7.5),
+                  cell('-', align: pw.Alignment.center),
+                  cell('${_fmtNum(dropGudang.totalAlokasiSak)} Sak', align: pw.Alignment.centerRight, bold: true),
+                  cell('${_fmtNum(dropGudang.totalTerkirimSak)} Sak', align: pw.Alignment.centerRight, bold: true, color: PdfColors.green900, bg: PdfColors.green100),
+                  cell('${_fmtNum(totMasukKg)} Kg', align: pw.Alignment.centerRight, bold: true, color: PdfColors.green900, bg: PdfColors.green100),
+                  cell('${_fmtNum(dropGudang.totalSisaSak)} Sak', align: pw.Alignment.centerRight, bold: true, color: PdfColors.orange900),
+                  cell('-', align: pw.Alignment.centerRight),
+                  cell(_fmtRp(dropGudang.totalTagihan), align: pw.Alignment.centerRight, bold: true),
+                ],
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 11),
+
+          // BAGIAN III: KEUANGAN KIOS (DP / LEBIH / KURANG BAYAR)
+          pw.Text(
+            'III. REKAPITULASI KEUANGAN KIOS (UANG DP / LEBIH BAYAR / KURANG BAYAR)',
+            style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: PdfColors.black),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Table(
+            border: pw.TableBorder.all(color: PdfColors.grey700, width: 0.7),
+            columnWidths: {
+              0: const pw.FlexColumnWidth(3),
+              1: const pw.FlexColumnWidth(1.4),
+            },
+            children: [
+              pw.TableRow(children: [
+                cell('Total Nilai Tagihan Pupuk Masuk ke Poktan (${_fmtNum(dropGudang.totalTerkirimSak)} Sak / ${_fmtNum(totMasukKg)} Kg)', bold: true, fontSize: 8, padding: const pw.EdgeInsets.all(6)),
+                cell(_fmtRp(dropGudang.totalTagihan), align: pw.Alignment.centerRight, bold: true, fontSize: 8.5, padding: const pw.EdgeInsets.all(6)),
+              ]),
+              pw.TableRow(
+                decoration: const pw.BoxDecoration(color: PdfColors.green50),
+                children: [
+                  cell('Jumlah Uang DP / Titipan Pembayaran Disetor ke Kios', bold: true, fontSize: 8, color: PdfColors.green900, padding: const pw.EdgeInsets.all(6)),
+                  cell(_fmtRp(dropGudang.dpDisetor), align: pw.Alignment.centerRight, bold: true, fontSize: 8.5, color: PdfColors.green900, padding: const pw.EdgeInsets.all(6)),
+                ],
+              ),
+              pw.TableRow(
+                decoration: pw.BoxDecoration(color: statusBg),
+                children: [
+                  cell('SELISIH PEMBAYARAN - $statusLabel', bold: true, fontSize: 8.2, color: statusFg, padding: const pw.EdgeInsets.all(6.5)),
+                  cell(_fmtRp(nominalSelisih), align: pw.Alignment.centerRight, bold: true, fontSize: 9.5, color: statusFg, padding: const pw.EdgeInsets.all(6.5)),
+                ],
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 5),
+          pw.Text(
+            isLunas
+                ? 'Keterangan: Status keuangan dengan Kios telah LUNAS sesuai volume pupuk yang masuk ke gudang Poktan.'
+                : (isLebihBayar
+                    ? 'Keterangan: Terdapat LEBIH BAYAR (Sisa Deposit Uang Poktan di Kios) sebesar ${_fmtRp(nominalSelisih)} untuk pengiriman tahap berikutnya.'
+                    : 'Keterangan: Terdapat KURANG BAYAR (Sisa Tagihan Poktan ke Kios) sebesar ${_fmtRp(nominalSelisih)} atas pupuk yang telah diterima.'),
+            style: const pw.TextStyle(fontSize: 7.2, color: PdfColors.grey800),
+          ),
+          pw.SizedBox(height: 22),
+
+          // BLOK TANDA TANGAN 3 KOLOM
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Expanded(
+                child: pw.Column(
+                  children: [
+                    pw.Text('Mengetahui,', style: const pw.TextStyle(fontSize: 7.8)),
+                    pw.Text('Penerima Kuasa / Pengelola', style: pw.TextStyle(fontSize: 7.8, fontWeight: pw.FontWeight.bold)),
+                    pw.Text('Poktan "SRI MULYO"', style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700)),
+                    pw.SizedBox(height: 36),
+                    pw.Text('( SUPRIYANTO )', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, decoration: pw.TextDecoration.underline)),
+                  ],
+                ),
+              ),
+              pw.Expanded(
+                child: pw.Column(
+                  children: [
+                    pw.Text(' ', style: const pw.TextStyle(fontSize: 7.8)),
+                    pw.Text('Ketua Kelompok Tani', style: pw.TextStyle(fontSize: 7.8, fontWeight: pw.FontWeight.bold)),
+                    pw.Text('Poktan "SRI MULYO"', style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700)),
+                    pw.SizedBox(height: 36),
+                    pw.Text('( SAMSI )', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, decoration: pw.TextDecoration.underline)),
+                  ],
+                ),
+              ),
+              pw.Expanded(
+                child: pw.Column(
+                  children: [
+                    pw.Text('Kediren, $tglCetak', style: const pw.TextStyle(fontSize: 7.8)),
+                    pw.Text('Pemilik Kios / PPTS', style: pw.TextStyle(fontSize: 7.8, fontWeight: pw.FontWeight.bold)),
+                    pw.Text('Kios Pupuk Bersubsidi', style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700)),
+                    pw.SizedBox(height: 36),
+                    pw.Text('( .............................. )', style: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    final bytes = await pdf.save();
+    return _savePdfFile('laporan_ringkasan_kios_poktan_srimulyo.pdf', bytes);
   }
 
   static Future<File> _savePdfFile(String filename, Uint8List bytes) async {

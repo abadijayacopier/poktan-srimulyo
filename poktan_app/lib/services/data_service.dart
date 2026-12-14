@@ -819,6 +819,12 @@ class DataService extends ChangeNotifier {
           statusLabel = 'Terbuka (${members.length}/20)';
         }
 
+        int parseKgCol(String raw) {
+          final cleaned = raw.trim().replaceAll('.', '').replaceAll(',', '.').replaceAll(RegExp(r'[^0-9.]'), '');
+          if (cleaned.isEmpty) return 0;
+          return double.tryParse(cleaned)?.round() ?? 0;
+        }
+
         parsed.add(KloterGroup(
           nomor: nomor,
           nama: nama,
@@ -828,6 +834,9 @@ class DataService extends ChangeNotifier {
           pemberiKuasa: pemberi,
           penerimaKuasa: penerima,
           members: members,
+          rekapUreaKg: parseKgCol(c(5)),
+          rekapNpkKg: parseKgCol(c(6)),
+          rekapOrganikKg: parseKgCol(c(7)),
         ));
       }
 

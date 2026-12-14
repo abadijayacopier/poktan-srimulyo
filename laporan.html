@@ -162,7 +162,7 @@
           <i class="fa-solid fa-print text-emerald-600"></i>
           Pusat Cetak &amp; Laporan Resmi
         </h1>
-        <p class="text-xs text-slate-500 mt-0.5">Format cetak resmi sinkron otomatis dari 4 sheet utama Poktan Sri Mulyo</p>
+        <p class="text-xs text-slate-500 mt-0.5">Format cetak resmi sinkron otomatis dari sheet utama Poktan Sri Mulyo (Siap Print A4 &amp; PDF)</p>
       </div>
 
       <!-- Tombol Aksi: Dioptimalkan untuk HP (Mode Portrait) & Laptop -->
@@ -193,7 +193,7 @@
     </div>
 
     <!-- Pilihan Tab Dokumen Laporan Cetak -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
       <!-- 1. LAPORAN_CETAK -->
       <button onclick="pilihLaporan('laporan_cetak')" id="tab-laporan_cetak" 
               class="laporan-tab active-tab bg-white p-3.5 sm:p-4 rounded-xl border-2 border-emerald-600 shadow-sm text-left transition group">
@@ -240,13 +240,24 @@
 
       <!-- 5. FILTER_PENEBUSAN -->
       <button onclick="pilihLaporan('filter_penebusan')" id="tab-filter_penebusan" 
-              class="laporan-tab bg-white p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 shadow-sm text-left transition group col-span-2 sm:col-span-1">
+              class="laporan-tab bg-white p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 shadow-sm text-left transition group">
         <div class="flex items-center justify-between mb-1">
           <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center text-xs sm:text-sm font-bold">5</span>
           <i class="fa-solid fa-filter-circle-dollar text-teal-600 text-xs sm:text-sm"></i>
         </div>
         <div class="text-xs font-bold text-slate-900 leading-tight">Filter Penebusan &amp; Kloter</div>
         <div class="text-[9.5px] sm:text-[10px] text-slate-500 mt-0.5">Status, Sak &amp; Kloter Petani</div>
+      </button>
+
+      <!-- 6. RINGKASAN_KIOS -->
+      <button onclick="pilihLaporan('ringkasan_kios')" id="tab-ringkasan_kios" 
+              class="laporan-tab bg-white p-3.5 sm:p-4 rounded-xl border-2 border-slate-200 hover:border-slate-300 shadow-sm text-left transition group">
+        <div class="flex items-center justify-between mb-1">
+          <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-rose-50 text-rose-700 flex items-center justify-center text-xs sm:text-sm font-bold">6</span>
+          <i class="fa-solid fa-store text-rose-600 text-xs sm:text-sm"></i>
+        </div>
+        <div class="text-xs font-bold text-slate-900 leading-tight">Ringkasan Laporan Kios</div>
+        <div class="text-[9.5px] sm:text-[10px] text-slate-500 mt-0.5">Kuasa, Foto, Masuk &amp; DP (A4)</div>
       </button>
     </div>
   </div>
@@ -265,6 +276,7 @@
     <div id="doc-non_erdkk" class="hidden print-page bg-white p-4 sm:p-8 lg:p-12 rounded-2xl border border-slate-200 shadow-md space-y-5 sm:space-y-6"></div>
     <div id="doc-target_sisa" class="hidden print-page bg-white p-4 sm:p-8 lg:p-12 rounded-2xl border border-slate-200 shadow-md space-y-5 sm:space-y-6"></div>
     <div id="doc-filter_penebusan" class="hidden print-page bg-white p-4 sm:p-8 lg:p-12 rounded-2xl border border-slate-200 shadow-md space-y-5 sm:space-y-6"></div>
+    <div id="doc-ringkasan_kios" class="hidden print-page bg-white p-4 sm:p-8 lg:p-10 rounded-2xl border border-slate-200 shadow-md space-y-4"></div>
   </div>
 
   <script>
@@ -274,7 +286,7 @@
      * dibuka / tombol "Segarkan Data" ditekan.
      * ====================================================================== */
     const SHEET_ID = '1c7R1klPcFSZ7W1PLaZyayZxBUOrVyLh-Lwc24Cf6CEY';
-    const DOCS = ['laporan_cetak', 'rekap_kloter', 'non_erdkk', 'target_sisa', 'filter_penebusan'];
+    const DOCS = ['laporan_cetak', 'rekap_kloter', 'non_erdkk', 'target_sisa', 'filter_penebusan', 'ringkasan_kios'];
     const LOADING_HTML = '<div class="py-24 text-center text-slate-500 text-sm"><i class="fa-solid fa-spinner fa-spin text-2xl text-emerald-600 mb-3 block"></i>Mengambil data terbaru dari Google Sheets...</div>';
 
     function aturOrientasiCetak(id) {
@@ -292,6 +304,17 @@
             .ttd-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
             table { width: 100% !important; min-width: 100% !important; font-size: 7.5pt !important; }
             th, td { padding: 2.5px 4px !important; }
+          }
+        `;
+      } else if (id === 'ringkasan_kios') {
+        st.innerHTML = `
+          @page { size: A4 portrait; margin: 7mm 9mm; }
+          @media print {
+            .kartu-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+            .ttd-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+            table { width: 100% !important; min-width: 100% !important; font-size: 8.5pt !important; }
+            th, td { padding: 3.5px 5px !important; }
+            .kios-section { break-inside: avoid; page-break-inside: avoid; }
           }
         `;
       } else {
@@ -410,6 +433,7 @@
     const TTD_KETUA = ['Ketua Kelompok Tani', 'Poktan "SRI MULYO"', '( SAMSI )', 'Ketua Poktan Sri Mulyo'];
     const TTD_BENDAHARA = ['Bendahara Kelompok Tani', 'Poktan "SRI MULYO"', '( SUTIKNO )', 'Bendahara Poktan'];
     const TTD_KUASA = ['Penerima Kuasa / Pengelola', 'Pengurus Kelompok Tani "SRI MULYO"', '( SUPRIYANTO )', 'Penerima Kuasa Kloter 1-10'];
+    const TTD_KIOS = ['Pemilik Kios / PPTS', 'Kios Pupuk Bersubsidi', '( ................................ )', 'Pihak Kios Resmi'];
     const isTotalRow = t => t && !/^\d/.test(t) && t === t.toUpperCase();
 
     // ---------- Ringkasan Non e-RDKK dihitung dari daftar petani ----------
@@ -1101,6 +1125,482 @@
       `;
     }
 
+    // ---------- DOKUMEN 6: RINGKASAN LAPORAN KE KIOS (A4 & PDF) ----------
+    let cachedRingkasanKiosWaText = '';
+
+    function salinRingkasanKiosWA() {
+      if (!cachedRingkasanKiosWaText) return;
+      const done = () => {
+        const btn = document.getElementById('btn-copy-wa-kios');
+        if (!btn) return;
+        const orig = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-check"></i> Tersalin ke Clipboard!';
+        setTimeout(() => { btn.innerHTML = orig; }, 2200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(cachedRingkasanKiosWaText).then(done).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = cachedRingkasanKiosWaText;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          done();
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = cachedRingkasanKiosWaText;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        done();
+      }
+    }
+
+    function parseSignedRupiah(v, rawText = '') {
+      if (typeof v === 'number' && !isNaN(v)) return Math.round(v);
+      const s = String(rawText || v || '').trim();
+      if (!s) return 0;
+      const neg = s.includes('-') || /\(.*\)/.test(s);
+      const digits = parseInt(s.replace(/[^0-9]/g, ''), 10);
+      if (isNaN(digits)) return 0;
+      return neg ? -digits : digits;
+    }
+
+    function fmtAngka(n) {
+      return Math.round(Number(n) || 0).toLocaleString('id-ID');
+    }
+
+    function renderRingkasanKios(alokasiRows, kloterRows, tanggal) {
+      // 1. Parsing daftar petani e-RDKK dari ALOKASI PEMBAGIAN
+      const erdkkList = [];
+      const erdkkByNik = new Map();
+      const erdkkByNama = new Map();
+      let isNon = false;
+      (alokasiRows || []).forEach(r => {
+        const nama = T(r, 2);
+        if (nama.toUpperCase().includes('TIDAK MASUK ERDKK')) { isNon = true; return; }
+        if (isNon) return;
+        if (nama.toUpperCase().startsWith('TOTAL')) return;
+        const no = T(r, 0);
+        if (!nama || !no || !/^\d+$/.test(no)) return;
+        const nik = T(r, 1).replace(/^'/, '').trim();
+        const status = T(r, 5).toUpperCase();
+        const ket = T(r, 13).toUpperCase();
+        const item = {
+          nik,
+          nama: nama.toUpperCase(),
+          status,
+          ket,
+          uKg: num(V(r, 6)),
+          pKg: num(V(r, 7)),
+          oKg: num(V(r, 8)),
+          uSak: num(V(r, 9)),
+          pSak: num(V(r, 10)),
+          oSak: num(V(r, 11)),
+        };
+        erdkkList.push(item);
+        if (nik) erdkkByNik.set(nik, item);
+        erdkkByNama.set(item.nama, item);
+      });
+
+      const sumPetani = list => list.reduce((acc, f) => {
+        acc.orang += 1;
+        acc.uSak += f.uSak; acc.pSak += f.pSak; acc.oSak += f.oSak;
+        acc.uKg += f.uKg; acc.pKg += f.pKg; acc.oKg += f.oKg;
+        return acc;
+      }, { orang: 0, uSak: 0, pSak: 0, oSak: 0, uKg: 0, pKg: 0, oKg: 0 });
+
+      // ITEM 1: STATUS SURAT KUASA (Tag "SURAT KUASA" pada kolom F ALOKASI PEMBAGIAN)
+      const listStatusKuasa = erdkkList.filter(f => f.status.includes('SURAT KUASA'));
+      const statKuasa = sumPetani(listStatusKuasa);
+      statKuasa.totSak = statKuasa.uSak + statKuasa.pSak + statKuasa.oSak;
+      statKuasa.totKg = statKuasa.uKg + statKuasa.pKg + statKuasa.oKg;
+
+      // ITEM 2: FOTO KIOS (Tag "FOTO DI KIOS" / "FOTO" pada kolom F ALOKASI PEMBAGIAN)
+      const listFotoKios = erdkkList.filter(f => f.status.includes('FOTO'));
+      const fotoKios = sumPetani(listFotoKios);
+      fotoKios.totSak = fotoKios.uSak + fotoKios.pSak + fotoKios.oSak;
+      fotoKios.totKg = fotoKios.uKg + fotoKios.pKg + fotoKios.oKg;
+
+      // ITEM 3: SURAT KUASA (Rombongan Kloter 1 s/d 10 dari REKAP_KLOTER_CETAK)
+      const kloterList = (kloterRows || []).filter(r => /^Kloter\s*\d+/i.test(T(r, 2)));
+      let klOrang = 0, klUKg = 0, klPKg = 0, klOKg = 0, klTerisi = 0;
+      kloterList.forEach(r => {
+        const jml = Math.round(num(V(r, 5)));
+        const uk = Math.round(num(V(r, 6)));
+        const pk = Math.round(num(V(r, 7)));
+        const ok = Math.round(num(V(r, 8)));
+        if (jml > 0) klTerisi += 1;
+        klOrang += jml;
+        klUKg += uk;
+        klPKg += pk;
+        klOKg += ok;
+      });
+      const klUSakEq = Math.round(klUKg / 50);
+      const klPSakEq = Math.round(klPKg / 50);
+      const klOSakEq = Math.round(klOKg / 40);
+      const klTotSakEq = klUSakEq + klPSakEq + klOSakEq;
+      const klTotKg = klUKg + klPKg + klOKg;
+
+      // Hitung juga sak pembagian riil & irisan (overlap) anggota kloter dengan status lain
+      const iNik = (kloterRows || []).findIndex(r => T(r, 2) === 'NIK');
+      const kloterNikSet = new Set();
+      let klUSakRiil = 0, klPSakRiil = 0, klOSakRiil = 0;
+      if (iNik >= 0) {
+        for (let k = iNik + 1; k < kloterRows.length; k++) {
+          const r = kloterRows[k];
+          if (/^\d+$/.test(T(r, 1)) && T(r, 3)) {
+            if (/kloter/i.test(T(r, 4))) {
+              const nik = T(r, 2).replace(/^'/, '').trim();
+              const nama = T(r, 3).toUpperCase().trim();
+              if (nik) kloterNikSet.add(nik);
+              const f = erdkkByNik.get(nik) || erdkkByNama.get(nama);
+              if (f) {
+                klUSakRiil += f.uSak;
+                klPSakRiil += f.pSak;
+                klOSakRiil += f.oSak;
+              }
+            }
+          } else if (kloterNikSet.size && (T(r, 6) || kosong(r))) {
+            break;
+          }
+        }
+      }
+      const klTotSakRiil = klUSakRiil + klPSakRiil + klOSakRiil;
+      const overlapFotoKloter = listFotoKios.filter(f => f.nik && kloterNikSet.has(f.nik)).length;
+      const overlapStatusKloter = listStatusKuasa.filter(f => f.nik && kloterNikSet.has(f.nik)).length;
+
+      const gabOrang = statKuasa.orang + fotoKios.orang + klOrang;
+      const gabUSak = statKuasa.uSak + fotoKios.uSak + klUSakEq;
+      const gabPSak = statKuasa.pSak + fotoKios.pSak + klPSakEq;
+      const gabOSak = statKuasa.oSak + fotoKios.oSak + klOSakEq;
+      const gabTotSak = gabUSak + gabPSak + gabOSak;
+      const gabUKg = statKuasa.uKg + fotoKios.uKg + klUKg;
+      const gabPKg = statKuasa.pKg + fotoKios.pKg + klPKg;
+      const gabOKg = statKuasa.oKg + fotoKios.oKg + klOKg;
+      const gabTotKg = gabUKg + gabPKg + gabOKg;
+
+      // ITEM 4 & 5: JUMLAH PUPUK MASUK KE POKTAN & UANG DP / LEBIH / KURANG BAYAR (dari REKAP_KLOTER_CETAK Bagian II)
+      const iJenis = (kloterRows || []).findIndex(r => T(r, 2) === 'Jenis Pupuk');
+      const dropItems = [];
+      let totalTagihanDrop = 0;
+      let dpDisetor = 0;
+      let foundDp = false;
+      const extraVals = [];
+
+      if (iJenis >= 0) {
+        for (let k = iJenis + 1; k < kloterRows.length; k++) {
+          const r = kloterRows[k];
+          if (T(r, 2) === 'NIK') break;
+          const rowText = (T(r, 1) + ' ' + T(r, 2) + ' ' + T(r, 3) + ' ' + T(r, 4) + ' ' + T(r, 5) + ' ' + T(r, 6) + ' ' + T(r, 7)).toUpperCase();
+          if (/^\d+$/.test(T(r, 1)) && T(r, 2)) {
+            const namaPupuk = T(r, 2);
+            const kgPerSak = /ORGANIK|PETRO/i.test(namaPupuk) ? 40 : 50;
+            const alokasiSak = Math.round(num(V(r, 3)));
+            const masukSak = Math.round(num(V(r, 4)));
+            const belumSak = Math.round(num(V(r, 5)));
+            const hargaSak = Math.abs(parseSignedRupiah(V(r, 7), T(r, 7)));
+            const nilaiTagihan = Math.abs(parseSignedRupiah(V(r, 8), T(r, 8))) || (masukSak * hargaSak);
+            dropItems.push({
+              nama: namaPupuk,
+              kgPerSak,
+              alokasiSak,
+              masukSak,
+              masukKg: masukSak * kgPerSak,
+              belumSak,
+              hargaSak,
+              nilaiTagihan
+            });
+          } else if (rowText.includes('DITITIPKAN') || rowText.includes('DISETOR') || rowText.includes('SETORAN') || rowText.includes('UANG DP') || rowText.includes('TITIPAN')) {
+            dpDisetor = Math.abs(parseSignedRupiah(V(r, 8), T(r, 8)));
+            foundDp = true;
+          } else if (rowText.includes('TOTAL') && T(r, 8)) {
+            totalTagihanDrop = Math.abs(parseSignedRupiah(V(r, 8), T(r, 8)));
+          } else if (T(r, 8) && !T(r, 3)) {
+            extraVals.push(parseSignedRupiah(V(r, 8), T(r, 8)));
+          }
+        }
+      }
+
+      if (!foundDp && extraVals.length > 0) {
+        dpDisetor = Math.abs(extraVals[0]);
+      }
+
+      const totAlokasiSak = dropItems.reduce((a, d) => a + d.alokasiSak, 0);
+      const totMasukSak = dropItems.reduce((a, d) => a + d.masukSak, 0);
+      const totMasukKg = dropItems.reduce((a, d) => a + d.masukKg, 0);
+      const totBelumSak = dropItems.reduce((a, d) => a + d.belumSak, 0);
+      const sumNilaiDrop = dropItems.reduce((a, d) => a + d.nilaiTagihan, 0);
+      if (!totalTagihanDrop) totalTagihanDrop = sumNilaiDrop;
+
+      // Selisih: positif = KURANG BAYAR, negatif = LEBIH BAYAR (deposit di Kios), 0 = LUNAS
+      const selisihBayar = totalTagihanDrop - dpDisetor;
+      const isLebihBayar = selisihBayar < 0;
+      const isLunas = selisihBayar === 0;
+      const nominalSelisih = Math.abs(selisihBayar);
+      const statusBayarLabel = isLunas
+        ? 'LUNAS'
+        : (isLebihBayar ? 'LEBIH BAYAR (DEPOSIT DI KIOS)' : 'KURANG BAYAR (SISA TAGIHAN)');
+      const statusBayarSingkat = isLunas ? 'LUNAS' : (isLebihBayar ? 'LEBIH BAYAR' : 'KURANG BAYAR');
+      const statusBayarColor = isLunas
+        ? 'text-emerald-800 bg-emerald-50 border-emerald-400'
+        : (isLebihBayar ? 'text-blue-900 bg-blue-50 border-blue-400' : 'text-rose-900 bg-rose-50 border-rose-400');
+
+      const tglPendek = tanggal.replace(/^Kediren,\s*/, '');
+
+      // Siapkan teks salin WA untuk dikirim langsung ke pemilik Kios
+      cachedRingkasanKiosWaText = [
+        '*LAPORAN RINGKASAN PENEBUSAN & KEUANGAN KE KIOS*',
+        '*POKTAN "SRI MULYO" - DESA KEDIREN (MT III 2026)*',
+        `Tanggal: ${tglPendek}`,
+        '========================================',
+        `1. *STATUS SURAT KUASA* : ${statKuasa.orang} Orang | ${fmtAngka(statKuasa.totSak)} Sak | ${fmtAngka(statKuasa.totKg)} Kg`,
+        `   (Urea: ${statKuasa.uSak} Sak/${fmtAngka(statKuasa.uKg)} Kg · NPK: ${statKuasa.pSak} Sak/${fmtAngka(statKuasa.pKg)} Kg · Org: ${statKuasa.oSak} Sak/${fmtAngka(statKuasa.oKg)} Kg)`,
+        `2. *FOTO KIOS* : ${fotoKios.orang} Orang | ${fmtAngka(fotoKios.totSak)} Sak | ${fmtAngka(fotoKios.totKg)} Kg`,
+        `   (Urea: ${fotoKios.uSak} Sak/${fmtAngka(fotoKios.uKg)} Kg · NPK: ${fotoKios.pSak} Sak/${fmtAngka(fotoKios.pKg)} Kg · Org: ${fotoKios.oSak} Sak/${fmtAngka(fotoKios.oKg)} Kg)`,
+        `3. *SURAT KUASA (KLOTER 1-10)* : ${klOrang} Orang (${klTerisi} Kloter) | ${fmtAngka(klTotSakEq)} Sak | ${fmtAngka(klTotKg)} Kg`,
+        `   (Urea: ${klUSakEq} Sak/${fmtAngka(klUKg)} Kg · NPK: ${klPSakEq} Sak/${fmtAngka(klPKg)} Kg · Org: ${klOSakEq} Sak/${fmtAngka(klOKg)} Kg)`,
+        '----------------------------------------',
+        `4. *JUMLAH PUPUK MASUK KE POKTAN* : *${fmtAngka(totMasukSak)} Sak* (*${fmtAngka(totMasukKg)} Kg*)`,
+        ...dropItems.map(d => `   • ${d.nama}: ${fmtAngka(d.masukSak)} Sak (${fmtAngka(d.masukKg)} Kg) = ${rupiah(d.nilaiTagihan)}`),
+        '----------------------------------------',
+        '5. *REKAP KEUANGAN & UANG DP KIOS*',
+        `   • Total Tagihan Pupuk Masuk : ${rupiah(totalTagihanDrop)}`,
+        `   • Jumlah Uang DP Disetor    : ${rupiah(dpDisetor)}`,
+        `   • Status Pembayaran         : *${statusBayarSingkat} ${rupiah(nominalSelisih)}*`,
+        '========================================',
+        'Sumber: Sistem Live e-RDKK Poktan Sri Mulyo'
+      ].join('\n');
+
+      const TD_K = 'border border-slate-400 px-2 py-1.5 text-[11px] sm:text-xs';
+      const TH_K = 'border border-slate-500 px-2 py-1.5 text-[10.5px] sm:text-xs font-bold';
+
+      const overlapNotes = [];
+      if (overlapFotoKloter > 0) overlapNotes.push(`${overlapFotoKloter} petani bertanda Foto di Kios juga terdaftar di Kloter 1–10`);
+      if (overlapStatusKloter > 0) overlapNotes.push(`${overlapStatusKloter} petani bertanda Status Surat Kuasa juga terdaftar di Kloter 1–10`);
+
+      return `
+        <!-- Toolbar khusus tab Ringkasan Kios (No-Print) -->
+        <div class="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl bg-rose-50/80 border border-rose-200 text-xs">
+          <div class="flex items-center gap-2 text-rose-900">
+            <i class="fa-solid fa-store text-rose-600 text-sm shrink-0"></i>
+            <span><b>Siap Cetak A4 Portrait &amp; PDF:</b> Laporan ringkas 5 poin (Status Surat Kuasa, Foto Kios, Surat Kuasa Kloter, Pupuk Masuk Poktan, &amp; Uang DP / Lebih / Kurang Bayar) untuk diserahkan ke Kios.</span>
+          </div>
+          <button onclick="salinRingkasanKiosWA()" id="btn-copy-wa-kios" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 shrink-0 shadow-sm">
+            <i class="fa-brands fa-whatsapp text-sm"></i> Salin Format WA Kios
+          </button>
+        </div>
+
+        ${kop('LAPORAN RINGKASAN PENEBUSAN PUPUK &amp; KEUANGAN UNTUK KIOS')}
+
+        <!-- Identitas Dokumen -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-4 text-[11px] sm:text-xs bg-slate-50/70 border border-slate-300 rounded-lg px-3 py-2">
+          <table class="w-full">
+            <tr><td class="w-32 text-slate-600 py-0.5">Kepada Yth.</td><td class="font-bold text-slate-900">: Pemilik Kios Resmi Pupuk Bersubsidi (PPTS)</td></tr>
+            <tr><td class="text-slate-600 py-0.5">Kelompok Tani</td><td class="font-bold text-slate-900">: POKTAN "SRI MULYO" (Ds. Kediren, Kec. Lembeyan)</td></tr>
+          </table>
+          <table class="w-full">
+            <tr><td class="w-32 text-slate-600 py-0.5">Musim Tanam</td><td class="font-bold text-slate-900">: Musim Tanam III Tahun 2026 (e-RDKK)</td></tr>
+            <tr><td class="text-slate-600 py-0.5">Tanggal Laporan</td><td class="font-bold text-slate-900">: ${esc(tglPendek)}</td></tr>
+          </table>
+        </div>
+
+        <!-- 5 Kartu Sorotan Utama -->
+        ${kartu([
+          ['1. Status Surat Kuasa', statKuasa.orang + ' Orang', fmtAngka(statKuasa.totSak) + ' Sak • ' + fmtAngka(statKuasa.totKg) + ' Kg', 'text-amber-800'],
+          ['2. Foto di Kios', fotoKios.orang + ' Orang', fmtAngka(fotoKios.totSak) + ' Sak • ' + fmtAngka(fotoKios.totKg) + ' Kg', 'text-sky-800'],
+          ['3. Surat Kuasa Kloter', klOrang + ' Orang', fmtAngka(klTotSakEq) + ' Sak • ' + fmtAngka(klTotKg) + ' Kg', 'text-purple-800'],
+          ['4. Pupuk Masuk Poktan', fmtAngka(totMasukSak) + ' Sak', fmtAngka(totMasukKg) + ' Kg (Realisasi)', 'text-emerald-800'],
+          ['5. ' + statusBayarSingkat, rupiah(nominalSelisih), 'DP: ' + rupiah(dpDisetor), isLebihBayar ? 'text-blue-800' : (isLunas ? 'text-emerald-800' : 'text-rose-800')]
+        ], 'bg-slate-50')}
+
+        <!-- BAGIAN I: ITEM 1, 2, 3 (STATUS SURAT KUASA, FOTO KIOS, SURAT KUASA KLOTER) -->
+        <div class="kios-section space-y-1.5">
+          <h4 class="text-xs font-black uppercase text-slate-900 tracking-wide">
+            I. REKAPITULASI PENEBUSAN PER KATEGORI (STATUS SURAT KUASA, FOTO KIOS &amp; SURAT KUASA KLOTER)
+          </h4>
+          <div class="overflow-x-auto -mx-1 sm:mx-0 rounded-lg">
+            <table class="w-full min-w-[640px] border-collapse border border-slate-900">
+              <thead class="bg-slate-100 text-slate-900">
+                <tr>
+                  <th rowspan="2" class="${TH_K} text-center w-8">No</th>
+                  <th rowspan="2" class="${TH_K} text-left">Kategori Laporan Penebusan</th>
+                  <th rowspan="2" class="${TH_K} text-center w-16">Jumlah<br>Petani</th>
+                  <th colspan="2" class="${TH_K} text-center bg-emerald-50/70">Urea (50 Kg)</th>
+                  <th colspan="2" class="${TH_K} text-center bg-amber-50/70">NPK Phonska (50 Kg)</th>
+                  <th colspan="2" class="${TH_K} text-center bg-orange-50/70">Organik (40 Kg)</th>
+                  <th colspan="2" class="${TH_K} text-center bg-slate-200/80">TOTAL PUPUK</th>
+                </tr>
+                <tr>
+                  <th class="${TH_K} text-right">Sak</th>
+                  <th class="${TH_K} text-right">Kg</th>
+                  <th class="${TH_K} text-right">Sak</th>
+                  <th class="${TH_K} text-right">Kg</th>
+                  <th class="${TH_K} text-right">Sak</th>
+                  <th class="${TH_K} text-right">Kg</th>
+                  <th class="${TH_K} text-right bg-slate-200/60">Total Sak</th>
+                  <th class="${TH_K} text-right bg-slate-200/60">Total Kg</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="${TD_K} text-center font-bold">1</td>
+                  <td class="${TD_K}">
+                    <div class="font-bold text-slate-900">STATUS SURAT KUASA</div>
+                    <div class="text-[9.5px] text-slate-500">Petani bertanda status "Surat Kuasa" (Alokasi Pembagian)</div>
+                  </td>
+                  <td class="${TD_K} text-center font-bold text-slate-900">${statKuasa.orang} Org</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(statKuasa.uSak)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(statKuasa.uKg)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(statKuasa.pSak)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(statKuasa.pKg)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(statKuasa.oSak)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(statKuasa.oKg)}</td>
+                  <td class="${TD_K} text-right font-mono font-black text-slate-900 bg-slate-50">${fmtAngka(statKuasa.totSak)}</td>
+                  <td class="${TD_K} text-right font-mono font-black text-slate-900 bg-slate-50">${fmtAngka(statKuasa.totKg)}</td>
+                </tr>
+                <tr>
+                  <td class="${TD_K} text-center font-bold">2</td>
+                  <td class="${TD_K}">
+                    <div class="font-bold text-slate-900">FOTO KIOS</div>
+                    <div class="text-[9.5px] text-slate-500">Petani bertanda status "Foto di Kios" (Alokasi Pembagian)</div>
+                  </td>
+                  <td class="${TD_K} text-center font-bold text-slate-900">${fotoKios.orang} Org</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(fotoKios.uSak)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(fotoKios.uKg)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(fotoKios.pSak)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(fotoKios.pKg)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(fotoKios.oSak)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(fotoKios.oKg)}</td>
+                  <td class="${TD_K} text-right font-mono font-black text-slate-900 bg-slate-50">${fmtAngka(fotoKios.totSak)}</td>
+                  <td class="${TD_K} text-right font-mono font-black text-slate-900 bg-slate-50">${fmtAngka(fotoKios.totKg)}</td>
+                </tr>
+                <tr>
+                  <td class="${TD_K} text-center font-bold">3</td>
+                  <td class="${TD_K}">
+                    <div class="font-bold text-slate-900">SURAT KUASA (KLOTER 1–${kloterList.length || 10})</div>
+                    <div class="text-[9.5px] text-slate-500">${klTerisi} Kloter terisi • Ekuiv. Sak kemasan 50/50/40 Kg (Riil pembagian: ${fmtAngka(klTotSakRiil)} Sak)</div>
+                  </td>
+                  <td class="${TD_K} text-center font-bold text-purple-900">${klOrang} Org</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(klUSakEq)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(klUKg)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(klPSakEq)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(klPKg)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(klOSakEq)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(klOKg)}</td>
+                  <td class="${TD_K} text-right font-mono font-black text-purple-900 bg-purple-50/40">${fmtAngka(klTotSakEq)}</td>
+                  <td class="${TD_K} text-right font-mono font-black text-purple-900 bg-purple-50/40">${fmtAngka(klTotKg)}</td>
+                </tr>
+                <tr class="bg-slate-100 font-black border-t-2 border-slate-900">
+                  <td colspan="2" class="${TD_K} uppercase text-right">TOTAL AKUMULASI (POIN 1 + 2 + 3)</td>
+                  <td class="${TD_K} text-center">${gabOrang} Org</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(gabUSak)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(gabUKg)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(gabPSak)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(gabPKg)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(gabOSak)}</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(gabOKg)}</td>
+                  <td class="${TD_K} text-right font-mono text-slate-900 bg-slate-200/70">${fmtAngka(gabTotSak)}</td>
+                  <td class="${TD_K} text-right font-mono text-slate-900 bg-slate-200/70">${fmtAngka(gabTotKg)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-[10px] text-slate-500 italic">
+            * Catatan: Data Poin 1 &amp; 2 diambil dari kolom Status sheet <b>ALOKASI PEMBAGIAN</b>; Poin 3 diambil dari total resmi <b>REKAP_KLOTER_CETAK</b>.${overlapNotes.length ? ' Irisan data: ' + overlapNotes.join('; ') + '.' : ''}
+          </p>
+        </div>
+
+        <!-- BAGIAN II: ITEM 4 (JUMLAH PUPUK MASUK KE POKTAN) -->
+        <div class="kios-section space-y-1.5">
+          <h4 class="text-xs font-black uppercase text-slate-900 tracking-wide">
+            II. JUMLAH PUPUK MASUK KE POKTAN (REALISASI KIRIMAN / DROP DARI KIOS)
+          </h4>
+          <div class="overflow-x-auto -mx-1 sm:mx-0 rounded-lg">
+            <table class="w-full min-w-[600px] border-collapse border border-slate-900">
+              <thead class="bg-slate-100 text-slate-900">
+                <tr>
+                  <th class="${TH_K} text-center w-8">No</th>
+                  <th class="${TH_K} text-left">Jenis Pupuk Subsidi</th>
+                  <th class="${TH_K} text-center w-16">Kemasan</th>
+                  <th class="${TH_K} text-right">Alokasi Kios<br>(Sak)</th>
+                  <th class="${TH_K} text-right bg-emerald-50/80">Masuk Poktan<br>(Sak)</th>
+                  <th class="${TH_K} text-right bg-emerald-50/80">Masuk Poktan<br>(Kg)</th>
+                  <th class="${TH_K} text-right">Belum Kirim<br>(Sak)</th>
+                  <th class="${TH_K} text-right">Harga / Sak</th>
+                  <th class="${TH_K} text-right">Nilai Tagihan (Rp)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${dropItems.map((d, idx) => `
+                  <tr>
+                    <td class="${TD_K} text-center font-bold">${idx + 1}</td>
+                    <td class="${TD_K} font-bold text-slate-900">${esc(d.nama)}</td>
+                    <td class="${TD_K} text-center">${d.kgPerSak} Kg</td>
+                    <td class="${TD_K} text-right font-mono">${fmtAngka(d.alokasiSak)}</td>
+                    <td class="${TD_K} text-right font-mono font-black text-emerald-800 bg-emerald-50/40">${fmtAngka(d.masukSak)}</td>
+                    <td class="${TD_K} text-right font-mono font-bold text-emerald-900 bg-emerald-50/40">${fmtAngka(d.masukKg)}</td>
+                    <td class="${TD_K} text-right font-mono text-amber-700">${fmtAngka(d.belumSak)}</td>
+                    <td class="${TD_K} text-right font-mono">${rupiah(d.hargaSak)}</td>
+                    <td class="${TD_K} text-right font-mono font-bold text-slate-900">${rupiah(d.nilaiTagihan)}</td>
+                  </tr>
+                `).join('')}
+                <tr class="bg-slate-100 font-black border-t-2 border-slate-900">
+                  <td colspan="3" class="${TD_K} uppercase text-right">TOTAL PUPUK MASUK KE POKTAN</td>
+                  <td class="${TD_K} text-right font-mono">${fmtAngka(totAlokasiSak)} Sak</td>
+                  <td class="${TD_K} text-right font-mono text-emerald-900 bg-emerald-100/70">${fmtAngka(totMasukSak)} Sak</td>
+                  <td class="${TD_K} text-right font-mono text-emerald-900 bg-emerald-100/70">${fmtAngka(totMasukKg)} Kg</td>
+                  <td class="${TD_K} text-right font-mono text-amber-800">${fmtAngka(totBelumSak)} Sak</td>
+                  <td class="${TD_K} text-right">-</td>
+                  <td class="${TD_K} text-right font-mono text-slate-900">${rupiah(totalTagihanDrop)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- BAGIAN III: ITEM 5 (JUMLAH UANG DP / LEBIH / KURANG BAYAR) -->
+        <div class="kios-section space-y-1.5">
+          <h4 class="text-xs font-black uppercase text-slate-900 tracking-wide">
+            III. REKAPITULASI KEUANGAN KIOS (UANG DP / LEBIH BAYAR / KURANG BAYAR)
+          </h4>
+          <div class="overflow-x-auto -mx-1 sm:mx-0 rounded-lg">
+            <table class="w-full min-w-[460px] border-collapse border border-slate-900">
+              <tbody>
+                <tr>
+                  <td class="${TD_K} font-semibold text-slate-800 w-2/3">Total Nilai Tagihan Pupuk Masuk ke Poktan (${fmtAngka(totMasukSak)} Sak / ${fmtAngka(totMasukKg)} Kg)</td>
+                  <td class="${TD_K} text-right font-mono font-bold text-slate-900 text-xs sm:text-sm">${rupiah(totalTagihanDrop)}</td>
+                </tr>
+                <tr class="bg-emerald-50/60">
+                  <td class="${TD_K} font-bold text-emerald-950">Jumlah Uang DP / Titipan Pembayaran Disetor ke Kios</td>
+                  <td class="${TD_K} text-right font-mono font-black text-emerald-800 text-xs sm:text-sm">${rupiah(dpDisetor)}</td>
+                </tr>
+                <tr class="border-t-2 border-slate-900 ${statusBayarColor}">
+                  <td class="${TD_K} font-black uppercase text-xs">
+                    SELISIH PEMBAYARAN — ${esc(statusBayarLabel)}
+                  </td>
+                  <td class="${TD_K} text-right font-mono font-black text-sm sm:text-base">
+                    ${rupiah(nominalSelisih)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-[10px] text-slate-600">
+            ${isLunas
+              ? 'Status keuangan dengan Kios telah <b>LUNAS</b> sesuai volume pupuk yang masuk ke Poktan.'
+              : (isLebihBayar
+                  ? `Terdapat <b>LEBIH BAYAR (Sisa Deposit Uang Poktan di Kios)</b> sebesar <b>${rupiah(nominalSelisih)}</b> yang dapat diperhitungkan untuk pengiriman pupuk tahap berikutnya.`
+                  : `Terdapat <b>KURANG BAYAR (Sisa Tagihan Poktan ke Kios)</b> sebesar <b>${rupiah(nominalSelisih)}</b> atas pupuk yang telah diterima di gudang Poktan.`)}
+          </p>
+        </div>
+
+        ${ttd(tanggal, [TTD_KUASA, TTD_KETUA, TTD_KIOS])}
+      `;
+    }
+
     // ---------- Ekspor PDF Dokumen Laporan Terpilih ----------
     async function eksporPdfLaporan() {
       const activeDocId = DOCS.find(id => {
@@ -1129,7 +1629,8 @@
         'rekap_kloter': 'REKAPITULASI_KLOTER_PENYALURAN_POKTAN_SRI_MULYO.pdf',
         'non_erdkk': 'LAPORAN_PETANI_NON_ERDKK_POKTAN_SRI_MULYO.pdf',
         'target_sisa': 'LAPORAN_TARGET_SISA_PUPUK_POKTAN_SRI_MULYO.pdf',
-        'filter_penebusan': 'LAPORAN_FILTER_PENEBUSAN_KLOTER_POKTAN_SRI_MULYO.pdf'
+        'filter_penebusan': 'LAPORAN_FILTER_PENEBUSAN_KLOTER_POKTAN_SRI_MULYO.pdf',
+        'ringkasan_kios': 'LAPORAN_RINGKASAN_KIOS_POKTAN_SRI_MULYO.pdf'
       }[activeDocId] || 'DOKUMEN_LAPORAN_POKTAN_SRI_MULYO.pdf';
 
       const opt = {
@@ -1186,6 +1687,7 @@
         set('target_sisa', renderTargetSisa(sisa, tanggal));
         set('filter_penebusan', initFilterPenebusanDoc(alokasi, kloter, tanggal, erdkk));
         applyFilterPenebusanLaporan();
+        set('ringkasan_kios', renderRingkasanKios(alokasi, kloter, tanggal));
         errBox.classList.add('hidden');
         const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
         if (badge) badge.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-600"></i> Sinkron Google Sheets • ' + jam;

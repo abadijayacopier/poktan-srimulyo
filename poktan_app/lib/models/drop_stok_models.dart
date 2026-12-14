@@ -134,8 +134,8 @@ class DropGudangSummary {
       totalTerkirimSak: 705,
       totalSisaSak: 98,
       totalTagihan: 52475000,
-      dpDisetor: 54000000,
-      sisaBayarRaw: -1525000,
+      dpDisetor: 58000000,
+      sisaBayarRaw: -5525000,
       isLive: false,
       sourceLabel: 'Data Tersimpan · Ketuk Sinkronkan',
     );

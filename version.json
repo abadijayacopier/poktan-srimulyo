@@ -1,10 +1,12 @@
 {
-  "version": "1.8.1",
-  "versionCode": 11,
+  "version": "1.8.2",
+  "versionCode": 12,
   "apkUrl": "https://github.com/abadijayacopier/poktan-srimulyo/raw/main/poktan-srimulyo-release.apk",
   "changelog": [
-    "Alamat petani tampil sesuai data asli (tanpa tambahan otomatis Desa Kediren)",
-    "Form surat kuasa penggarap: kolom alamat tidak lagi terisi default"
+    "Fitur baru: Laporan Ringkasan ke Kios (A4 & PDF) di menu GoLaporan",
+    "Rekap lengkap 5 poin: Status Surat Kuasa, Foto Kios, Surat Kuasa Kloter 1-10 (Orang, Sak, Kg), Pupuk Masuk Poktan, dan Uang DP / Lebih / Kurang Bayar",
+    "Tombol Cetak / Unduh PDF A4 resmi dan Salin Format WA Kios langsung dari aplikasi",
+    "Sinkronisasi live data Kloter Kg dan DP Kios terbaru dari Google Sheets"
   ],
-  "updatedAt": "2026-12-03"
+  "updatedAt": "2026-12-14"
 }
