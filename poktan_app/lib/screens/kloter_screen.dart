@@ -24,6 +24,7 @@ class _KloterScreenState extends State<KloterScreen> {
   final AuthService _authService = AuthService();
   int _selectedKloterIndex = 0;
   bool _isSyncing = false;
+  bool _showKomparasiDetail = true;
 
   @override
   void initState() {
@@ -1163,11 +1164,19 @@ Tanggal     : ${kloter.tanggal}''';
                 ),
               ),
 
-              // Kloter Header Info Card
-              if (activeKloter != null)
-                Container(
-                  margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  padding: const EdgeInsets.all(16),
+              // Konten utama (Panel Komparasi Kebutuhan vs Kios + Header Kloter Aktif + Daftar Anggota)
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.only(bottom: isAdmin ? 84 : 24),
+                  children: [
+                    // Panel Selisih Pupuk: Total Kebutuhan (Kloter + Surat Kuasa + Foto Kios) vs Kiriman Kios
+                    _buildKomparasiKebutuhanKiosPanel(kloters),
+
+                    // Kloter Header Info Card
+                    if (activeKloter != null)
+                      Container(
+                        margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                        padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(18),
@@ -1378,65 +1387,362 @@ Tanggal     : ${kloter.tanggal}''';
                   ),
                 ),
 
-              // Member List of active Kloter
-              Expanded(
-                child: activeKloter == null || activeKloter.members.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.inventory_2_outlined, size: 48, color: Colors.grey.shade400),
-                              const SizedBox(height: 12),
-                              Text(
-                                '${activeKloter?.nama ?? "Kloter"} Masih Kosong / Cadangan',
-                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: GojekColors.textPrimary),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Belum ada anggota petani yang dialokasikan di ${activeKloter?.nama ?? "kloter ini"} (Sesuai Google Sheets REKAP_KLOTER_CETAK).',
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(fontSize: 12, color: GojekColors.textSecondary),
-                              ),
-                              if (isAdmin && activeKloter != null) ...[
-                                const SizedBox(height: 16),
-                                ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: GojekColors.primary,
-                                    foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                    elevation: 0,
-                                  ),
-                                  icon: const Icon(Icons.group_add, size: 18),
-                                  label: Text(
-                                    'Tambah Anggota ke ${activeKloter.nama}',
-                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
-                                  ),
-                                  onPressed: () => _showTambahKloterModal(preferredKloter: activeKloter),
+                    // Member List of active Kloter
+                    if (activeKloter == null || activeKloter.members.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(28),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.inventory_2_outlined, size: 48, color: Colors.grey.shade400),
+                            const SizedBox(height: 12),
+                            Text(
+                              '${activeKloter?.nama ?? "Kloter"} Masih Kosong / Cadangan',
+                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: GojekColors.textPrimary),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Belum ada anggota petani yang dialokasikan di ${activeKloter?.nama ?? "kloter ini"} (Sesuai Google Sheets REKAP_KLOTER_CETAK).',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(fontSize: 12, color: GojekColors.textSecondary),
+                            ),
+                            if (isAdmin && activeKloter != null) ...[
+                              const SizedBox(height: 16),
+                              ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: GojekColors.primary,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  elevation: 0,
                                 ),
-                              ],
+                                icon: const Icon(Icons.group_add, size: 18),
+                                label: Text(
+                                  'Tambah Anggota ke ${activeKloter.nama}',
+                                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
+                                ),
+                                onPressed: () => _showTambahKloterModal(preferredKloter: activeKloter),
+                              ),
                             ],
-                          ),
+                          ],
                         ),
                       )
-                    : ListView.builder(
-                        padding: EdgeInsets.only(bottom: isAdmin ? 84 : 24),
-                        itemCount: activeKloter.members.length,
-                        itemBuilder: (ctx, idx) {
-                          final farmer = activeKloter.members[idx];
-                          return FarmerCard(
-                            farmer: farmer,
-                            showSak: isAdmin,
-                            onTap: () {},
-                          );
-                        },
+                    else
+                      ...activeKloter.members.map(
+                        (farmer) => FarmerCard(
+                          farmer: farmer,
+                          showSak: isAdmin,
+                          onTap: () {},
+                        ),
                       ),
+                  ],
+                ),
               ),
             ],
           ),
         );
       },
+    );
+  }
+
+  String _fmtNum(int n) {
+    final neg = n < 0;
+    final s = n.abs().toString();
+    final buf = StringBuffer();
+    for (int i = 0; i < s.length; i++) {
+      final rem = s.length - i;
+      buf.write(s[i]);
+      if (rem > 1 && rem % 3 == 1) buf.write('.');
+    }
+    return neg ? '-${buf.toString()}' : buf.toString();
+  }
+
+  Widget _buildKomparasiKebutuhanKiosPanel(List<KloterGroup> kloters) {
+    // 1. Kloter Masuk (1-10)
+    int klOrang = 0, klU = 0, klP = 0, klO = 0;
+    for (final k in kloters) {
+      klOrang += k.totalPetani;
+      klU += k.totalUreaKg;
+      klP += k.totalNpkKg;
+      klO += k.totalOrganikKg;
+    }
+
+    // 2. Status Surat Kuasa & 3. Foto di Kios (dari ALOKASI PEMBAGIAN)
+    int skOrang = 0, skU = 0, skP = 0, skO = 0;
+    int fkOrang = 0, fkU = 0, fkP = 0, fkO = 0;
+    for (final f in _dataService.farmers) {
+      final st = f.status.toUpperCase();
+      if (st.contains('SURAT KUASA')) {
+        skOrang++;
+        skU += f.ureaKgInt;
+        skP += f.npkKgInt;
+        skO += f.organikKgInt;
+      }
+      if (st.contains('FOTO')) {
+        fkOrang++;
+        fkU += f.ureaKgInt;
+        fkP += f.npkKgInt;
+        fkO += f.organikKgInt;
+      }
+    }
+
+    // Total Kebutuhan = Kloter Masuk + Surat Kuasa + Foto Kios
+    final kebOrang = klOrang + skOrang + fkOrang;
+    final kebUKg = klU + skU + fkU;
+    final kebPKg = klP + skP + fkP;
+    final kebOKg = klO + skO + fkO;
+
+    final kebUSak = (kebUKg / 50.0).round();
+    final kebPSak = (kebPKg / 50.0).round();
+    final kebOSak = (kebOKg / 40.0).round();
+    final kebTotSak = kebUSak + kebPSak + kebOSak;
+
+    // Kiriman dari Kios (Drop Gudang)
+    int kiosU = 0, kiosP = 0, kiosO = 0;
+    for (final d in _dataService.dropGudang.items) {
+      final j = d.jenis.toUpperCase();
+      if (j.contains('UREA')) {
+        kiosU = d.terkirimSak;
+      } else if (j.contains('NPK') || j.contains('PHONSKA')) {
+        kiosP = d.terkirimSak;
+      } else if (j.contains('ORGANIK') || j.contains('PETRO')) {
+        kiosO = d.terkirimSak;
+      }
+    }
+    final kiosTot = kiosU + kiosP + kiosO;
+
+    final diffU = kiosU - kebUSak;
+    final diffP = kiosP - kebPSak;
+    final diffO = kiosO - kebOSak;
+    final diffTot = kiosTot - kebTotSak;
+    final isAman = diffTot >= 0;
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF0F172A), Color(0xFF064E3B)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withValues(alpha: 0.14), blurRadius: 10, offset: const Offset(0, 4)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: () => setState(() => _showKomparasiDetail = !_showKomparasiDetail),
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.balance_rounded, color: Color(0xFF6EE7B7), size: 20),
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Selisih Pupuk: Total Kebutuhan vs Kios',
+                        style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w900),
+                      ),
+                      Text(
+                        'Kebutuhan = Kloter + Surat Kuasa + Foto Kios',
+                        style: TextStyle(color: Color(0xFFA7F3D0), fontSize: 10.5),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  _showKomparasiDetail ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                  color: Colors.white70,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          // Status Badge Total
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: isAman ? const Color(0xFF10B981).withValues(alpha: 0.2) : const Color(0xFFF43F5E).withValues(alpha: 0.22),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: isAman ? const Color(0xFF34D399).withValues(alpha: 0.5) : const Color(0xFFFB7185).withValues(alpha: 0.5),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  isAman ? Icons.check_circle_rounded : Icons.error_rounded,
+                  size: 15,
+                  color: isAman ? const Color(0xFF6EE7B7) : const Color(0xFFFDA4AF),
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    isAman
+                        ? 'Kirim Kios Lebih +${_fmtNum(diffTot)} Sak dari Total Kebutuhan (Aman)'
+                        : 'Kirim Kios Kurang ${_fmtNum(diffTot.abs())} Sak dari Total Kebutuhan',
+                    style: TextStyle(
+                      color: isAman ? const Color(0xFFA7F3D0) : const Color(0xFFFECDD3),
+                      fontSize: 11.2,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Kloter $klOrang + Surat Kuasa $skOrang + Foto Kios $fkOrang = $kebOrang Org (${_fmtNum(kebTotSak)} Sak)',
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 10.5, fontWeight: FontWeight.w700),
+          ),
+          if (_showKomparasiDetail) ...[
+            const SizedBox(height: 10),
+            _buildDiffItemTile(
+              title: 'UREA (50 KG/SAK)',
+              titleColor: const Color(0xFF6EE7B7),
+              kebSak: kebUSak,
+              kebKg: kebUKg,
+              breakdown: 'Kloter ${_fmtNum(klU)} + Kuasa ${_fmtNum(skU)} + Foto ${_fmtNum(fkU)}',
+              kiosSak: kiosU,
+              kiosKg: kiosU * 50,
+              diffSak: diffU,
+            ),
+            const SizedBox(height: 8),
+            _buildDiffItemTile(
+              title: 'NPK PHONSKA (50 KG/SAK)',
+              titleColor: const Color(0xFF93C5FD),
+              kebSak: kebPSak,
+              kebKg: kebPKg,
+              breakdown: 'Kloter ${_fmtNum(klP)} + Kuasa ${_fmtNum(skP)} + Foto ${_fmtNum(fkP)}',
+              kiosSak: kiosP,
+              kiosKg: kiosP * 50,
+              diffSak: diffP,
+            ),
+            const SizedBox(height: 8),
+            _buildDiffItemTile(
+              title: 'ORGANIK (40 KG/SAK)',
+              titleColor: const Color(0xFFFCD34D),
+              kebSak: kebOSak,
+              kebKg: kebOKg,
+              breakdown: 'Kloter ${_fmtNum(klO)} + Kuasa ${_fmtNum(skO)} + Foto ${_fmtNum(fkO)}',
+              kiosSak: kiosO,
+              kiosKg: kiosO * 40,
+              diffSak: diffO,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDiffItemTile({
+    required String title,
+    required Color titleColor,
+    required int kebSak,
+    required int kebKg,
+    required String breakdown,
+    required int kiosSak,
+    required int kiosKg,
+    required int diffSak,
+  }) {
+    final isLebih = diffSak >= 0;
+    final badgeText = diffSak > 0
+        ? 'LEBIH $diffSak SAK'
+        : (diffSak < 0 ? 'KURANG ${diffSak.abs()} SAK' : 'PAS');
+    final diffText = diffSak > 0
+        ? '+${_fmtNum(diffSak)} Sak (Lebih)'
+        : (diffSak < 0 ? '-${_fmtNum(diffSak.abs())} Sak (Kurang)' : '0 Sak (Pas)');
+
+    return Container(
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(title, style: TextStyle(color: titleColor, fontSize: 11, fontWeight: FontWeight.w900)),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+                decoration: BoxDecoration(
+                  color: isLebih ? const Color(0xFFD1FAE5) : const Color(0xFFFFE4E6),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  badgeText,
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w900,
+                    color: isLebih ? const Color(0xFF065F46) : const Color(0xFF9F1239),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Total Kebutuhan:', style: TextStyle(color: Colors.white60, fontSize: 10)),
+                    Text('${_fmtNum(kebSak)} Sak', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w900)),
+                    Text('(${_fmtNum(kebKg)} Kg)', style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                    Text(breakdown, style: TextStyle(color: titleColor.withValues(alpha: 0.8), fontSize: 9)),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Kirim dari Kios:', style: TextStyle(color: Colors.white60, fontSize: 10)),
+                    Text('${_fmtNum(kiosSak)} Sak', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w900)),
+                    Text('(${_fmtNum(kiosKg)} Kg)', style: const TextStyle(color: Colors.white70, fontSize: 10)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Container(height: 1, color: Colors.white.withValues(alpha: 0.1)),
+          const SizedBox(height: 5),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('Selisih (Kios - Kebutuhan):', style: TextStyle(color: Colors.white70, fontSize: 10.8, fontWeight: FontWeight.w700)),
+              Text(
+                diffText,
+                style: TextStyle(
+                  color: isLebih ? titleColor : const Color(0xFFFDA4AF),
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

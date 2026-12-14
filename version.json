@@ -1,11 +1,11 @@
 {
-  "version": "1.8.4",
-  "versionCode": 14,
+  "version": "1.8.5",
+  "versionCode": 15,
   "apkUrl": "https://github.com/abadijayacopier/poktan-srimulyo/raw/main/poktan-srimulyo-release.apk",
   "changelog": [
-    "CRUD Buku Kas Umum lengkap di Web & APK: Tambah, Edit, dan Hapus transaksi langsung tersimpan ke Google Sheets",
-    "Modal Awal Pupuk / Kas Poktan dapat diatur langsung dari Web & APK",
-    "Setoran Petani (e-RDKK & Non-eRDKK) dan Setoran/DP Kios otomatis terisi real-time dari sheet sumber"
+    "Panel Selisih Pupuk di GoKloter: Total Kebutuhan = Kloter Masuk + Status Surat Kuasa + Foto Kios vs Kiriman dari Kios",
+    "Perbaikan pembacaan Buku Kas Umum (range A12:I111) agar bebas duplikasi di mode online maupun fallback",
+    "Termasuk CRUD Buku Kas Umum, Modal Awal, Setoran Otomatis, dan Laporan Ringkasan ke Kios (A4 & PDF)"
   ],
   "updatedAt": "2026-12-14"
 }
