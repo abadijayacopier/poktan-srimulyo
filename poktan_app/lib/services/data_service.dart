@@ -632,11 +632,11 @@ class DataService extends ChangeNotifier {
       }
     } catch (_) {}
 
-    // 2. Fallback live GViz
+    // 2. Fallback live GViz (hanya rentang data transaksi A12:I111 agar baris TOTAL/Rekap tidak ikut terbaca)
     try {
       final rows = await GasApiService.fetchGvizRows(
         sheetName: 'BUKU_KAS_UMUM',
-        range: 'A11:I115',
+        range: 'A12:I111',
       );
       if (rows.isEmpty) return false;
 
@@ -644,20 +644,14 @@ class DataService extends ChangeNotifier {
 
       final entries = <BukuKasEntry>[];
       int runningSaldo = 0;
-      int rowOffset = 0;
-      bool started = false;
 
-      for (final cols in rows) {
+      for (int k = 0; k < rows.length; k++) {
+        final cols = rows[k];
         final colA = c(cols, 0).toUpperCase();
         final colD = c(cols, 3);
-        if (colD.toUpperCase().contains('URAIAN TRANSAKSI')) {
-          started = true;
-          rowOffset = 0;
-          continue;
-        }
         if (colA.startsWith('TOTAL')) break;
-        if (started) rowOffset++;
-        final sheetRow = started ? (11 + rowOffset) : (12 + entries.length);
+        final noNum = int.tryParse(colA.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+        final sheetRow = (noNum >= 1 && noNum <= 100) ? (11 + noNum) : (12 + k);
 
         final tanggal = c(cols, 1);
         final noBukti = c(cols, 2);

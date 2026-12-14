@@ -416,7 +416,7 @@
       return json;
     }
 
-    function muatSheet(name) {
+    function muatSheet(name, range = '') {
       return new Promise((resolve, reject) => {
         const cb = '__gviz_bku_' + Date.now() + '_' + Math.floor(Math.random() * 999);
         const s = document.createElement('script');
@@ -433,7 +433,9 @@
         };
         s.onerror = () => { done(); reject(new Error('Gagal memuat ' + name)); };
         s.src = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:json;responseHandler:' + cb +
-                '&sheet=' + encodeURIComponent(name) + '&_=' + Date.now();
+                '&sheet=' + encodeURIComponent(name) +
+                (range ? '&range=' + encodeURIComponent(range) + '&headers=0' : '') +
+                '&_=' + Date.now();
         document.head.appendChild(s);
       });
     }
@@ -913,15 +915,9 @@
       if (badge) badge.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[9px]"></i> Sinkron BUKU_KAS_UMUM...';
 
       try {
-        const rows = await muatSheet('BUKU_KAS_UMUM');
         tanggalDokumen = 'Kediren, ' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
-        for (const r of rows) {
-          for (const c of r) {
-            if (c && /^Kediren,\s/.test(c.t)) { tanggalDokumen = c.t; break; }
-          }
-        }
 
-        // Prioritas baca live via Apps Script (untuk row number presisi 12..111 saat admin login), fallback GViz
+        // Prioritas baca live via Apps Script (untuk row number presisi 12..111 saat admin login), fallback GViz khusus range A12:I111 (headers=0)
         let loadedViaGas = false;
         const auth = getAdminToken();
         if (auth.token) {
@@ -941,43 +937,41 @@
         }
 
         if (!loadedViaGas) {
-          const iHeader = rows.findIndex(r => T(r, 3).toUpperCase().includes('URAIAN TRANSAKSI'));
+          // PENTING: Hanya baca range A12:I111 dengan headers=0 agar baris TOTAL (112), Rekap Kategori (114-126),
+          // dan Tanda Tangan (128-134) TIDAK ikut masuk & tipe kolom teks (Kategori/Ket) tidak jatuh ke numerik!
+          const rows = await muatSheet('BUKU_KAS_UMUM', 'A12:I111');
           const entries = [];
           const extraCats = new Set(DEFAULT_CATEGORIES);
 
-          if (iHeader >= 0) {
-            // Di sheet BUKU_KAS_UMUM, baris header = row 11, baris data pertama = row 12
-            let offsetFromHeader = 0;
-            for (let k = iHeader + 1; k < rows.length; k++) {
-              offsetFromHeader++;
-              const sheetRow = 11 + offsetFromHeader;
-              const r = rows[k];
-              const firstCol = T(r, 0).toUpperCase();
-              if (firstCol.startsWith('TOTAL')) break;
-              const tanggal = T(r, 1);
-              const noBukti = T(r, 2);
-              const uraian = T(r, 3);
-              const kategori = T(r, 4);
-              const pemasukan = Math.abs(parseSignedMoney(V(r, 5), T(r, 5)));
-              const pengeluaran = Math.abs(parseSignedMoney(V(r, 6), T(r, 6)));
-              const keterangan = T(r, 8);
-              const isModalAwal = noBukti.toUpperCase() === 'MODAL-01' || sheetRow === 12;
-              const isAuto = noBukti.toUpperCase().startsWith('AUTO-') || (sheetRow >= 13 && sheetRow <= 15);
-              if (!isModalAwal && !isAuto && !uraian && pemasukan === 0 && pengeluaran === 0) continue;
-              if (kategori) extraCats.add(kategori);
-              entries.push({
-                row: sheetRow,
-                tanggal,
-                noBukti,
-                uraian: uraian || '-',
-                kategori: kategori || 'Pengeluaran Lainnya',
-                pemasukan,
-                pengeluaran,
-                keterangan,
-                isModalAwal,
-                isAuto,
-              });
-            }
+          for (let k = 0; k < rows.length; k++) {
+            const r = rows[k];
+            const noNum = parseInt(T(r, 0).replace(/[^0-9]/g, ''), 10);
+            const sheetRow = !isNaN(noNum) && noNum >= 1 && noNum <= 100 ? (11 + noNum) : (12 + k);
+            const firstCol = T(r, 0).toUpperCase();
+            if (firstCol.startsWith('TOTAL')) break;
+            const tanggal = T(r, 1);
+            const noBukti = T(r, 2);
+            const uraian = T(r, 3);
+            const kategori = T(r, 4);
+            const pemasukan = Math.abs(parseSignedMoney(V(r, 5), T(r, 5)));
+            const pengeluaran = Math.abs(parseSignedMoney(V(r, 6), T(r, 6)));
+            const keterangan = T(r, 8);
+            const isModalAwal = noBukti.toUpperCase() === 'MODAL-01' || sheetRow === 12;
+            const isAuto = noBukti.toUpperCase().startsWith('AUTO-') || (sheetRow >= 13 && sheetRow <= 15);
+            if (!isModalAwal && !isAuto && !uraian && pemasukan === 0 && pengeluaran === 0) continue;
+            if (kategori) extraCats.add(kategori);
+            entries.push({
+              row: sheetRow,
+              tanggal,
+              noBukti,
+              uraian: uraian || '-',
+              kategori: kategori || 'Pengeluaran Lainnya',
+              pemasukan,
+              pengeluaran,
+              keterangan,
+              isModalAwal,
+              isAuto,
+            });
           }
           allEntries = entries;
           allCategories = [...extraCats];
