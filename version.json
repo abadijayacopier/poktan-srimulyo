@@ -1,11 +1,11 @@
 {
-  "version": "1.8.5",
-  "versionCode": 15,
+  "version": "1.8.6",
+  "versionCode": 16,
   "apkUrl": "https://github.com/abadijayacopier/poktan-srimulyo/raw/main/poktan-srimulyo-release.apk",
   "changelog": [
-    "Panel Selisih Pupuk di GoKloter: Total Kebutuhan = Kloter Masuk + Status Surat Kuasa + Foto Kios vs Kiriman dari Kios",
-    "Perbaikan pembacaan Buku Kas Umum (range A12:I111) agar bebas duplikasi di mode online maupun fallback",
-    "Termasuk CRUD Buku Kas Umum, Modal Awal, Setoran Otomatis, dan Laporan Ringkasan ke Kios (A4 & PDF)"
+    "GoKuasa: Sinkronisasi live Google Sheets SURAT KUASA PENGGARAP, pilihan dropdown penggarap, & cetak PDF F4 vektor (1 lembar pas tanpa materai)",
+    "Perbaikan fallback Luas Lahan e-RDKK dari sheet ALOKASI ERDKK saat kolom D bernilai kosong atau 0",
+    "Termasuk Panel Selisih Pupuk, CRUD Buku Kas Umum, dan Laporan Ringkasan ke Kios (A4 & PDF)"
   ],
-  "updatedAt": "2026-12-14"
+  "updatedAt": "2026-12-16"
 }

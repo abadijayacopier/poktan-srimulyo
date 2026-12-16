@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import '../constants/theme.dart';
 import '../models/penggarap.dart';
 import '../services/data_service.dart';
+import '../services/pdf_service.dart';
+import '../services/update_service.dart';
 
 class KuasaPenggarapScreen extends StatefulWidget {
   const KuasaPenggarapScreen({super.key});
@@ -16,6 +18,8 @@ class KuasaPenggarapScreen extends StatefulWidget {
 class _KuasaPenggarapScreenState extends State<KuasaPenggarapScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final DataService _dataService = DataService();
+  String _selectedPenggarapKey = 'all';
+  bool _isGeneratingPdf = false;
 
   // Form Controllers untuk Surat Kuasa Baru
   final _namaPemilikController = TextEditingController();
@@ -133,7 +137,7 @@ Dengan ini Pemilik Lahan memberikan kuasa penuh kepada Penggarap di atas untuk m
 
 Kediren, ${DateTime.now().day}-${DateTime.now().month}-${DateTime.now().year}
 
-Penerima Kuasa,                    Pemberi Kuasa (Materai Rp 10.000),
+Penerima Kuasa,                    Pemberi Kuasa,
 
 (${p.namaPenggarap})               (${p.namaPemilik})''';
 
@@ -287,15 +291,51 @@ Penerima Kuasa,                    Pemberi Kuasa (Materai Rp 10.000),
     _showSuratKuasaDialog(p, isNew: true);
   }
 
+  Future<void> _exportPenggarapPdf(List<Penggarap> list) async {
+    if (_isGeneratingPdf || list.isEmpty) return;
+    setState(() => _isGeneratingPdf = true);
+    try {
+      final file = await PdfService.generateSuratKuasaPenggarapPdf(penggaraps: list);
+      if (!mounted) return;
+      final opened = await UpdateService.openPdfFile(file.path);
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('PDF F4 disimpan: ${file.path}'), backgroundColor: GojekColors.primaryDark),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal membuat PDF F4: $e'), backgroundColor: GojekColors.red),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isGeneratingPdf = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!AuthService().isAdmin) return const AdminOnlyView(fitur: 'Surat Kuasa');
-    final penggaraps = _dataService.penggaraps;
+    final allPenggaraps = _dataService.penggaraps;
+    final selectedIdx = _selectedPenggarapKey == 'all' ? -1 : (int.tryParse(_selectedPenggarapKey) ?? -1);
+    final displayedPenggaraps = (selectedIdx >= 0 && selectedIdx < allPenggaraps.length)
+        ? [allPenggaraps[selectedIdx]]
+        : allPenggaraps;
 
     return Scaffold(
       backgroundColor: GojekColors.background,
       appBar: AppBar(
         title: const Text('GoKuasa · Surat Kuasa Penggarap'),
+        actions: [
+          IconButton(
+            tooltip: 'Segarkan Google Sheets',
+            icon: _dataService.isLoading
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.refresh),
+            onPressed: _dataService.isLoading ? null : () => _dataService.syncOnline(),
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           labelColor: GojekColors.primary,
@@ -304,7 +344,7 @@ Penerima Kuasa,                    Pemberi Kuasa (Materai Rp 10.000),
           indicatorWeight: 3,
           labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
           tabs: [
-            Tab(icon: const Icon(Icons.list_alt, size: 20), text: 'Data Penggarap (${penggaraps.length})'),
+            Tab(icon: const Icon(Icons.list_alt, size: 20), text: 'Data Penggarap (${allPenggaraps.length})'),
             const Tab(icon: Icon(Icons.edit_note, size: 20), text: 'Buat Surat Kuasa'),
           ],
         ),
@@ -312,12 +352,89 @@ Penerima Kuasa,                    Pemberi Kuasa (Materai Rp 10.000),
       body: TabBarView(
         controller: _tabController,
         children: [
-          // Tab 1: Data Rekap Penggarap Resmi MT3 (Sesuai cetak-penggarap.html)
-          ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: penggaraps.length,
-            itemBuilder: (ctx, idx) {
-              final p = penggaraps[idx];
+          // Tab 1: Data Rekap Penggarap Resmi MT3 (Dropdown + Cetak PDF F4 Teks Vektor)
+          Column(
+            children: [
+              Container(
+                margin: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: GojekColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    DropdownButtonFormField<String>(
+                      initialValue: (selectedIdx >= 0 && selectedIdx < allPenggaraps.length) ? _selectedPenggarapKey : 'all',
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: 'Pilih Penggarap',
+                        labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: GojekColors.primaryDark),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        filled: true,
+                        fillColor: GojekColors.primarySoft.withValues(alpha: 0.45),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: GojekColors.primary)),
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: GojekColors.primary.withValues(alpha: 0.5))),
+                      ),
+                      items: [
+                        DropdownMenuItem<String>(
+                          value: 'all',
+                          child: Text(
+                            'Semua Penggarap (${allPenggaraps.length} Lembar F4)',
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        ...List.generate(allPenggaraps.length, (i) {
+                          final item = allPenggaraps[i];
+                          return DropdownMenuItem<String>(
+                            value: '$i',
+                            child: Text(
+                              '${i + 1}. ${item.namaPemilik} -> ${item.namaPenggarap}',
+                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          );
+                        }),
+                      ],
+                      onChanged: (val) {
+                        setState(() => _selectedPenggarapKey = val ?? 'all');
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFE11D48),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        elevation: 0,
+                      ),
+                      onPressed: _isGeneratingPdf || displayedPenggaraps.isEmpty
+                          ? null
+                          : () => _exportPenggarapPdf(displayedPenggaraps),
+                      icon: _isGeneratingPdf
+                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                          : const Icon(Icons.picture_as_pdf, size: 18),
+                      label: Text(
+                        selectedIdx >= 0
+                            ? 'Unduh PDF F4 Terpilih (1 Lembar)'
+                            : 'Unduh PDF F4 Semua (${displayedPenggaraps.length} Lembar)',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                  itemCount: displayedPenggaraps.length,
+                  itemBuilder: (ctx, idx) {
+                    final realIdx = selectedIdx >= 0 ? selectedIdx : idx;
+                    final p = displayedPenggaraps[idx];
               return Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(16),
@@ -407,11 +524,25 @@ Penerima Kuasa,                    Pemberi Kuasa (Materai Rp 10.000),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             ),
                             icon: const Icon(Icons.description_outlined, size: 16),
-                            label: const Text('Format F4', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                            label: const Text('Lihat Format', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
                             onPressed: () => _showSuratKuasaDialog(p),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFE11D48),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              elevation: 0,
+                            ),
+                            icon: const Icon(Icons.picture_as_pdf, size: 16),
+                            label: const Text('PDF F4', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                            onPressed: _isGeneratingPdf ? null : () => _exportPenggarapPdf([p]),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
                         IconButton(
                           style: IconButton.styleFrom(
                             backgroundColor: Colors.red.withValues(alpha: 0.1),
@@ -419,14 +550,17 @@ Penerima Kuasa,                    Pemberi Kuasa (Materai Rp 10.000),
                           ),
                           icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
                           tooltip: 'Hapus Data Penggarap',
-                          onPressed: () => _confirmDeletePenggarap(idx, p),
+                          onPressed: () => _confirmDeletePenggarap(realIdx, p),
                         ),
                       ],
                     ),
                   ],
                 ),
               );
-            },
+                  },
+                ),
+              ),
+            ],
           ),
 
           // Tab 2: Buat Surat Kuasa Baru
@@ -449,7 +583,7 @@ Penerima Kuasa,                    Pemberi Kuasa (Materai Rp 10.000),
                       SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Sesuai SOP Poktan Sri Mulyo: Surat Kuasa Penggarap wajib bermaterai Rp 10.000 dan melampirkan FC KTP Pemilik Lahan saat penebusan di kios.',
+                          'Sesuai SOP Poktan Sri Mulyo: Surat Kuasa Penggarap resmi tanpa materai dan melampirkan FC KTP Pemilik Lahan saat penebusan di kios.',
                           style: TextStyle(fontSize: 11, color: GojekColors.blueDark, height: 1.3, fontWeight: FontWeight.w600),
                         ),
                       ),

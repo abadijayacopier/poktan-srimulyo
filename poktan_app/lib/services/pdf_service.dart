@@ -6,6 +6,7 @@ import '../models/buku_kas_models.dart';
 import '../models/drop_stok_models.dart';
 import '../models/farmer.dart';
 import '../models/kloter.dart';
+import '../models/penggarap.dart';
 
 class KiosCategoryRecap {
   final int orang;
@@ -1485,6 +1486,190 @@ class PdfService {
 
     final bytes = await pdf.save();
     return _savePdfFile('buku_kas_umum_poktan_srimulyo.pdf', bytes);
+  }
+
+  /// Ekspor Surat Kuasa Penggarap Format Resmi F4 (215 x 330 mm), Teks Vektor, Tanpa Materai
+  static Future<File> generateSuratKuasaPenggarapPdf({
+    required List<Penggarap> penggaraps,
+    String titikSerah = 'UD Bumi Subur',
+  }) async {
+    final pdf = pw.Document();
+    const f4Format = PdfPageFormat(215 * PdfPageFormat.mm, 330 * PdfPageFormat.mm);
+    final titik = titikSerah.trim().isNotEmpty ? titikSerah.trim() : '...........................';
+
+    pw.Widget idRow(String label, String val, {bool bold = false}) {
+      return pw.Padding(
+        padding: const pw.EdgeInsets.only(bottom: 2.5),
+        child: pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.SizedBox(
+              width: 130,
+              child: pw.Text(label, style: pw.TextStyle(font: pw.Font.times(), fontSize: 11)),
+            ),
+            pw.SizedBox(
+              width: 12,
+              child: pw.Text(':', style: pw.TextStyle(font: pw.Font.times(), fontSize: 11)),
+            ),
+            pw.Expanded(
+              child: pw.Text(
+                val.isNotEmpty ? val : '',
+                style: pw.TextStyle(
+                  font: bold ? pw.Font.timesBold() : pw.Font.times(),
+                  fontSize: 11,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    for (final p in penggaraps) {
+      pdf.addPage(
+        pw.Page(
+          pageFormat: f4Format,
+          margin: const pw.EdgeInsets.fromLTRB(56, 42, 56, 36),
+          build: (ctx) => pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Center(
+                    child: pw.Text(
+                      'SURAT KUASA',
+                      style: pw.TextStyle(font: pw.Font.timesBold(), fontSize: 14),
+                    ),
+                  ),
+                  pw.SizedBox(height: 18),
+                  pw.Text('Yang bertanda tangan di bawah ini:', style: pw.TextStyle(font: pw.Font.times(), fontSize: 11)),
+                  pw.SizedBox(height: 6),
+                  pw.Padding(
+                    padding: const pw.EdgeInsets.only(left: 6),
+                    child: pw.Column(
+                      children: [
+                        idRow('Nama', p.namaPemilik.toUpperCase(), bold: true),
+                        idRow('Alamat', p.alamatPemilik, bold: true),
+                        idRow('NIK', p.nikPemilik, bold: true),
+                        idRow('No. HP', ''),
+                        idRow('Nama Kelompok Tani', 'SRI MULYO', bold: true),
+                      ],
+                    ),
+                  ),
+                  pw.SizedBox(height: 12),
+                  pw.Text('Bersama ini memberikan kuasa kepada:', style: pw.TextStyle(font: pw.Font.times(), fontSize: 11)),
+                  pw.SizedBox(height: 6),
+                  pw.Padding(
+                    padding: const pw.EdgeInsets.only(left: 6),
+                    child: pw.Column(
+                      children: [
+                        idRow('Nama', p.namaPenggarap.toUpperCase(), bold: true),
+                        idRow('Alamat', p.alamatPenggarap),
+                        idRow('NIK', p.nikPenggarap),
+                        idRow('No. HP', ''),
+                        idRow('Nama Kelompok Tani', 'SRI MULYO', bold: true),
+                      ],
+                    ),
+                  ),
+                  pw.SizedBox(height: 8),
+                  pw.Text(
+                    'Selanjutnya disebut sebagai Penerima Kuasa.',
+                    style: pw.TextStyle(font: pw.Font.timesBold(), fontSize: 11),
+                  ),
+                  pw.SizedBox(height: 14),
+                  pw.Text(
+                    'Dengan ini saya selaku Pemberi Kuasa memberikan kuasa kepada Penerima Kuasa selaku Petani penggarap lahan yang saya miliki (jika pemberi kuasa Petani pemilik)/Petani yang menggantikan saya sebagai penggarap (jika pemberi kuasa penggarap lama) agar dapat melakukan penebusan Pupuk Bersubsidi di Titik Serah $titik hingga bulan Desember pada tahun berjalan.',
+                    textAlign: pw.TextAlign.justify,
+                    style: pw.TextStyle(font: pw.Font.times(), fontSize: 11, lineSpacing: 4),
+                  ),
+                  pw.SizedBox(height: 10),
+                  pw.Text(
+                    'Demikian surat pernyataan ini saya buat dengan penuh kesadaran dan tanpa ada paksaan dari pihak manapun serta dapat digunakan sebagaimana mestinya.',
+                    textAlign: pw.TextAlign.justify,
+                    style: pw.TextStyle(font: pw.Font.times(), fontSize: 11, lineSpacing: 4),
+                  ),
+                ],
+              ),
+              pw.Column(
+                children: [
+                  pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Expanded(
+                        child: pw.Column(
+                          children: [
+                            pw.Text('Pihak Pertama', style: pw.TextStyle(font: pw.Font.timesBold(), fontSize: 10.5)),
+                            pw.SizedBox(height: 44),
+                            pw.Text('( ${p.namaPemilik.toUpperCase()} )', style: pw.TextStyle(font: pw.Font.timesBold(), fontSize: 10.5)),
+                          ],
+                        ),
+                      ),
+                      pw.Expanded(
+                        child: pw.Column(
+                          children: [
+                            pw.Text('Pihak Kedua', style: pw.TextStyle(font: pw.Font.timesBold(), fontSize: 10.5)),
+                            pw.SizedBox(height: 44),
+                            pw.Text('( ${p.namaPenggarap.toUpperCase()} )', style: pw.TextStyle(font: pw.Font.timesBold(), fontSize: 10.5)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  pw.SizedBox(height: 16),
+                  pw.Column(
+                    children: [
+                      pw.Text('Disetujui,', style: pw.TextStyle(font: pw.Font.timesBold(), fontSize: 10.5)),
+                      pw.Text('Ketua', style: pw.TextStyle(font: pw.Font.timesBold(), fontSize: 10.5)),
+                      pw.Text('Kelompok Tani SRI MULYO', style: pw.TextStyle(font: pw.Font.timesBold(), fontSize: 10.5)),
+                      pw.SizedBox(height: 36),
+                      pw.Text('( SAMSI )', style: pw.TextStyle(font: pw.Font.timesBold(), fontSize: 10.5)),
+                    ],
+                  ),
+                  pw.SizedBox(height: 12),
+                  pw.Text('Mengetahui', style: pw.TextStyle(font: pw.Font.timesBold(), fontSize: 10.5)),
+                  pw.SizedBox(height: 6),
+                  pw.Row(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Expanded(
+                        child: pw.Column(
+                          children: [
+                            pw.Text('Koordinator Penyuluh*)', style: pw.TextStyle(font: pw.Font.timesBold(), fontSize: 10.5)),
+                            pw.Text('Kecamatan Lembeyan', style: pw.TextStyle(font: pw.Font.timesBold(), fontSize: 10.5)),
+                            pw.SizedBox(height: 38),
+                            pw.Text('( IIS SUGIARTI, SP )', style: pw.TextStyle(font: pw.Font.timesBold(), fontSize: 10.5)),
+                            pw.Text('NIP. 19810425 201001 2 020', style: pw.TextStyle(font: pw.Font.times(), fontSize: 9.5)),
+                          ],
+                        ),
+                      ),
+                      pw.Expanded(
+                        child: pw.Column(
+                          children: [
+                            pw.Text('Aparat Pemerintah Daerah', style: pw.TextStyle(font: pw.Font.timesBold(), fontSize: 10.5)),
+                            pw.Text('setempat (Kades/Lurah/Pejabat', style: pw.TextStyle(font: pw.Font.times(), fontSize: 9.5)),
+                            pw.Text('terkait yang berwenang)', style: pw.TextStyle(font: pw.Font.times(), fontSize: 9.5)),
+                            pw.SizedBox(height: 30),
+                            pw.Text('( ..................................... )', style: pw.TextStyle(font: pw.Font.timesBold(), fontSize: 10.5)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final fileName = penggaraps.length == 1
+        ? 'surat_kuasa_penggarap_${penggaraps.first.namaPemilik.replaceAll(RegExp(r'\s+'), '_')}_f4.pdf'
+        : 'surat_kuasa_semua_penggarap_f4.pdf';
+    final bytes = await pdf.save();
+    return _savePdfFile(fileName, bytes);
   }
 
   static Future<File> _savePdfFile(String filename, Uint8List bytes) async {

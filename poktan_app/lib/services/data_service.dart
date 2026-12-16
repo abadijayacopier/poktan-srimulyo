@@ -448,12 +448,13 @@ class DataService extends ChangeNotifier {
         }
       }
 
-      // 4. Tarik Live Kloter 1-10, Drop Gudang & DP Kios, Stok Sisa Pupuk, dan Buku Kas Umum secara paralel
+      // 4. Tarik Live Kloter 1-10, Drop Gudang & DP Kios, Stok Sisa Pupuk, Buku Kas Umum, dan Surat Kuasa Penggarap secara paralel
       final results = await Future.wait([
         _syncLiveKloters(),
         _syncLiveDropGudang(),
         _syncLiveStokSisa(),
         _syncLiveBukuKas(),
+        _syncLivePenggarap(),
       ]);
       final kloterOk = results[0];
       if (!kloterOk) {
@@ -957,6 +958,72 @@ class DataService extends ChangeNotifier {
           }
         } catch (_) {}
 
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  /// Tarik data Surat Kuasa Penggarap secara live dari sheet SURAT KUASA PENGGARAP (A5:R40)
+  Future<bool> _syncLivePenggarap() async {
+    try {
+      final rows = await GasApiService.fetchGvizRows(
+        sheetName: 'SURAT KUASA PENGGARAP',
+        range: 'A5:R40',
+      );
+      if (rows.length < 2) return false;
+
+      // Map alamat fallback dari _erdkkFarmers
+      final Map<String, String> addrByNik = {};
+      for (final f in _erdkkFarmers) {
+        if (f.nik.isNotEmpty && f.alamat.isNotEmpty) {
+          addrByNik[f.nik] = f.alamat;
+        }
+      }
+
+      String c(List<String> cols, int idx) => idx < cols.length ? cols[idx].trim() : '';
+      final List<Penggarap> liveList = [];
+
+      for (int i = 1; i < rows.length; i++) {
+        final cols = rows[i];
+        final nikPemilik = c(cols, 1).replaceAll("'", '').trim();
+        final namaPemilik = c(cols, 2).toUpperCase().trim();
+        if (nikPemilik.isEmpty || namaPemilik.isEmpty || namaPemilik == '#ERROR!') continue;
+
+        String alamatPemilik = c(cols, 3);
+        if ((alamatPemilik.isEmpty || alamatPemilik == '#ERROR!') && addrByNik.containsKey(nikPemilik)) {
+          alamatPemilik = addrByNik[nikPemilik]!;
+        }
+        final nikPenggarap = c(cols, 5).replaceAll("'", '').trim();
+        final namaPenggarap = c(cols, 6).toUpperCase().trim();
+        final alamatPenggarap = c(cols, 7);
+
+        liveList.add(Penggarap(
+          no: c(cols, 0).isNotEmpty ? c(cols, 0) : '${liveList.length + 1}',
+          nikPemilik: nikPemilik,
+          namaPemilik: namaPemilik,
+          alamatPemilik: alamatPemilik.isNotEmpty ? alamatPemilik : '-',
+          luasLahan: c(cols, 4).isNotEmpty ? c(cols, 4) : '0,14',
+          nikPenggarap: (nikPenggarap.isNotEmpty && nikPenggarap != '-') ? nikPenggarap : '-',
+          namaPenggarap: namaPenggarap.isNotEmpty ? namaPenggarap : '-',
+          alamatPenggarap: alamatPenggarap.isNotEmpty ? alamatPenggarap : '-',
+          statusGarap: c(cols, 8).isNotEmpty ? c(cols, 8) : 'Petani Penggarap',
+          ureaKg: c(cols, 9).isNotEmpty ? c(cols, 9) : '0',
+          phonskaKg: c(cols, 10).isNotEmpty ? c(cols, 10) : '0',
+          organikKg: c(cols, 11).isNotEmpty ? c(cols, 11) : '0',
+          sakUrea: c(cols, 12).isNotEmpty ? c(cols, 12) : '0',
+          sakPhonska: c(cols, 13).isNotEmpty ? c(cols, 13) : '0',
+          sakOrganik: c(cols, 14).isNotEmpty ? c(cols, 14) : '0',
+          totalBiaya: c(cols, 15),
+          statusPenebusan: c(cols, 16).isNotEmpty ? c(cols, 16) : 'SUDAH AMBIL',
+          statusBerkas: c(cols, 17).isNotEmpty ? c(cols, 17) : 'Lengkap',
+        ));
+      }
+
+      if (liveList.isNotEmpty) {
+        final customEntries = _penggaraps.where((p) => p.no == 'NEW').toList();
+        _penggaraps = [...customEntries, ...liveList];
+        await _savePenggarapToFile();
         return true;
       }
     } catch (_) {}

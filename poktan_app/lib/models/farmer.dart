@@ -298,9 +298,11 @@ class Farmer {
     return 0.0;
   }
 
-  /// Tampilan Luas Lahan e-RDKK (prioritas Kolom D, fallback Kolom H ALOKASI ERDKK)
+  /// Tampilan Luas Lahan e-RDKK (prioritas Kolom D jika >0, fallback Kolom H ALOKASI ERDKK)
   String get displayLahanErdkk {
-    if (lahan.trim().isNotEmpty) return lahan.trim();
+    if (_parseArea(lahan) != null) return lahan.trim();
+    if (_parseArea(lahanErdkk) != null) return lahanErdkk.trim();
+    if (lahan.trim().isNotEmpty && lahan.trim() != '0') return lahan.trim();
     if (lahanErdkk.trim().isNotEmpty) return lahanErdkk.trim();
     return '-';
   }
