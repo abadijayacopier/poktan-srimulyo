@@ -1739,6 +1739,13 @@
             if (rasioN > 0) ALOKASI_POKTAN.npk.rasioPerHa = rasioN;
           }
 
+          const seedLuasByNik = {};
+          const seedLuasByNama = {};
+          SEED_PETANI_ERDKK.forEach(s => {
+            if (s.nik) seedLuasByNik[String(s.nik).trim()] = s.luas;
+            if (s.nama) seedLuasByNama[String(s.nama).trim().toUpperCase()] = s.luas;
+          });
+
           const list = [];
           rows.forEach(r => {
             const c = r.c;
@@ -1746,7 +1753,10 @@
             const nik = c[1] ? String(c[1].v || '').trim() : '';
             const nama = c[2] ? String(c[2].v || '').trim() : '';
             let luas = c[3] ? String(c[3].f || c[3].v || '').trim() : '';
-            if (!luas || luas === 'null') luas = c[4] ? String(c[4].f || c[4].v || '').trim() : '0.25';
+            if (!luas || luas === 'null') luas = c[4] ? String(c[4].f || c[4].v || '').trim() : '';
+            if (!luas || luas === 'null' || luas === '0') {
+              luas = seedLuasByNik[nik] || seedLuasByNama[nama.toUpperCase()] || '0.25';
+            }
             luas = luas.replace(',', '.').replace(/[^0-9.]/g, '');
             const urea = c[6] ? String(c[6].f || Math.round(Number(c[6].v) || 0)).replace(/[^0-9]/g, '') : '0';
             const npk = c[7] ? String(c[7].f || Math.round(Number(c[7].v) || 0)).replace(/[^0-9]/g, '') : '0';
