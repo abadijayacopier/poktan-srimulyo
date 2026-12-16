@@ -6,7 +6,8 @@
   <title>Cetak Surat Kuasa Penggarap (Format Resmi F4) - Poktan Sri Mulyo</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
     /* Standar Kertas F4 / Folio Indonesia: 215mm x 330mm */
     @page {
@@ -156,11 +157,8 @@
           <p class="text-xs text-slate-500 mt-0.5">Format baku resmi sesuai berkas Word <i>CONTOH_SURAT_KUASA_KEPADA_PENGGARAP.docx</i> • Alamat otomatis dari sheet ALOKASI ERDKK</p>
         </div>
 
-        <!-- 3 Tombol Ekspor & Cetak Utama -->
+        <!-- 2 Tombol Ekspor & Cetak Utama -->
         <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button onclick="eksporJpg()" id="btn-jpg" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black shadow-sm transition flex items-center gap-1.5 active:scale-95 whitespace-nowrap">
-            <i class="fa-solid fa-image"></i> Unduh JPG (F4)
-          </button>
           <button onclick="eksporPdf()" id="btn-pdf" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-sm transition flex items-center gap-1.5 active:scale-95 whitespace-nowrap">
             <i class="fa-solid fa-file-pdf"></i> Unduh PDF (F4)
           </button>
@@ -720,134 +718,293 @@
       }
     }
 
-    // Helper Render Satu Lembar F4 ke Canvas Tajam
-    async function renderSheetToCanvas(sheetEl) {
-      return await html2pdf()
-        .set({
-          margin: [0, 0, 0, 0],
-          image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true, logging: false, backgroundColor: '#ffffff' }
-        })
-        .from(sheetEl)
-        .toCanvas()
-        .get('canvas');
+    // Helper teks bersih untuk PDF vektor (ganti karakter non-WinAnsi agar rapi)
+    function pdfTxt(s) {
+      return (s || '').toString().replace(/\u2026/g, '...').replace(/[\r\n]+/g, ' ').trim();
     }
 
-    // Ekspor PDF F4 Resmi (Dijamin 1 Lembar Surat = Tepat 1 Halaman F4 215x330mm)
+    // Gambar 1 Lembar Surat Kuasa F4 dalam format TEKS VEKTOR murni (bukan gambar/JPEG)
+    function gambarSuratKuasaVektor(doc, p, titik) {
+      const pageW = 215;
+      const leftX = 21;
+      const rightEdge = 194;
+      const contentW = rightEdge - leftX;
+      const labelW = 48;
+      const colonX = leftX + labelW;
+      const valX = colonX + 4;
+      const valW = rightEdge - valX;
+
+      let y = 20;
+
+      // 1. Judul Surat
+      doc.setTextColor(0, 0, 0);
+      doc.setFont('times', 'bold');
+      doc.setFontSize(14);
+      doc.text('SURAT KUASA', pageW / 2, y, { align: 'center' });
+      y += 12;
+
+      const drawIdentitasRow = (label, value, boldVal = false) => {
+        doc.setFont('times', 'normal');
+        doc.setFontSize(11);
+        doc.text(label, leftX + 2, y);
+        doc.text(':', colonX, y);
+        doc.setFont('times', boldVal ? 'bold' : 'normal');
+        const txt = pdfTxt(value);
+        const lines = txt ? doc.splitTextToSize(txt, valW) : [''];
+        doc.text(lines, valX, y);
+        y += Math.max(1, lines.length) * 5.6;
+      };
+
+      // 2. Identitas Pihak Pertama
+      doc.setFont('times', 'normal');
+      doc.setFontSize(11);
+      doc.text('Yang bertanda tangan di bawah ini:', leftX, y);
+      y += 6.2;
+
+      drawIdentitasRow('Nama', (p.namaPemilik || '').toUpperCase(), true);
+      drawIdentitasRow('Alamat', p.alamatPemilik, true);
+      drawIdentitasRow('NIK', p.nikPemilik, true);
+      drawIdentitasRow('No. HP', p.noHpPemilik || '', false);
+      drawIdentitasRow('Nama Kelompok Tani', 'SRI MULYO', true);
+
+      y += 4.5;
+
+      // 3. Identitas Pihak Kedua
+      doc.setFont('times', 'normal');
+      doc.setFontSize(11);
+      doc.text('Bersama ini memberikan kuasa kepada:', leftX, y);
+      y += 6.2;
+
+      drawIdentitasRow('Nama', (p.namaPenggarap || '').toUpperCase(), true);
+      drawIdentitasRow('Alamat', p.alamatPenggarap, false);
+      drawIdentitasRow('NIK', p.nikPenggarap, false);
+      drawIdentitasRow('No. HP', p.noHpPenggarap || '', false);
+      drawIdentitasRow('Nama Kelompok Tani', 'SRI MULYO', true);
+
+      y += 1.5;
+      doc.setFont('times', 'bold');
+      doc.setFontSize(11);
+      doc.text('Selanjutnya disebut sebagai Penerima Kuasa.', leftX, y);
+      y += 9;
+
+      // 4. Narasi Kuasa
+      doc.setFont('times', 'normal');
+      doc.setFontSize(11);
+      const para1 = `Dengan ini saya selaku Pemberi Kuasa memberikan kuasa kepada Penerima Kuasa selaku Petani penggarap lahan yang saya miliki (jika pemberi kuasa Petani pemilik)/Petani yang menggantikan saya sebagai penggarap (jika pemberi kuasa penggarap lama) agar dapat melakukan penebusan Pupuk Bersubsidi di Titik Serah ${pdfTxt(titik)} hingga bulan Desember pada tahun berjalan.`;
+      const p1Lines = doc.splitTextToSize(para1, contentW);
+      doc.text(para1, leftX, y, { maxWidth: contentW, align: 'justify' });
+      y += p1Lines.length * 5.7 + 4.5;
+
+      const para2 = 'Demikian surat pernyataan ini saya buat dengan penuh kesadaran dan tanpa ada paksaan dari pihak manapun serta dapat digunakan sebagaimana mestinya.';
+      const p2Lines = doc.splitTextToSize(para2, contentW);
+      doc.text(para2, leftX, y, { maxWidth: contentW, align: 'justify' });
+      y += p2Lines.length * 5.7;
+
+      // 5. Blok Tanda Tangan (Tepat 1 Lembar F4, selalu muat rapi di bawah)
+      let ySig = Math.max(y + 10, 198);
+      if (ySig > 205) ySig = 205;
+
+      const leftCenter = leftX + contentW * 0.22;
+      const rightCenter = leftX + contentW * 0.78;
+      const midCenter = pageW / 2;
+
+      doc.setFont('times', 'bold');
+      doc.setFontSize(10.5);
+      doc.text('Pihak Pertama', leftCenter, ySig, { align: 'center' });
+      doc.text('Pihak Kedua', rightCenter, ySig, { align: 'center' });
+
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.text('[ Tanda Tangan ]', leftCenter, ySig + 11, { align: 'center' });
+      doc.text('[ Tanda Tangan ]', rightCenter, ySig + 11, { align: 'center' });
+
+      doc.setTextColor(0, 0, 0);
+      doc.setFont('times', 'bold');
+      doc.setFontSize(10.5);
+      doc.text(`( ${pdfTxt((p.namaPemilik || '').toUpperCase())} )`, leftCenter, ySig + 21, { align: 'center' });
+      doc.text(`( ${pdfTxt((p.namaPenggarap || '').toUpperCase())} )`, rightCenter, ySig + 21, { align: 'center' });
+
+      // Disetujui Ketua Poktan
+      const yKetua = ySig + 32;
+      doc.text('Disetujui,', midCenter, yKetua, { align: 'center' });
+      doc.text('Ketua', midCenter, yKetua + 4.8, { align: 'center' });
+      doc.text('Kelompok Tani SRI MULYO', midCenter, yKetua + 9.6, { align: 'center' });
+
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.text('[ Tanda Tangan & Cap ]', midCenter, yKetua + 19, { align: 'center' });
+
+      doc.setTextColor(0, 0, 0);
+      doc.setFont('times', 'bold');
+      doc.setFontSize(10.5);
+      doc.text('( SAMSI )', midCenter, yKetua + 27, { align: 'center' });
+
+      // Mengetahui
+      const yMengetahui = yKetua + 36;
+      doc.text('Mengetahui', midCenter, yMengetahui, { align: 'center' });
+
+      const yBottom = yMengetahui + 7;
+      const colLeftX = leftX + contentW * 0.25;
+      const colRightX = leftX + contentW * 0.75;
+
+      doc.text('Koordinator Penyuluh*)', colLeftX, yBottom, { align: 'center' });
+      doc.text('Kecamatan Lembeyan', colLeftX, yBottom + 4.6, { align: 'center' });
+
+      doc.text('Aparat Pemerintah Daerah', colRightX, yBottom, { align: 'center' });
+      doc.setFont('times', 'normal');
+      doc.setFontSize(9.5);
+      doc.text('setempat (Kades/Lurah/Pejabat', colRightX, yBottom + 4.6, { align: 'center' });
+      doc.text('terkait yang berwenang)', colRightX, yBottom + 9.0, { align: 'center' });
+
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.text('[ Tanda Tangan & Cap ]', colLeftX, yBottom + 18.5, { align: 'center' });
+      doc.text('[ Tanda Tangan & Cap ]', colRightX, yBottom + 18.5, { align: 'center' });
+
+      doc.setTextColor(0, 0, 0);
+      doc.setFont('times', 'bold');
+      doc.setFontSize(10.5);
+      doc.text('( IIS SUGIARTI, SP )', colLeftX, yBottom + 27, { align: 'center' });
+      doc.setFont('times', 'normal');
+      doc.setFontSize(9.5);
+      doc.text('NIP. 19810425 201001 2 020', colLeftX, yBottom + 31.5, { align: 'center' });
+
+      doc.setFont('times', 'bold');
+      doc.setFontSize(10.5);
+      doc.text('( ..................................... )', colRightX, yBottom + 27, { align: 'center' });
+    }
+
+    // Gambar Tabel Rekapitulasi Penggarap F4 dalam format TEKS VEKTOR
+    function gambarTabelRekapVektor(doc, list) {
+      const pageW = 215;
+      doc.setTextColor(0, 0, 0);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.text('REKAPITULASI SURAT KUASA PENGGARAP', pageW / 2, 18, { align: 'center' });
+      doc.setFontSize(10.5);
+      doc.text('KELOMPOK TANI "SRI MULYO" DESA KEDIREN', pageW / 2, 23.5, { align: 'center' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.text('Penebusan Pupuk Bersubsidi Musim Tanam III (2026) - Kios Resmi UD Bumi Subur', pageW / 2, 28, { align: 'center' });
+      doc.setLineWidth(0.5);
+      doc.line(12, 31, 203, 31);
+
+      let totalUrea = 0, totalNpk = 0, totalOrg = 0, totalBiaya = 0;
+      const body = list.map((p, idx) => {
+        totalUrea += Number(p.ureaKg) || 0;
+        totalNpk += Number(p.phonskaKg) || 0;
+        totalOrg += Number(p.organikKg) || 0;
+        totalBiaya += Number(p.totalBiaya) || 0;
+        return [
+          String(idx + 1),
+          pdfTxt(p.namaPemilik),
+          pdfTxt(p.nikPemilik),
+          pdfTxt(p.alamatPemilik),
+          pdfTxt(p.namaPenggarap),
+          pdfTxt(p.luasLahan),
+          `${p.ureaKg} (${p.sakUrea})`,
+          `${p.phonskaKg} (${p.sakPhonska})`,
+          `${p.organikKg} (${p.sakOrganik})`,
+          formatRupiah(p.totalBiaya),
+          pdfTxt(p.statusPenebusan)
+        ];
+      });
+
+      body.push([
+        { content: `TOTAL KESELURUHAN (${list.length} PETANI)`, colSpan: 6, styles: { halign: 'center', fontStyle: 'bold', fillColor: [241, 245, 249] } },
+        { content: `${totalUrea} Kg`, styles: { halign: 'right', fontStyle: 'bold', fillColor: [241, 245, 249] } },
+        { content: `${totalNpk} Kg`, styles: { halign: 'right', fontStyle: 'bold', fillColor: [241, 245, 249] } },
+        { content: `${totalOrg} Kg`, styles: { halign: 'right', fontStyle: 'bold', fillColor: [241, 245, 249] } },
+        { content: formatRupiah(totalBiaya), styles: { halign: 'right', fontStyle: 'bold', fillColor: [241, 245, 249] } },
+        { content: `${list.length} Kuasa`, styles: { halign: 'center', fontStyle: 'bold', fillColor: [241, 245, 249] } }
+      ]);
+
+      doc.autoTable({
+        startY: 35,
+        margin: { left: 12, right: 12 },
+        head: [['No', 'Nama Pemilik', 'NIK Pemilik', 'Alamat (e-RDKK)', 'Penggarap', 'Luas', 'Urea', 'NPK', 'Org', 'Biaya', 'Status']],
+        body,
+        theme: 'grid',
+        styles: { font: 'helvetica', fontSize: 7, cellPadding: 1.5, textColor: [0, 0, 0], lineColor: [0, 0, 0], lineWidth: 0.2 },
+        headStyles: { fillColor: [241, 245, 249], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
+        columnStyles: {
+          0: { halign: 'center', cellWidth: 7 },
+          5: { halign: 'center', cellWidth: 10 },
+          6: { halign: 'right', cellWidth: 15 },
+          7: { halign: 'right', cellWidth: 15 },
+          8: { halign: 'right', cellWidth: 15 },
+          9: { halign: 'right', cellWidth: 20 }
+        }
+      });
+
+      const finalY = (doc.lastAutoTable?.finalY || 120) + 12;
+      const yTtd = finalY > 275 ? (doc.addPage([215, 330], 'portrait'), 22) : finalY;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.text('Mengetahui,', 58, yTtd, { align: 'center' });
+      doc.setFont('helvetica', 'bold');
+      doc.text('Penyuluh Pertanian Wilbin Kec. Lembeyan', 58, yTtd + 4.5, { align: 'center' });
+      doc.text('IIS SUGIARTI, SP', 58, yTtd + 24, { align: 'center' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.text('NIP. 19810425 201001 2 020', 58, yTtd + 28, { align: 'center' });
+
+      const tglStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+      doc.setFontSize(9);
+      doc.text(`Kediren, ${tglStr}`, 157, yTtd, { align: 'center' });
+      doc.setFont('helvetica', 'bold');
+      doc.text('Ketua Kelompok Tani "Sri Mulyo"', 157, yTtd + 4.5, { align: 'center' });
+      doc.text('SAMSI', 157, yTtd + 24, { align: 'center' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.text('Ketua Kelompok Tani', 157, yTtd + 28, { align: 'center' });
+    }
+
+    // Ekspor PDF F4 Resmi Format TEKS VEKTOR (Bukan Gambar/JPEG, Dijamin 1 Lembar per Surat)
     async function eksporPdf() {
       const btn = document.getElementById('btn-pdf');
       const originalText = btn.innerHTML;
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyusun PDF...';
       btn.disabled = true;
 
-      document.body.classList.add('pdf-exporting');
-      await new Promise(r => setTimeout(r, 120));
-
-      const sheets = Array.from(document.querySelectorAll('#print-container .f4-preview-page'));
-      const filename = modeTampilan === 'tabel'
-        ? 'REKAP_SURAT_KUASA_PENGGARAP_F4_POKTAN_SRI_MULYO.pdf'
-        : (penggarapAktif === 'all'
-            ? 'SURAT_KUASA_SEMUA_PENGGARAP_F4_POKTAN_SRI_MULYO.pdf'
-            : `SURAT_KUASA_PENGGARAP_${(penggarapData[parseInt(penggarapAktif, 10)]?.namaPemilik || 'PETANI').replace(/\s+/g, '_')}_F4.pdf`);
-
       try {
-        if (sheets.length === 0) throw new Error('Tidak ada lembar surat untuk diekspor.');
-
-        // Buat instance jsPDF F4 (215 x 330 mm) langsung dari bundle html2pdf
-        const seedEl = document.createElement('div');
-        seedEl.style.cssText = 'width:10px;height:10px;background:#ffffff;';
-        const pdf = await html2pdf()
-          .set({
-            margin: [0, 0, 0, 0],
-            jsPDF: { unit: 'mm', format: [215, 330], orientation: 'portrait' }
-          })
-          .from(seedEl)
-          .toPdf()
-          .get('pdf');
-
-        const pageW = 215;
-        const pageH = 330;
-
-        for (let i = 0; i < sheets.length; i++) {
-          const canvas = await renderSheetToCanvas(sheets[i]);
-          const imgData = canvas.toDataURL('image/jpeg', 0.96);
-
-          // Hitung proporsi pas 1 halaman F4 tanpa pernah terpotong ke halaman 2
-          let drawW = pageW;
-          let drawH = (canvas.height * pageW) / canvas.width;
-          if (drawH > pageH) {
-            const ratio = pageH / drawH;
-            drawH = pageH;
-            drawW = pageW * ratio;
-          }
-          const offsetX = (pageW - drawW) / 2;
-
-          if (i > 0) pdf.addPage([pageW, pageH], 'portrait');
-          pdf.setPage(i + 1);
-          pdf.setFillColor(255, 255, 255);
-          pdf.rect(0, 0, pageW, pageH, 'F');
-          pdf.addImage(imgData, 'JPEG', offsetX, 0, drawW, drawH, undefined, 'FAST');
+        if (!penggarapData || penggarapData.length === 0) {
+          throw new Error('Data penggarap belum tersedia.');
+        }
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          throw new Error('Library jsPDF gagal dimuat. Periksa koneksi internet Anda.');
         }
 
-        pdf.save(filename);
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'mm', format: [215, 330], orientation: 'portrait', compress: true });
+        const titik = titikSerahGlobal || '...........................';
+
+        let filename;
+        if (modeTampilan === 'tabel') {
+          gambarTabelRekapVektor(doc, penggarapData);
+          filename = 'REKAP_SURAT_KUASA_PENGGARAP_F4_POKTAN_SRI_MULYO.pdf';
+        } else if (penggarapAktif === 'all') {
+          penggarapData.forEach((p, idx) => {
+            if (idx > 0) doc.addPage([215, 330], 'portrait');
+            gambarSuratKuasaVektor(doc, p, titik);
+          });
+          filename = 'SURAT_KUASA_SEMUA_PENGGARAP_F4_POKTAN_SRI_MULYO.pdf';
+        } else {
+          const idx = parseInt(penggarapAktif, 10);
+          const p = penggarapData[idx];
+          if (!p) throw new Error('Data penggarap tidak ditemukan.');
+          gambarSuratKuasaVektor(doc, p, titik);
+          filename = `SURAT_KUASA_PENGGARAP_${(p.namaPemilik || 'PETANI').replace(/\s+/g, '_')}_F4.pdf`;
+        }
+
+        doc.save(filename);
       } catch (err) {
         console.error('PDF Export Error:', err);
         alert('Terjadi kendala saat menyusun PDF: ' + err.message);
       } finally {
-        document.body.classList.remove('pdf-exporting');
-        btn.innerHTML = originalText;
-        btn.disabled = false;
-      }
-    }
-
-    // Ekspor JPG F4 Resolusi Tinggi (Siap Kirim WA / Cetak Foto)
-    async function eksporJpg() {
-      const btn = document.getElementById('btn-jpg');
-      const originalText = btn.innerHTML;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyusun JPG...';
-      btn.disabled = true;
-
-      document.body.classList.add('pdf-exporting');
-      await new Promise(r => setTimeout(r, 120));
-
-      const sheets = Array.from(document.querySelectorAll('#print-container .f4-preview-page'));
-
-      try {
-        if (sheets.length === 0) throw new Error('Tidak ada lembar surat untuk diekspor.');
-
-        for (let i = 0; i < sheets.length; i++) {
-          const canvas = await renderSheetToCanvas(sheets[i]);
-          const jpgUrl = canvas.toDataURL('image/jpeg', 0.96);
-
-          let fname;
-          if (modeTampilan === 'tabel') {
-            fname = 'REKAP_SURAT_KUASA_PENGGARAP_F4_POKTAN_SRI_MULYO.jpg';
-          } else if (penggarapAktif === 'all') {
-            const p = penggarapData[i];
-            const nama = (p?.namaPemilik || `SHEET_${i + 1}`).replace(/[^A-Z0-9]+/gi, '_');
-            fname = `SURAT_KUASA_${i + 1}_${nama}_F4.jpg`;
-          } else {
-            const p = penggarapData[parseInt(penggarapAktif, 10)];
-            const nama = (p?.namaPemilik || 'PETANI').replace(/[^A-Z0-9]+/gi, '_');
-            fname = `SURAT_KUASA_PENGGARAP_${nama}_F4.jpg`;
-          }
-
-          const a = document.createElement('a');
-          a.href = jpgUrl;
-          a.download = fname;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-
-          if (i < sheets.length - 1) {
-            await new Promise(r => setTimeout(r, 300));
-          }
-        }
-      } catch (err) {
-        console.error('JPG Export Error:', err);
-        alert('Terjadi kendala saat menyusun JPG: ' + err.message);
-      } finally {
-        document.body.classList.remove('pdf-exporting');
         btn.innerHTML = originalText;
         btn.disabled = false;
       }
