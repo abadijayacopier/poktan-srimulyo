@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cetak Surat Keterangan Ahli Waris (Format Resmi F4) - Poktan Sri Mulyo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    /* Standar Kertas F4 / Folio Indonesia: 215mm x 330mm */
+    @page {
+      size: 215mm 330mm;
+      margin: 15mm 15mm 15mm 15mm;
+    }
+
+    .bookman-font {
+      font-family: 'Bookman Old Style', 'URW Bookman', 'Bookman', Georgia, serif;
+    }
+
+    @media print {
+      html, body {
+        width: 215mm !important;
+        background: white !important;
+        color: black !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .f4-sheet-wrapper {
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        display: block !important;
+        width: 215mm !important;
+      }
+      .f4-preview-page {
+        width: 215mm !important;
+        min-width: 215mm !important;
+        max-width: 215mm !important;
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+        padding: 13mm 20mm 11mm 20mm !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        page-break-inside: avoid !important;
+        overflow: visible !important;
+        box-sizing: border-box !important;
+        background: white !important;
+      }
+      .f4-preview-page:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+      table {
+        border-collapse: collapse !important;
+      }
+    }
+
+    /* Screen Preview Styling */
+    .f4-sheet-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .f4-preview-page {
+      width: 215mm;
+      min-width: 215mm;
+      max-width: 215mm;
+      min-height: 329mm;
+      box-sizing: border-box;
+      padding: 15mm 22mm 13mm 22mm;
+      margin: 0 auto 28px auto;
+      background: white;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      color: #000000;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen p-2.5 sm:p-5 lg:p-8 font-sans">
+
+  <!-- ======================================================== -->
+  <!-- ACTION & NAVIGATION TOOLBAR (NO-PRINT)                   -->
+  <!-- ======================================================== -->
+  <div class="max-w-6xl mx-auto mb-5 no-print space-y-3">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2 mb-1.5">
+            <span class="px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase">SURAT KUASA AHLI WARIS</span>
+            <span class="px-2.5 py-0.5 rounded-md bg-blue-100 text-blue-900 text-[10px] font-black uppercase">FORMAT RESMI F4</span>
+            <span class="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[10px] font-black uppercase">KERTAS F4 (215 x 330 mm)</span>
+            <span id="sync-status" class="text-xs text-slate-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-spinner fa-spin text-emerald-600"></i> Memuat Google Sheets...
+            </span>
+          </div>
+          <h1 class="text-lg sm:text-2xl font-black text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-people-roof text-emerald-700 shrink-0"></i>
+            <span>Pusat Cetak Surat Keterangan Ahli Waris</span>
+          </h1>
+          <p class="text-xs text-slate-500 mt-0.5">Sinkron otomatis dari sheet <i>SURAT KUASA AHLI WARIS</i> &amp; <i>ALOKASI ERDKK</i> • Hasil PDF teks vektor murni 1 lembar F4</p>
+        </div>
+
+        <!-- 2 Tombol Ekspor & Cetak Utama -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button onclick="eksporPdf()" id="btn-pdf" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black shadow-sm transition flex items-center gap-1.5 active:scale-95 whitespace-nowrap">
+            <i class="fa-solid fa-file-pdf"></i> Unduh PDF (F4)
+          </button>
+          <button onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black shadow-sm transition flex items-center gap-1.5 active:scale-95 whitespace-nowrap">
+            <i class="fa-solid fa-print"></i> Cetak (Print F4)
+          </button>
+        </div>
+      </div>
+
+      <!-- Baris Navigasi & Utilitas -->
+      <div class="px-4 sm:px-5 py-2.5 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <a href="index.html" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-bold transition inline-flex items-center gap-1.5 whitespace-nowrap">
+            <i class="fa-solid fa-arrow-left text-slate-400"></i> Dashboard
+          </a>
+          <a href="cetak-penggarap.html" class="px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition inline-flex items-center gap-1.5 whitespace-nowrap">
+            <i class="fa-solid fa-file-signature text-emerald-600"></i> Kuasa Penggarap (F4)
+          </a>
+          <a href="cetak-kloter.html" class="px-3 py-1.5 rounded-xl border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-800 text-xs font-bold transition inline-flex items-center gap-1.5 whitespace-nowrap">
+            <i class="fa-solid fa-file-contract text-purple-600"></i> Cetak Kloter (F4)
+          </a>
+          <a href="laporan.html" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition inline-flex items-center gap-1.5 whitespace-nowrap">
+            <i class="fa-solid fa-print text-emerald-600"></i> Laporan Resmi
+          </a>
+          <a href="https://docs.google.com/spreadsheets/d/1c7R1klPcFSZ7W1PLaZyayZxBUOrVyLh-Lwc24Cf6CEY/edit#gid=1889676406" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-bold transition inline-flex items-center gap-1.5 whitespace-nowrap">
+            <i class="fa-solid fa-table text-blue-600"></i> Buka Sheet Ahli Waris
+          </a>
+        </div>
+        <button onclick="muatUlangData()" id="btn-refresh" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700 transition inline-flex items-center gap-1.5 whitespace-nowrap">
+          <i class="fa-solid fa-rotate text-emerald-600"></i> Segarkan
+        </button>
+      </div>
+    </div>
+
+    <!-- Pilihan Ahli Waris, Mode & Form Manual -->
+    <div class="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+        <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+          <i class="fa-solid fa-users-viewfinder text-emerald-600"></i> Pilih Tampilan &amp; Data Ahli Waris:
+        </span>
+        <span id="label-aktif" class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800">Memuat data...</span>
+      </div>
+
+      <!-- Mode Tampilan & Dropdown Pilih Ahli Waris -->
+      <div class="flex flex-col md:flex-row md:items-center gap-2.5">
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button onclick="switchMode('surat')" id="btn-mode-surat"
+                  class="mode-btn border-2 border-emerald-600 bg-emerald-50 text-emerald-900 font-extrabold px-3 py-2 rounded-xl text-xs hover:border-emerald-400 whitespace-nowrap transition">
+            <i class="fa-solid fa-file-lines mr-1 text-emerald-600"></i> Format Surat Resmi (F4)
+          </button>
+          <button onclick="switchMode('tabel')" id="btn-mode-tabel"
+                  class="mode-btn border-2 border-slate-200 bg-white text-slate-700 font-bold px-3 py-2 rounded-xl text-xs hover:border-emerald-400 whitespace-nowrap transition">
+            <i class="fa-solid fa-table-list mr-1 text-blue-600"></i> Tabel Rekapitulasi
+          </button>
+        </div>
+
+        <div class="flex-1 min-w-0">
+          <div class="relative">
+            <select id="select-ahli-waris" onchange="pilihTampilanAhliWaris(this.value)"
+                    class="w-full appearance-none pl-3.5 pr-9 py-2 rounded-xl border-2 border-emerald-600/80 bg-emerald-50/70 hover:bg-emerald-50 focus:border-emerald-700 focus:ring-2 focus:ring-emerald-200 text-xs font-extrabold text-emerald-950 transition cursor-pointer">
+              <option value="all">Semua Ahli Waris (Semua Lembar F4)</option>
+              <option value="manual">+ Isi Manual / Cetak Blanko Baru</option>
+            </select>
+            <i class="fa-solid fa-chevron-down text-emerald-700 text-xs pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Input Manual / Kustom (Tampil Saat Memilih 'manual') -->
+      <div id="manual-form-panel" class="hidden pt-3 border-t border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-emerald-900 flex items-center gap-1.5">
+            <i class="fa-solid fa-pen-to-square text-emerald-600"></i> Form Pengisian Manual Surat Keterangan Ahli Waris (Langsung Preview &amp; Cetak PDF)
+          </span>
+          <button type="button" onclick="kosongkanFormManual()" class="text-[11px] font-bold text-slate-500 hover:text-rose-600 transition">
+            <i class="fa-solid fa-eraser mr-1"></i> Kosongkan (Blanko)
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="font-extrabold text-slate-700 uppercase text-[11px]">1. Pembuat Pernyataan (Ahli Waris)</div>
+            <input type="text" id="m-nama-aw" oninput="renderManualPreview()" placeholder="Nama Ahli Waris" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+            <input type="text" id="m-alamat-aw" oninput="renderManualPreview()" placeholder="Alamat Ahli Waris (RT/RW, Desa, Kec.)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="m-nik-aw" oninput="renderManualPreview()" placeholder="NIK Ahli Waris (16 digit)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+              <input type="text" id="m-hp-aw" oninput="renderManualPreview()" placeholder="No. HP Ahli Waris" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="font-extrabold text-slate-700 uppercase text-[11px]">2. Data Almarhum (Pemilik Lahan e-RDKK)</div>
+            <input type="text" id="m-nama-alm" oninput="renderManualPreview()" placeholder="Nama Almarhum" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+            <input type="text" id="m-alamat-alm" oninput="renderManualPreview()" placeholder="Alamat Almarhum" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="m-nik-alm" oninput="renderManualPreview()" placeholder="NIK Almarhum (16 digit)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+              <input type="text" id="m-hp-alm" oninput="renderManualPreview()" placeholder="No. HP Almarhum" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
+          <input type="text" id="m-tempat-meninggal" oninput="renderManualPreview()" placeholder="Tempat Meninggal (cth: Kediren)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+          <input type="text" id="m-tgl-meninggal" oninput="renderManualPreview()" placeholder="Tgl Meninggal (dd/mm/yyyy)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+          <input type="text" id="m-tgl-surat" oninput="renderManualPreview()" placeholder="Tempat, Tgl Surat (cth: Kediren, 23/12/2026)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+          <input type="text" id="m-saksi1" oninput="renderManualPreview()" placeholder="Nama Saksi 1 (Ketua RT)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+          <input type="text" id="m-saksi2" oninput="renderManualPreview()" placeholder="Nama Saksi 2 (Anggota Keluarga)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+        </div>
+      </div>
+
+      <!-- Pengaturan Pejabat Mengetahui & Tahun -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="font-bold text-slate-600">Kecamatan:</label>
+          <input type="text" id="input-kecamatan" value="Lembeyan" oninput="updatePejabatGlobal()"
+                 class="px-2.5 py-1 rounded-lg border border-slate-300 font-semibold text-slate-900 text-xs w-32">
+          <label class="font-bold text-slate-600">Koordinator Penyuluh:</label>
+          <input type="text" id="input-ppl" value="IIS SUGIARTI, SP" oninput="updatePejabatGlobal()"
+                 class="px-2.5 py-1 rounded-lg border border-slate-300 font-semibold text-slate-900 text-xs w-40">
+          <label class="font-bold text-slate-600">NIP:</label>
+          <input type="text" id="input-nip" value="19810425 201001 2 020" oninput="updatePejabatGlobal()"
+                 class="px-2.5 py-1 rounded-lg border border-slate-300 font-semibold text-slate-900 text-xs w-44">
+          <label class="font-bold text-slate-600">Tahun:</label>
+          <input type="text" id="input-tahun" value="2026" oninput="updatePejabatGlobal()"
+                 class="px-2.5 py-1 rounded-lg border border-slate-300 font-semibold text-slate-900 text-xs w-16">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- CONTAINER LEMBAR KERTAS F4 UNTUK PRINT & PDF             -->
+  <!-- ======================================================== -->
+  <div class="f4-sheet-wrapper">
+    <div id="print-container" class="w-full flex flex-col items-center">
+      <div id="loading-indicator" class="py-24 text-center text-slate-500 text-sm">
+        <i class="fa-solid fa-circle-notch fa-spin text-3xl text-emerald-600 mb-3 block"></i>
+        Menghubungkan ke Google Sheets (Tab SURAT KUASA AHLI WARIS)...
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT LOGIKA LIVE SYNC, RENDER F4 & EKSPOR PDF VEKTOR -->
+  <script>
+    const SHEET_ID = '1c7R1klPcFSZ7W1PLaZyayZxBUOrVyLh-Lwc24Cf6CEY';
+    let ahliWarisData = [];
+    let erdkkAddressMap = {};
+    let aktifKey = 'all';
+    let modeTampilan = 'surat';
+
+    function getPejabatCfg() {
+      return {
+        kecamatan: (document.getElementById('input-kecamatan')?.value || '').trim() || 'Lembeyan',
+        ppl: (document.getElementById('input-ppl')?.value || '').trim() || 'IIS SUGIARTI, SP',
+        nip: (document.getElementById('input-nip')?.value || '').trim() || '19810425 201001 2 020',
+        tahun: (document.getElementById('input-tahun')?.value || '').trim() || '2026'
+      };
+    }
+
+    function updatePejabatGlobal() {
+      renderContainer();
+    }
+
+    function esc(s) {
+      return (s || '').toString().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Fetch Alamat dari sheet ALOKASI ERDKK secara live
+    async function muatAlamatErdkk() {
+      try {
+        const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=ALOKASI%20ERDKK&range=B2:G240&headers=0&_=${Date.now()}`;
+        const res = await fetch(url);
+        const text = await res.text();
+        const raw = text.replace(/^[^{]*\{/, '{').replace(/\}[^}]*$/, '}');
+        const j = JSON.parse(raw);
+        if (j.table && j.table.rows) {
+          j.table.rows.forEach(r => {
+            const c = r.c || [];
+            const nik = (c[0] ? (c[0].f || c[0].v || '') : '').toString().trim().replace(/^'/, '');
+            const alamat = (c[5] ? (c[5].f || c[5].v || '') : '').toString().trim();
+            if (nik && alamat) erdkkAddressMap[nik] = alamat;
+          });
+        }
+      } catch (e) {
+        console.warn('Gagal memuat alamat e-RDKK:', e);
+      }
+    }
+
+    // Fetch data dari sheet SURAT KUASA AHLI WARIS
+    async function muatSheetAhliWaris() {
+      const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=SURAT%20KUASA%20AHLI%20WARIS&range=A5:R40&headers=0&_=${Date.now()}`;
+      const res = await fetch(url);
+      const text = await res.text();
+      const raw = text.replace(/^[^{]*\{/, '{').replace(/\}[^}]*$/, '}');
+      const j = JSON.parse(raw);
+      if (!j.table || !j.table.rows) throw new Error('Data sheet SURAT KUASA AHLI WARIS kosong');
+
+      const rows = j.table.rows;
+      const getVal = (r, col) => (rows[r] && rows[r].c && rows[r].c[col] ? (rows[r].c[col].f !== undefined ? rows[r].c[col].f : (rows[r].c[col].v !== null ? rows[r].c[col].v : '')) : '').toString().trim();
+
+      const list = [];
+      for (let r = 1; r < rows.length; r++) {
+        const no = getVal(r, 0);
+        const namaAhliWaris = getVal(r, 1);
+        const alamatAhliWaris = getVal(r, 2);
+        const nikAhliWaris = getVal(r, 3).replace(/^'/, '');
+        const hpAhliWaris = getVal(r, 4);
+        const hubungan = getVal(r, 5);
+        const nikAlmarhum = getVal(r, 6).replace(/^'/, '');
+        const namaAlmarhum = getVal(r, 7);
+        let alamatAlmarhum = getVal(r, 8);
+        const hpAlmarhum = getVal(r, 9);
+        const luasLahan = getVal(r, 10);
+        const tempatMeninggal = getVal(r, 11);
+        const tglMeninggal = getVal(r, 12);
+        const tglSurat = getVal(r, 13);
+        const saksi1 = getVal(r, 14);
+        const saksi2 = getVal(r, 15);
+        const statusPenebusan = getVal(r, 16);
+        const catatan = getVal(r, 17);
+
+        if ((!alamatAlmarhum || alamatAlmarhum === '#ERROR!') && erdkkAddressMap[nikAlmarhum]) {
+          alamatAlmarhum = erdkkAddressMap[nikAlmarhum];
+        }
+
+        if ((namaAhliWaris || nikAlmarhum || namaAlmarhum) && namaAlmarhum !== '#ERROR!') {
+          list.push({
+            no: no || (list.length + 1),
+            namaAhliWaris,
+            alamatAhliWaris,
+            nikAhliWaris,
+            hpAhliWaris,
+            hubungan: hubungan || 'Ahli Waris',
+            nikAlmarhum,
+            namaAlmarhum,
+            alamatAlmarhum,
+            hpAlmarhum,
+            luasLahan,
+            tempatMeninggal,
+            tglMeninggal,
+            tglSurat,
+            saksi1,
+            saksi2,
+            statusPenebusan: statusPenebusan || '-',
+            catatan
+          });
+        }
+      }
+      return list;
+    }
+
+    function buatDropdownAhliWaris() {
+      const sel = document.getElementById('select-ahli-waris');
+      if (!sel) return;
+      let html = `<option value="all">Semua Ahli Waris (${ahliWarisData.length} Lembar F4)</option>`;
+      ahliWarisData.forEach((d, idx) => {
+        const aw = (d.namaAhliWaris || '(Belum diisi)').trim();
+        const alm = (d.namaAlmarhum || d.nikAlmarhum || '-').trim();
+        html += `<option value="${idx}">${idx + 1}. ${esc(aw)} → Ahli Waris dari ${esc(alm)}</option>`;
+      });
+      html += `<option value="manual">+ Isi Manual / Cetak Blanko Baru</option>`;
+      sel.innerHTML = html;
+      sel.value = aktifKey;
+    }
+
+    function switchMode(m) {
+      modeTampilan = m;
+      document.querySelectorAll('.mode-btn').forEach(b => {
+        b.classList.remove('border-emerald-600', 'bg-emerald-50', 'text-emerald-900', 'font-extrabold');
+        b.classList.add('border-slate-200', 'bg-white', 'text-slate-700');
+      });
+      const activeBtn = document.getElementById('btn-mode-' + m);
+      if (activeBtn) {
+        activeBtn.classList.remove('border-slate-200', 'bg-white', 'text-slate-700');
+        activeBtn.classList.add('border-emerald-600', 'bg-emerald-50', 'text-emerald-900', 'font-extrabold');
+      }
+      if (m === 'tabel' && aktifKey === 'manual') {
+        aktifKey = 'all';
+        const sel = document.getElementById('select-ahli-waris');
+        if (sel) sel.value = 'all';
+        document.getElementById('manual-form-panel')?.classList.add('hidden');
+      }
+      renderContainer();
+    }
+
+    function pilihTampilanAhliWaris(val) {
+      aktifKey = String(val ?? 'all');
+      const manualPanel = document.getElementById('manual-form-panel');
+      if (aktifKey === 'manual') {
+        manualPanel?.classList.remove('hidden');
+        if (modeTampilan === 'tabel') switchMode('surat');
+      } else {
+        manualPanel?.classList.add('hidden');
+        if (aktifKey !== 'all' && modeTampilan === 'tabel') {
+          modeTampilan = 'surat';
+          document.querySelectorAll('.mode-btn').forEach(b => {
+            b.classList.remove('border-emerald-600', 'bg-emerald-50', 'text-emerald-900', 'font-extrabold');
+            b.classList.add('border-slate-200', 'bg-white', 'text-slate-700');
+          });
+          const suratBtn = document.getElementById('btn-mode-surat');
+          if (suratBtn) {
+            suratBtn.classList.remove('border-slate-200', 'bg-white', 'text-slate-700');
+            suratBtn.classList.add('border-emerald-600', 'bg-emerald-50', 'text-emerald-900', 'font-extrabold');
+          }
+        }
+      }
+
+      const sel = document.getElementById('select-ahli-waris');
+      if (sel) sel.value = aktifKey;
+
+      const lbl = document.getElementById('label-aktif');
+      if (lbl) {
+        if (aktifKey === 'all') {
+          lbl.innerText = `Semua Ahli Waris (${ahliWarisData.length} Lembar F4)`;
+        } else if (aktifKey === 'manual') {
+          lbl.innerText = 'Mode Pengisian Manual / Blanko F4';
+        } else {
+          const d = ahliWarisData[parseInt(aktifKey, 10)];
+          lbl.innerText = d ? `${d.namaAhliWaris || '(Ahli Waris)'} → ${d.namaAlmarhum || '-'} • F4` : 'Data tidak ditemukan';
+        }
+      }
+      renderContainer();
+    }
+
+    function getManualItem() {
+      const g = id => (document.getElementById(id)?.value || '').trim();
+      return {
+        no: 'MANUAL',
+        namaAhliWaris: g('m-nama-aw'),
+        alamatAhliWaris: g('m-alamat-aw'),
+        nikAhliWaris: g('m-nik-aw'),
+        hpAhliWaris: g('m-hp-aw'),
+        hubungan: 'Ahli Waris',
+        nikAlmarhum: g('m-nik-alm'),
+        namaAlmarhum: g('m-nama-alm'),
+        alamatAlmarhum: g('m-alamat-alm'),
+        hpAlmarhum: g('m-hp-alm'),
+        luasLahan: '',
+        tempatMeninggal: g('m-tempat-meninggal'),
+        tglMeninggal: g('m-tgl-meninggal'),
+        tglSurat: g('m-tgl-surat'),
+        saksi1: g('m-saksi1'),
+        saksi2: g('m-saksi2'),
+        statusPenebusan: '-',
+        catatan: ''
+      };
+    }
+
+    function renderManualPreview() {
+      if (aktifKey === 'manual') renderContainer();
+    }
+
+    function kosongkanFormManual() {
+      ['m-nama-aw','m-alamat-aw','m-nik-aw','m-hp-aw','m-nama-alm','m-alamat-alm','m-nik-alm','m-hp-alm','m-tempat-meninggal','m-tgl-meninggal','m-tgl-surat','m-saksi1','m-saksi2'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      renderManualPreview();
+    }
+
+    // =========================================================================
+    // TEMPLATE RESMI PERSIS SURAT KETERANGAN AHLI WARIS (F4 215 x 330 mm)
+    // =========================================================================
+    function renderLembarAhliWaris(d, noUrut) {
+      const cfg = getPejabatCfg();
+      const tmpMeninggal = d.tempatMeninggal ? esc(d.tempatMeninggal) : '......................';
+      const tglMeninggal = d.tglMeninggal ? esc(d.tglMeninggal) : '....../....../...........';
+      const tglSuratLine = d.tglSurat ? esc(d.tglSurat) : '............................., ....../....../............';
+      const namaAwSign = d.namaAhliWaris ? esc(d.namaAhliWaris.toUpperCase()) : '.....................................';
+      const saksi1Sign = d.saksi1 ? esc(d.saksi1.toUpperCase()) : '.....................................';
+      const saksi2Sign = d.saksi2 ? esc(d.saksi2.toUpperCase()) : '.....................................';
+
+      return `
+      <div id="ahli-waris-sheet-${noUrut}" class="f4-preview-page bookman-font flex flex-col justify-between">
+        <div>
+          <!-- 1. JUDUL SURAT -->
+          <div class="text-center pt-1 mb-6">
+            <h1 class="text-base sm:text-lg font-bold tracking-wider uppercase text-black">SURAT KETERANGAN AHLI WARIS</h1>
+          </div>
+
+          <!-- 2. IDENTITAS PEMBUAT PERNYATAAN (AHLI WARIS) -->
+          <div class="text-[11pt] leading-[1.58] text-black mb-4">
+            <p class="mb-1">Yang bertanda tangan di bawah ini:</p>
+            <div class="space-y-0.5">
+              <div class="flex">
+                <span class="w-48 shrink-0">Nama</span>
+                <span class="w-4">:</span>
+                <span class="font-bold uppercase">${esc(d.namaAhliWaris)}</span>
+              </div>
+              <div class="flex">
+                <span class="w-48 shrink-0">Alamat</span>
+                <span class="w-4">:</span>
+                <span>${esc(d.alamatAhliWaris)}</span>
+              </div>
+              <div class="flex">
+                <span class="w-48 shrink-0">NIK</span>
+                <span class="w-4">:</span>
+                <span class="font-semibold">${esc(d.nikAhliWaris)}</span>
+              </div>
+              <div class="flex">
+                <span class="w-48 shrink-0">No. HP</span>
+                <span class="w-4">:</span>
+                <span>${esc(d.hpAhliWaris)}</span>
+              </div>
+              <div class="flex">
+                <span class="w-48 shrink-0">Nama Kelompok Tani</span>
+                <span class="w-4">:</span>
+                <span class="font-bold">SRI MULYO</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. IDENTITAS ALMARHUM (PEMILIK LAHAN e-RDKK) -->
+          <div class="text-[11pt] leading-[1.58] text-black mb-5">
+            <p class="mb-1">Dengan ini merupakan ahli waris dari:</p>
+            <div class="space-y-0.5">
+              <div class="flex">
+                <span class="w-48 shrink-0">Nama</span>
+                <span class="w-4">:</span>
+                <span class="font-bold uppercase">${esc(d.namaAlmarhum)}</span>
+              </div>
+              <div class="flex">
+                <span class="w-48 shrink-0">Alamat</span>
+                <span class="w-4">:</span>
+                <span>${esc(d.alamatAlmarhum)}</span>
+              </div>
+              <div class="flex">
+                <span class="w-48 shrink-0">NIK</span>
+                <span class="w-4">:</span>
+                <span class="font-semibold">${esc(d.nikAlmarhum)}</span>
+              </div>
+              <div class="flex">
+                <span class="w-48 shrink-0">No. HP</span>
+                <span class="w-4">:</span>
+                <span>${esc(d.hpAlmarhum)}</span>
+              </div>
+              <div class="flex">
+                <span class="w-48 shrink-0">Nama Kelompok Tani</span>
+                <span class="w-4">:</span>
+                <span class="font-bold">SRI MULYO</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. NARASI KETERANGAN MENINGGAL & KEPERLUAN -->
+          <div class="text-[11pt] leading-[1.6] text-justify text-black space-y-3.5 mb-6">
+            <p>
+              Yang telah meninggal dunia pada ${tmpMeninggal}, ${tglMeninggal} sebagaimana yang tertera pada Surat Keterangan Meninggal/Akta Kematian.
+            </p>
+            <p>
+              Surat keterangan ini dibuat untuk melengkapi persyaratan <b>penebusan Pupuk Bersubsidi</b> dan berlaku selama tahun ${esc(cfg.tahun)}
+            </p>
+            <p>
+              Demikian surat pernyataan ini saya buat dengan penuh kesadaran dan tanpa ada paksaan dari pihak manapun serta dapat digunakan sebagaimana mestinya.
+            </p>
+          </div>
+        </div>
+
+        <!-- 5. BLOK TANDA TANGAN (PERSIS FORMAT TEMPLATE) -->
+        <div class="text-[10.5pt] leading-normal text-black pt-1">
+          <!-- Pembuat Pernyataan (Kanan) -->
+          <table class="w-full border-none mb-4">
+            <tr>
+              <td class="w-1/2"></td>
+              <td class="w-1/2 text-center align-top">
+                <p>${tglSuratLine}</p>
+                <p class="mt-0.5">Pembuat Pernyataan</p>
+                <div class="h-16"></div>
+                <p class="font-bold uppercase">(${namaAwSign})</p>
+              </td>
+            </tr>
+          </table>
+
+          <!-- Mengetahui -->
+          <div class="text-center mb-2">
+            <p>Mengetahui,</p>
+          </div>
+
+          <!-- Baris 1 Mengetahui: Koordinator Penyuluh & Kepala Desa/Lurah -->
+          <table class="w-full text-center border-none mb-4">
+            <tr>
+              <td class="w-1/2 align-top px-2">
+                <p>Koordinator Penyuluh</p>
+                <p>Kecamatan ${esc(cfg.kecamatan)}</p>
+                <div class="h-16"></div>
+                <p class="font-bold uppercase">(${esc(cfg.ppl)})</p>
+                <p class="text-[9.5pt] text-left pl-10">NIP. ${esc(cfg.nip)}</p>
+              </td>
+              <td class="w-1/2 align-top px-2">
+                <p>Kepala Desa/Lurah</p>
+                <p>&nbsp;</p>
+                <div class="h-16"></div>
+                <p>(.....................................)</p>
+              </td>
+            </tr>
+          </table>
+
+          <!-- Baris 2 Saksi 1 & Saksi 2 -->
+          <table class="w-full text-center border-none">
+            <tr>
+              <td class="w-1/2 align-top px-2">
+                <p>Saksi 1</p>
+                <p>Kepala Rukun Tetangga</p>
+                <div class="h-16"></div>
+                <p>(${saksi1Sign})</p>
+              </td>
+              <td class="w-1/2 align-top px-2">
+                <p>Saksi 2</p>
+                <p>Anggota Keluarga</p>
+                <div class="h-16"></div>
+                <p>(${saksi2Sign})</p>
+              </td>
+            </tr>
+          </table>
+        </div>
+      </div>`;
+    }
+
+    function renderTabelRekapAhliWaris(list) {
+      const rowsHtml = list.map((d, idx) => `
+        <tr class="${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'} text-[9.5px]">
+          <td class="border border-black py-1 px-1 text-center font-bold">${idx + 1}</td>
+          <td class="border border-black py-1 px-1.5 font-bold">${esc(d.namaAhliWaris || '-')}</td>
+          <td class="border border-black py-1 px-1 font-mono text-[9px]">${esc(d.nikAhliWaris || '-')}</td>
+          <td class="border border-black py-1 px-1.5 text-[9px]">${esc(d.alamatAhliWaris || '-')}</td>
+          <td class="border border-black py-1 px-1.5 font-bold text-emerald-950">${esc(d.namaAlmarhum || '-')}</td>
+          <td class="border border-black py-1 px-1 font-mono text-[9px]">${esc(d.nikAlmarhum || '-')}</td>
+          <td class="border border-black py-1 px-1 text-center font-mono">${esc(d.luasLahan || '-')}</td>
+          <td class="border border-black py-1 px-1 text-[9px]">${esc([d.tempatMeninggal, d.tglMeninggal].filter(Boolean).join(', ') || '-')}</td>
+          <td class="border border-black py-1 px-1 text-center text-[9px] font-bold">${esc(d.statusPenebusan)}</td>
+        </tr>`).join('');
+
+      return `
+      <div class="f4-preview-page">
+        <div class="text-center border-b-2 border-black pb-2.5 mb-3">
+          <h2 class="text-base font-black tracking-wider uppercase text-black">REKAPITULASI SURAT KETERANGAN AHLI WARIS</h2>
+          <h3 class="text-xs sm:text-sm font-extrabold uppercase text-black">KELOMPOK TANI &ldquo;SRI MULYO&rdquo; DESA KEDIREN</h3>
+          <p class="text-[10px] text-black font-semibold">Penebusan Pupuk Bersubsidi Musim Tanam III (2026)</p>
+        </div>
+
+        <table class="w-full text-[9.5px] border border-black border-collapse mb-4">
+          <thead class="bg-slate-100 font-black text-black border-b-2 border-black text-center text-[9px]">
+            <tr>
+              <th class="border border-black py-1 px-1 w-8">No</th>
+              <th class="border border-black py-1 px-1.5 text-left">Nama Ahli Waris</th>
+              <th class="border border-black py-1 px-1">NIK Ahli Waris</th>
+              <th class="border border-black py-1 px-1.5 text-left">Alamat Ahli Waris</th>
+              <th class="border border-black py-1 px-1.5 text-left">Almarhum (e-RDKK)</th>
+              <th class="border border-black py-1 px-1">NIK Almarhum</th>
+              <th class="border border-black py-1 px-1">Luas (Ha)</th>
+              <th class="border border-black py-1 px-1">Wafat (Tempat, Tgl)</th>
+              <th class="border border-black py-1 px-1">Status Kios</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml || '<tr><td colspan="9" class="border border-black py-4 text-center text-slate-400">Belum ada data ahli waris di sheet</td></tr>'}
+          </tbody>
+        </table>
+      </div>`;
+    }
+
+    function renderContainer() {
+      const container = document.getElementById('print-container');
+      if (aktifKey === 'manual') {
+        container.innerHTML = renderLembarAhliWaris(getManualItem(), 'manual');
+        return;
+      }
+      if (!ahliWarisData || ahliWarisData.length === 0) {
+        container.innerHTML = '<div class="p-8 text-center text-slate-500">Data ahli waris belum tersedia di sheet. Pilih <b>+ Isi Manual / Cetak Blanko Baru</b> di dropdown untuk mengisi langsung.</div>';
+        return;
+      }
+      if (modeTampilan === 'tabel') {
+        container.innerHTML = renderTabelRekapAhliWaris(ahliWarisData);
+        return;
+      }
+      if (aktifKey === 'all') {
+        container.innerHTML = ahliWarisData.map((d, idx) => renderLembarAhliWaris(d, idx + 1)).join('');
+      } else {
+        const idx = parseInt(aktifKey, 10);
+        if (ahliWarisData[idx]) {
+          container.innerHTML = renderLembarAhliWaris(ahliWarisData[idx], idx + 1);
+        } else {
+          container.innerHTML = '<div class="p-8 text-center text-slate-500">Data tidak ditemukan.</div>';
+        }
+      }
+    }
+
+    async function muatUlangData() {
+      const syncStatus = document.getElementById('sync-status');
+      const btnRefresh = document.getElementById('btn-refresh');
+      if (syncStatus) syncStatus.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-emerald-600"></i> Menyinkronkan Google Sheets...';
+      if (btnRefresh) btnRefresh.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-emerald-600"></i> Memuat...';
+
+      try {
+        await muatAlamatErdkk();
+        ahliWarisData = await muatSheetAhliWaris();
+        buatDropdownAhliWaris();
+        pilihTampilanAhliWaris(aktifKey);
+
+        const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        if (syncStatus) syncStatus.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i> Terhubung Google Sheets &bull; ${jam}`;
+      } catch (err) {
+        console.error(err);
+        if (syncStatus) syncStatus.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-600"></i> Gagal sinkron (${err.message})`;
+      } finally {
+        if (btnRefresh) btnRefresh.innerHTML = '<i class="fa-solid fa-rotate text-emerald-600"></i> Segarkan';
+      }
+    }
+
+    // Helper teks bersih untuk PDF vektor
+    function pdfTxt(s) {
+      return (s || '').toString().replace(/\u2026/g, '...').replace(/[\r\n]+/g, ' ').trim();
+    }
+
+    // Gambar 1 Lembar Surat Keterangan Ahli Waris F4 dalam format TEKS VEKTOR murni
+    function gambarAhliWarisVektor(doc, d, cfg) {
+      const pageW = 215;
+      const leftX = 22;
+      const rightEdge = 193;
+      const contentW = rightEdge - leftX;
+      const labelW = 48;
+      const colonX = leftX + labelW;
+      const valX = colonX + 4;
+      const valW = rightEdge - valX;
+
+      let y = 24;
+
+      // 1. Judul
+      doc.setTextColor(0, 0, 0);
+      doc.setFont('times', 'bold');
+      doc.setFontSize(13.5);
+      doc.text('SURAT KETERANGAN AHLI WARIS', pageW / 2, y, { align: 'center' });
+      y += 13;
+
+      const drawRow = (label, value, boldVal = false) => {
+        doc.setFont('times', 'normal');
+        doc.setFontSize(11);
+        doc.text(label, leftX, y);
+        doc.text(':', colonX, y);
+        doc.setFont('times', boldVal ? 'bold' : 'normal');
+        const txt = pdfTxt(value);
+        const lines = txt ? doc.splitTextToSize(txt, valW) : [''];
+        doc.text(lines, valX, y);
+        y += Math.max(1, lines.length) * 5.6;
+      };
+
+      // 2. Identitas Ahli Waris
+      doc.setFont('times', 'normal');
+      doc.setFontSize(11);
+      doc.text('Yang bertanda tangan di bawah ini:', leftX, y);
+      y += 6.2;
+
+      drawRow('Nama', (d.namaAhliWaris || '').toUpperCase(), true);
+      drawRow('Alamat', d.alamatAhliWaris, false);
+      drawRow('NIK', d.nikAhliWaris, true);
+      drawRow('No. HP', d.hpAhliWaris, false);
+      drawRow('Nama Kelompok Tani', 'SRI MULYO', true);
+
+      y += 5;
+
+      // 3. Identitas Almarhum
+      doc.setFont('times', 'normal');
+      doc.setFontSize(11);
+      doc.text('Dengan ini merupakan ahli waris dari:', leftX, y);
+      y += 6.2;
+
+      drawRow('Nama', (d.namaAlmarhum || '').toUpperCase(), true);
+      drawRow('Alamat', d.alamatAlmarhum, false);
+      drawRow('NIK', d.nikAlmarhum, true);
+      drawRow('No. HP', d.hpAlmarhum, false);
+      drawRow('Nama Kelompok Tani', 'SRI MULYO', true);
+
+      y += 6;
+
+      // 4. Narasi
+      const tmpM = d.tempatMeninggal ? pdfTxt(d.tempatMeninggal) : '......................';
+      const tglM = d.tglMeninggal ? pdfTxt(d.tglMeninggal) : '....../....../...........';
+      const p1 = `Yang telah meninggal dunia pada ${tmpM}, ${tglM} sebagaimana yang tertera pada Surat Keterangan Meninggal/Akta Kematian.`;
+      doc.setFont('times', 'normal');
+      doc.setFontSize(11);
+      const l1 = doc.splitTextToSize(p1, contentW);
+      doc.text(p1, leftX, y, { maxWidth: contentW, align: 'justify' });
+      y += l1.length * 5.7 + 4.5;
+
+      const p2 = `Surat keterangan ini dibuat untuk melengkapi persyaratan penebusan Pupuk Bersubsidi dan berlaku selama tahun ${pdfTxt(cfg.tahun)}`;
+      const l2 = doc.splitTextToSize(p2, contentW);
+      doc.text(p2, leftX, y, { maxWidth: contentW, align: 'justify' });
+      y += l2.length * 5.7 + 4.5;
+
+      const p3 = 'Demikian surat pernyataan ini saya buat dengan penuh kesadaran dan tanpa ada paksaan dari pihak manapun serta dapat digunakan sebagaimana mestinya.';
+      const l3 = doc.splitTextToSize(p3, contentW);
+      doc.text(p3, leftX, y, { maxWidth: contentW, align: 'justify' });
+      y += l3.length * 5.7;
+
+      // 5. Tanda Tangan (dijamin tepat 1 halaman F4)
+      let ySig = Math.max(y + 12, 184);
+      if (ySig > 195) ySig = 195;
+
+      const colLeftX = leftX + contentW * 0.25;
+      const colRightX = leftX + contentW * 0.75;
+      const midX = pageW / 2;
+
+      const tglSuratLine = d.tglSurat ? pdfTxt(d.tglSurat) : '............................., ....../....../............';
+      const awSign = d.namaAhliWaris ? pdfTxt(d.namaAhliWaris.toUpperCase()) : '.....................................';
+      const s1Sign = d.saksi1 ? pdfTxt(d.saksi1.toUpperCase()) : '.....................................';
+      const s2Sign = d.saksi2 ? pdfTxt(d.saksi2.toUpperCase()) : '.....................................';
+
+      doc.setFont('times', 'normal');
+      doc.setFontSize(10.5);
+      doc.text(tglSuratLine, colRightX, ySig, { align: 'center' });
+      doc.text('Pembuat Pernyataan', colRightX, ySig + 5.2, { align: 'center' });
+      doc.setFont('times', 'bold');
+      doc.text(`(${awSign})`, colRightX, ySig + 25, { align: 'center' });
+
+      // Mengetahui
+      const yMengetahui = ySig + 34;
+      doc.setFont('times', 'normal');
+      doc.text('Mengetahui,', midX, yMengetahui, { align: 'center' });
+
+      const yR1 = yMengetahui + 7;
+      doc.text('Koordinator Penyuluh', colLeftX, yR1, { align: 'center' });
+      doc.text(`Kecamatan ${pdfTxt(cfg.kecamatan)}`, colLeftX, yR1 + 4.8, { align: 'center' });
+      doc.text('Kepala Desa/Lurah', colRightX, yR1, { align: 'center' });
+
+      doc.setFont('times', 'bold');
+      doc.text(`(${pdfTxt(cfg.ppl)})`, colLeftX, yR1 + 25, { align: 'center' });
+      doc.setFont('times', 'normal');
+      doc.setFontSize(9.5);
+      doc.text(`NIP. ${pdfTxt(cfg.nip)}`, colLeftX, yR1 + 29.8, { align: 'center' });
+      doc.setFontSize(10.5);
+      doc.text('(.....................................)', colRightX, yR1 + 25, { align: 'center' });
+
+      // Saksi 1 & Saksi 2
+      const yR2 = yR1 + 40;
+      doc.text('Saksi 1', colLeftX, yR2, { align: 'center' });
+      doc.text('Kepala Rukun Tetangga', colLeftX, yR2 + 4.8, { align: 'center' });
+      doc.text(`(${s1Sign})`, colLeftX, yR2 + 25, { align: 'center' });
+
+      doc.text('Saksi 2', colRightX, yR2, { align: 'center' });
+      doc.text('Anggota Keluarga', colRightX, yR2 + 4.8, { align: 'center' });
+      doc.text(`(${s2Sign})`, colRightX, yR2 + 25, { align: 'center' });
+    }
+
+    function gambarTabelAhliWarisVektor(doc, list) {
+      const pageW = 215;
+      doc.setTextColor(0, 0, 0);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.text('REKAPITULASI SURAT KETERANGAN AHLI WARIS', pageW / 2, 18, { align: 'center' });
+      doc.setFontSize(10.5);
+      doc.text('KELOMPOK TANI "SRI MULYO" DESA KEDIREN', pageW / 2, 23.5, { align: 'center' });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.text('Penebusan Pupuk Bersubsidi Musim Tanam III (2026)', pageW / 2, 28, { align: 'center' });
+      doc.setLineWidth(0.5);
+      doc.line(12, 31, 203, 31);
+
+      const body = list.map((d, idx) => [
+        String(idx + 1),
+        pdfTxt(d.namaAhliWaris || '-'),
+        pdfTxt(d.nikAhliWaris || '-'),
+        pdfTxt(d.alamatAhliWaris || '-'),
+        pdfTxt(d.namaAlmarhum || '-'),
+        pdfTxt(d.nikAlmarhum || '-'),
+        pdfTxt(d.luasLahan || '-'),
+        pdfTxt([d.tempatMeninggal, d.tglMeninggal].filter(Boolean).join(', ') || '-'),
+        pdfTxt(d.statusPenebusan)
+      ]);
+
+      doc.autoTable({
+        startY: 35,
+        margin: { left: 12, right: 12 },
+        head: [['No', 'Ahli Waris', 'NIK Ahli Waris', 'Alamat Ahli Waris', 'Almarhum', 'NIK Almarhum', 'Luas', 'Wafat', 'Status']],
+        body,
+        theme: 'grid',
+        styles: { font: 'helvetica', fontSize: 7.5, cellPadding: 1.8, textColor: [0, 0, 0], lineColor: [0, 0, 0], lineWidth: 0.2 },
+        headStyles: { fillColor: [241, 245, 249], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center' },
+        columnStyles: { 0: { halign: 'center', cellWidth: 8 }, 6: { halign: 'center', cellWidth: 12 } }
+      });
+    }
+
+    async function eksporPdf() {
+      const btn = document.getElementById('btn-pdf');
+      const originalText = btn.innerHTML;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyusun PDF...';
+      btn.disabled = true;
+
+      try {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          throw new Error('Library jsPDF gagal dimuat. Periksa koneksi internet Anda.');
+        }
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'mm', format: [215, 330], orientation: 'portrait', compress: true });
+        const cfg = getPejabatCfg();
+
+        let filename;
+        if (aktifKey === 'manual') {
+          const item = getManualItem();
+          gambarAhliWarisVektor(doc, item, cfg);
+          const nm = (item.namaAhliWaris || item.namaAlmarhum || 'BLANKO').replace(/\s+/g, '_');
+          filename = `SURAT_AHLI_WARIS_${nm}_F4.pdf`;
+        } else if (modeTampilan === 'tabel') {
+          if (!ahliWarisData.length) throw new Error('Data ahli waris belum tersedia.');
+          gambarTabelAhliWarisVektor(doc, ahliWarisData);
+          filename = 'REKAP_SURAT_AHLI_WARIS_F4_POKTAN_SRI_MULYO.pdf';
+        } else if (aktifKey === 'all') {
+          if (!ahliWarisData.length) throw new Error('Data ahli waris belum tersedia.');
+          ahliWarisData.forEach((d, idx) => {
+            if (idx > 0) doc.addPage([215, 330], 'portrait');
+            gambarAhliWarisVektor(doc, d, cfg);
+          });
+          filename = 'SURAT_KETERANGAN_SEMUA_AHLI_WARIS_F4_POKTAN_SRI_MULYO.pdf';
+        } else {
+          const idx = parseInt(aktifKey, 10);
+          const d = ahliWarisData[idx];
+          if (!d) throw new Error('Data ahli waris tidak ditemukan.');
+          gambarAhliWarisVektor(doc, d, cfg);
+          const nm = (d.namaAhliWaris || d.namaAlmarhum || 'PETANI').replace(/\s+/g, '_');
+          filename = `SURAT_AHLI_WARIS_${nm}_F4.pdf`;
+        }
+
+        doc.save(filename);
+      } catch (err) {
+        console.error('PDF Export Error:', err);
+        alert('Terjadi kendala saat menyusun PDF: ' + err.message);
+      } finally {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      muatUlangData();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') muatUlangData();
+    });
+  </script>
+</body>
+</html>
