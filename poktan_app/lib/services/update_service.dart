@@ -45,8 +45,8 @@ class UpdateService {
   static const String versionJsonUrl =
       'https://raw.githubusercontent.com/abadijayacopier/poktan-srimulyo/main/version.json';
 
-  static const String fallbackVersionName = '1.8.6';
-  static const int fallbackVersionCode = 16;
+  static const String fallbackVersionName = '1.8.7';
+  static const int fallbackVersionCode = 17;
 
   static bool _hasCheckedThisLaunch = false;
 

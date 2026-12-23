@@ -359,7 +359,7 @@ Sumber: Aplikasi Mobile Poktan Sri Mulyo''';
   }
 
   List<Farmer> get _filteredList {
-    final farmers = _dataService.farmers;
+    final farmers = _dataService.allFarmers;
     final query = _searchController.text.trim().toLowerCase();
 
     return farmers.where((f) {
@@ -372,8 +372,10 @@ Sumber: Aplikasi Mobile Poktan Sri Mulyo''';
       if (_filterStatus == 'SUDAH' && !f.isSudahAmbil) return false;
       if (_filterStatus == 'BELUM' && !f.isBelumAmbil) return false;
       if (_filterStatus == 'KTP' && !f.hasSetorKtp) return false;
+      if (_filterStatus == 'BELUM_KTP' && !f.hasBelumSetorKtp) return false;
       if (_filterStatus == 'KUASA' && !f.hasSuratKuasa) return false;
       if (_filterStatus == 'FOTO' && !f.hasFotoDiKios) return false;
+      if (_filterStatus == 'SUDAH_BAYAR' && !f.hasSudahBayar) return false;
 
       // Filter Kloter (berdasarkan data live REKAP_KLOTER_CETAK)
       if (_filterKloter != 'SEMUA') {
@@ -1167,8 +1169,10 @@ Kecamatan Lembeyan, Kabupaten Magetan''';
                         DropdownMenuItem(value: 'SUDAH', child: Text('Sudah Ambil', style: TextStyle(fontSize: 12))),
                         DropdownMenuItem(value: 'BELUM', child: Text('Belum Ambil', style: TextStyle(fontSize: 12))),
                         DropdownMenuItem(value: 'KTP', child: Text('Setor KTP', style: TextStyle(fontSize: 12))),
+                        DropdownMenuItem(value: 'BELUM_KTP', child: Text('Belum Setor KTP', style: TextStyle(fontSize: 12))),
                         DropdownMenuItem(value: 'KUASA', child: Text('Surat Kuasa', style: TextStyle(fontSize: 12))),
                         DropdownMenuItem(value: 'FOTO', child: Text('Foto di Kios', style: TextStyle(fontSize: 12))),
+                        DropdownMenuItem(value: 'SUDAH_BAYAR', child: Text('Sudah Bayar', style: TextStyle(fontSize: 12))),
                       ],
                       onChanged: (v) {
                         if (v != null) setState(() => _filterStatus = v);

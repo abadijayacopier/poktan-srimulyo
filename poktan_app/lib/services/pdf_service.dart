@@ -124,8 +124,8 @@ class PdfService {
 
     pdf.addPage(
       pw.MultiPage(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(28),
+        pageFormat: PdfPageFormat.a4.landscape,
+        margin: const pw.EdgeInsets.symmetric(horizontal: 20, vertical: 20),
         header: (pw.Context context) {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.center,
@@ -180,76 +180,118 @@ class PdfService {
           );
         },
         build: (pw.Context context) => [
-          // Tabel Data Petani (Admin: Sak, Giarno: Kg)
+          // Tabel Data Petani A4 Landscape (Proporsional & Anti-Potong)
           pw.TableHelper.fromTextArray(
             headers: showSak
                 ? [
                     'No',
                     'NIK',
                     'Nama Petani',
-                    'Lahan (Ha)',
-                    'Urea (Sak)',
-                    'NPK (Sak)',
-                    'Org (Sak)',
-                    'Total Sak',
+                    'TTL',
+                    'Ibu Kandung',
+                    'Alamat',
                     'Status Kios',
+                    'Urea',
+                    'NPK',
+                    'Org',
+                    'Tot Sak',
+                    'Tagihan',
                   ]
                 : [
                     'No',
                     'NIK',
                     'Nama Petani',
-                    'Lahan (Ha)',
+                    'TTL',
+                    'Ibu Kandung',
+                    'Alamat',
+                    'Status Kios',
                     'Urea (Kg)',
                     'NPK (Kg)',
                     'Org (Kg)',
-                    'Total (Kg)',
-                    'Status Kios',
+                    'Tot Kg',
                   ],
-            data: farmers.map((f) {
+            columnWidths: showSak
+                ? const {
+                    0: pw.FlexColumnWidth(0.5),
+                    1: pw.FlexColumnWidth(1.55),
+                    2: pw.FlexColumnWidth(1.65),
+                    3: pw.FlexColumnWidth(1.35),
+                    4: pw.FlexColumnWidth(1.2),
+                    5: pw.FlexColumnWidth(1.7),
+                    6: pw.FlexColumnWidth(1.8),
+                    7: pw.FlexColumnWidth(0.55),
+                    8: pw.FlexColumnWidth(0.55),
+                    9: pw.FlexColumnWidth(0.55),
+                    10: pw.FlexColumnWidth(0.7),
+                    11: pw.FlexColumnWidth(1.1),
+                  }
+                : const {
+                    0: pw.FlexColumnWidth(0.5),
+                    1: pw.FlexColumnWidth(1.6),
+                    2: pw.FlexColumnWidth(1.75),
+                    3: pw.FlexColumnWidth(1.4),
+                    4: pw.FlexColumnWidth(1.25),
+                    5: pw.FlexColumnWidth(1.8),
+                    6: pw.FlexColumnWidth(1.9),
+                    7: pw.FlexColumnWidth(0.75),
+                    8: pw.FlexColumnWidth(0.75),
+                    9: pw.FlexColumnWidth(0.75),
+                    10: pw.FlexColumnWidth(0.8),
+                  },
+            data: List.generate(farmers.length, (idx) {
+              final f = farmers[idx];
+              final ttl = [f.tempatLahir, f.tanggalLahir].where((e) => e.trim().isNotEmpty).join(', ');
+              final namaDisplay = f.isNonErdkk ? '${f.nama} (Non-eRDKK)' : f.nama;
+              final statusDisplay = f.status.isNotEmpty ? f.status : (f.isSudahAmbil ? 'SUDAH AMBIL' : 'BELUM AMBIL');
               if (showSak) {
                 final u = f.ureaSakInt;
                 final n = f.npkSakInt;
                 final o = f.organikSakInt;
                 return [
-                  f.no,
-                  f.maskedNik,
-                  f.nama,
-                  f.effectiveLahan.toStringAsFixed(2),
+                  '${idx + 1}',
+                  f.nik.isNotEmpty ? f.nik : '-',
+                  namaDisplay,
+                  ttl.isNotEmpty ? ttl : '-',
+                  f.ibuKandung.isNotEmpty ? f.ibuKandung.toUpperCase() : '-',
+                  f.displayAlamat,
+                  statusDisplay,
                   '$u',
                   '$n',
                   '$o',
                   '${u + n + o}',
-                  f.isSudahAmbil ? 'SUDAH' : 'BELUM',
+                  f.hasUang ? f.uang : '-',
                 ];
               } else {
                 final u = f.ureaKgInt;
                 final n = f.npkKgInt;
                 final o = f.organikKgInt;
                 return [
-                  f.no,
+                  '${idx + 1}',
                   f.maskedNik,
-                  f.nama,
-                  f.effectiveLahan.toStringAsFixed(2),
+                  namaDisplay,
+                  ttl.isNotEmpty ? ttl : '-',
+                  f.ibuKandung.isNotEmpty ? f.ibuKandung.toUpperCase() : '-',
+                  f.displayAlamat,
+                  statusDisplay,
                   '$u',
                   '$n',
                   '$o',
                   '${u + n + o}',
-                  f.isSudahAmbil ? 'SUDAH' : 'BELUM',
                 ];
               }
-            }).toList(),
-            headerStyle: pw.TextStyle(fontSize: 8, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+            }),
+            headerStyle: pw.TextStyle(fontSize: 7.2, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
             headerDecoration: const pw.BoxDecoration(color: PdfColors.green800),
-            cellStyle: const pw.TextStyle(fontSize: 7),
+            cellStyle: const pw.TextStyle(fontSize: 6.8),
+            cellPadding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 3),
             cellAlignment: pw.Alignment.centerLeft,
             cellAlignments: {
               0: pw.Alignment.center,
-              3: pw.Alignment.centerRight,
-              4: pw.Alignment.center,
-              5: pw.Alignment.center,
-              6: pw.Alignment.center,
-              7: pw.Alignment.center,
-              8: pw.Alignment.center,
+              7: pw.Alignment.centerRight,
+              8: pw.Alignment.centerRight,
+              9: pw.Alignment.centerRight,
+              10: pw.Alignment.centerRight,
+              11: pw.Alignment.centerRight,
             },
             rowDecoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: PdfColors.grey200, width: 0.5))),
           ),

@@ -46,7 +46,14 @@
     }
     @media print {
       .no-print { display: none !important; }
-      body { background: white !important; color: black !important; padding: 0 !important; margin: 0 !important; }
+      html, body {
+        background: white !important;
+        color: black !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        min-height: 0 !important;
+        height: auto !important;
+      }
       .print-page {
         box-shadow: none !important;
         border: none !important;
@@ -106,6 +113,21 @@
       max-width: 1060px !important;
       box-sizing: border-box !important;
       background: white !important;
+    }
+    body.pdf-exporting-landscape .filter-penebusan-table {
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
+      font-size: 6.8pt !important;
+    }
+    body.pdf-exporting-landscape .filter-penebusan-table th,
+    body.pdf-exporting-landscape .filter-penebusan-table td {
+      padding: 2.5px 3.5px !important;
+      white-space: normal !important;
+      word-break: break-word !important;
+    }
+    body.pdf-exporting-landscape .filter-penebusan-table .col-num {
+      white-space: nowrap !important;
     }
     body.pdf-exporting-landscape .kartu-grid {
       display: grid !important;
@@ -455,8 +477,11 @@
           @media print {
             .kartu-grid { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
             .ttd-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-            table { width: 100% !important; min-width: 100% !important; font-size: 7.5pt !important; }
-            th, td { padding: 2.5px 4px !important; }
+            table { width: 100% !important; min-width: 0 !important; max-width: 100% !important; font-size: 7pt !important; }
+            .filter-penebusan-table { width: 100% !important; min-width: 0 !important; max-width: 100% !important; font-size: 6.5pt !important; table-layout: auto !important; }
+            .filter-penebusan-table th, .filter-penebusan-table td { padding: 2px 3px !important; white-space: normal !important; word-break: break-word !important; min-width: 0 !important; width: auto !important; }
+            .filter-penebusan-table .col-num { white-space: nowrap !important; }
+            .filter-penebusan-table .status-badge-print { white-space: normal !important; display: inline-block !important; line-height: 1.15 !important; font-size: 6pt !important; padding: 1px 3px !important; }
           }
         `;
       } else if (id === 'ringkasan_kios') {
@@ -925,13 +950,20 @@
 
       dataFilterPenebusan = [];
       let isNon = false;
+      let stopParsing = false;
       alokasiRows.forEach((r, idx) => {
+        if (stopParsing) return;
         const nama = T(r, 2);
-        if (nama.toUpperCase().includes('TIDAK MASUK ERDKK')) { isNon = true; return; }
-        if (nama.toUpperCase().startsWith('TOTAL')) return;
+        const namaUp = nama.toUpperCase().trim();
+        if (namaUp.includes('TIDAK MASUK ERDKK')) { isNon = true; return; }
+        if (namaUp.startsWith('TOTAL')) {
+          if (isNon) stopParsing = true;
+          return;
+        }
         const no = T(r, 0);
         const nik = T(r, 1).replace(/^'/, '').trim();
         if (!nama) return;
+        if (nik.toUpperCase() === 'NIK' || namaUp === 'NAMA') return;
         if (!isNon && (!no || !/^\d+$/.test(no))) return;
         if (isNon && !T(r, 5) && !T(r, 4)) return;
 
@@ -1198,33 +1230,33 @@
 
       const badgeStatus = (st) => {
         const s = String(st || '').toUpperCase();
-        if (s.includes('BELUM AMBIL')) return '<span class="inline-block px-1.5 py-0.5 rounded text-xs font-bold bg-red-100 text-red-800">' + esc(st) + '</span>';
-        if (s.includes('SUDAH AMBIL')) return '<span class="inline-block px-1.5 py-0.5 rounded text-xs font-bold bg-blue-100 text-blue-800">' + esc(st) + '</span>';
-        if (s.includes('SETOR KTP')) return '<span class="inline-block px-1.5 py-0.5 rounded text-xs font-bold bg-purple-100 text-purple-800">' + esc(st) + '</span>';
-        if (s.includes('FOTO')) return '<span class="inline-block px-1.5 py-0.5 rounded text-xs font-bold bg-teal-100 text-teal-800">' + esc(st) + '</span>';
-        if (s.includes('SURAT')) return '<span class="inline-block px-1.5 py-0.5 rounded text-xs font-bold bg-sky-100 text-sky-800">' + esc(st) + '</span>';
-        return '<span class="inline-block px-1.5 py-0.5 rounded text-xs font-bold bg-slate-100 text-slate-700">' + esc(st || '-') + '</span>';
+        if (s.includes('BELUM AMBIL')) return '<span class="status-badge-print inline-block px-1.5 py-0.5 rounded text-xs font-bold bg-red-100 text-red-800">' + esc(st) + '</span>';
+        if (s.includes('SUDAH AMBIL')) return '<span class="status-badge-print inline-block px-1.5 py-0.5 rounded text-xs font-bold bg-blue-100 text-blue-800">' + esc(st) + '</span>';
+        if (s.includes('SETOR KTP')) return '<span class="status-badge-print inline-block px-1.5 py-0.5 rounded text-xs font-bold bg-purple-100 text-purple-800">' + esc(st) + '</span>';
+        if (s.includes('FOTO')) return '<span class="status-badge-print inline-block px-1.5 py-0.5 rounded text-xs font-bold bg-teal-100 text-teal-800">' + esc(st) + '</span>';
+        if (s.includes('SURAT')) return '<span class="status-badge-print inline-block px-1.5 py-0.5 rounded text-xs font-bold bg-sky-100 text-sky-800">' + esc(st) + '</span>';
+        return '<span class="status-badge-print inline-block px-1.5 py-0.5 rounded text-xs font-bold bg-slate-100 text-slate-700">' + esc(st || '-') + '</span>';
       };
 
       const rowsHtml = filtered.map((f, i) => `
         <tr class="hover:bg-slate-50 text-xs font-sans text-slate-900">
-          <td class="border border-slate-400 p-1.5 text-center font-semibold whitespace-nowrap">${i + 1}</td>
-          <td class="border border-slate-400 p-1.5 text-center font-semibold whitespace-nowrap">${esc(f.nik || '-')}</td>
-          <td class="border border-slate-400 p-1.5 font-bold min-w-[125px]">${esc(f.nama)} ${f.isNon ? '<span class="text-xs font-normal text-blue-700 italic">(Non-eRDKK)</span>' : ''}</td>
-          <td class="border border-slate-400 p-1.5 font-semibold uppercase whitespace-nowrap">${esc(f.tempatLahir || '-')}</td>
-          <td class="border border-slate-400 p-1.5 text-center font-semibold whitespace-nowrap">${esc(f.tanggalLahir || '-')}</td>
-          <td class="border border-slate-400 p-1.5 font-semibold uppercase whitespace-nowrap">${esc(f.ibuKandung || '-')}</td>
-          <td class="border border-slate-400 p-1.5 font-semibold uppercase min-w-[100px]">${esc(f.alamat || '-')}</td>
-          <td class="border border-slate-400 p-1.5 text-center whitespace-nowrap">
-            <span class="px-1.5 py-0.5 rounded text-xs font-bold ${f.kloter.includes('Kloter') ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-700'}">${esc(f.kloter)}</span>
+          <td class="col-num border border-slate-400 p-1.5 text-center font-semibold whitespace-nowrap">${i + 1}</td>
+          <td class="col-num border border-slate-400 p-1.5 text-center font-semibold whitespace-nowrap">${esc(f.nik || '-')}</td>
+          <td class="border border-slate-400 p-1.5 font-bold">${esc(f.nama)} ${f.isNon ? '<span class="text-xs font-normal text-blue-700 italic">(Non-eRDKK)</span>' : ''}</td>
+          <td class="border border-slate-400 p-1.5 font-semibold uppercase">${esc(f.tempatLahir || '-')}</td>
+          <td class="col-num border border-slate-400 p-1.5 text-center font-semibold whitespace-nowrap">${esc(f.tanggalLahir || '-')}</td>
+          <td class="border border-slate-400 p-1.5 font-semibold uppercase">${esc(f.ibuKandung || '-')}</td>
+          <td class="border border-slate-400 p-1.5 font-semibold uppercase">${esc(f.alamat || '-')}</td>
+          <td class="border border-slate-400 p-1.5 text-center">
+            <span class="status-badge-print px-1.5 py-0.5 rounded text-xs font-bold ${f.kloter.includes('Kloter') ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-700'}">${esc(f.kloter)}</span>
           </td>
-          <td class="border border-slate-400 p-1.5 whitespace-nowrap">${badgeStatus(f.status)}</td>
-          <td class="border border-slate-400 p-1.5 text-right font-semibold whitespace-nowrap">${f.u}</td>
-          <td class="border border-slate-400 p-1.5 text-right font-semibold whitespace-nowrap">${f.p}</td>
-          <td class="border border-slate-400 p-1.5 text-right font-semibold whitespace-nowrap">${f.o}</td>
-          <td class="border border-slate-400 p-1.5 text-right font-bold whitespace-nowrap">${f.totSak}</td>
-          <td class="border border-slate-400 p-1.5 text-right font-bold whitespace-nowrap ${f.uang > 0 ? 'text-emerald-800' : 'text-slate-500'}">${f.uang > 0 ? rupiah(f.uang) : '-'}</td>
-          <td class="border border-slate-400 p-1.5 text-center font-semibold whitespace-nowrap">${esc(f.ket || '')}</td>
+          <td class="border border-slate-400 p-1.5">${badgeStatus(f.status)}</td>
+          <td class="col-num border border-slate-400 p-1.5 text-right font-semibold whitespace-nowrap">${f.u}</td>
+          <td class="col-num border border-slate-400 p-1.5 text-right font-semibold whitespace-nowrap">${f.p}</td>
+          <td class="col-num border border-slate-400 p-1.5 text-right font-semibold whitespace-nowrap">${f.o}</td>
+          <td class="col-num border border-slate-400 p-1.5 text-right font-bold whitespace-nowrap">${f.totSak}</td>
+          <td class="col-num border border-slate-400 p-1.5 text-right font-bold whitespace-nowrap ${f.uang > 0 ? 'text-emerald-800' : 'text-slate-500'}">${f.uang > 0 ? rupiah(f.uang) : '-'}</td>
+          <td class="border border-slate-400 p-1.5 text-left font-semibold">${esc(f.ket || '')}</td>
         </tr>
       `).join('');
 
@@ -1260,36 +1292,36 @@
         </div>
 
         <div class="overflow-x-auto -mx-1 sm:mx-0 my-2 rounded-lg" style="-webkit-overflow-scrolling: touch;">
-          <table class="w-full min-w-[1050px] text-xs border border-slate-900">
+          <table class="filter-penebusan-table w-full min-w-[1050px] text-xs border border-slate-900">
             <thead class="bg-slate-100 font-bold">
               <tr>
-                <th class="${TH} text-center w-8">No</th>
-                <th class="${TH} text-center w-32 whitespace-nowrap">NIK</th>
-                <th class="${TH} text-left min-w-[125px]">Nama Petani</th>
-                <th class="${TH} text-left whitespace-nowrap">Tempat Lahir</th>
-                <th class="${TH} text-center whitespace-nowrap">Tgl Lahir</th>
-                <th class="${TH} text-left whitespace-nowrap">Nama Ibu Kandung</th>
-                <th class="${TH} text-left min-w-[100px]">Alamat</th>
-                <th class="${TH} text-center w-24 whitespace-nowrap">Kloter</th>
-                <th class="${TH} text-left whitespace-nowrap">Status Penebusan / Kios</th>
-                <th class="${TH} text-right w-12 whitespace-nowrap">Urea</th>
-                <th class="${TH} text-right w-12 whitespace-nowrap">NPK</th>
-                <th class="${TH} text-right w-12 whitespace-nowrap">Org</th>
-                <th class="${TH} text-right w-14 whitespace-nowrap">Tot Sak</th>
-                <th class="${TH} text-right w-24 whitespace-nowrap">Tagihan (Rp)</th>
-                <th class="${TH} text-center w-20 whitespace-nowrap">Paraf / Ket</th>
+                <th class="${TH} col-num text-center">No</th>
+                <th class="${TH} col-num text-center">NIK</th>
+                <th class="${TH} text-left">Nama Petani</th>
+                <th class="${TH} text-left">Tempat Lahir</th>
+                <th class="${TH} col-num text-center">Tgl Lahir</th>
+                <th class="${TH} text-left">Nama Ibu Kandung</th>
+                <th class="${TH} text-left">Alamat</th>
+                <th class="${TH} text-center">Kloter</th>
+                <th class="${TH} text-left">Status Penebusan / Kios</th>
+                <th class="${TH} col-num text-right">Urea</th>
+                <th class="${TH} col-num text-right">NPK</th>
+                <th class="${TH} col-num text-right">Org</th>
+                <th class="${TH} col-num text-right">Tot Sak</th>
+                <th class="${TH} col-num text-right">Tagihan (Rp)</th>
+                <th class="${TH} text-center">Paraf / Ket</th>
               </tr>
             </thead>
             <tbody>
               ${rowsHtml || '<tr><td colspan="15" class="p-6 text-center text-slate-400 italic">Tidak ada data petani yang sesuai dengan filter yang dipilih.</td></tr>'}
               <tr class="bg-slate-100 font-black border-t-2 border-slate-900">
-                <td colspan="9" class="${TD} uppercase text-right whitespace-nowrap">TOTAL TERPILIH (${filtered.length} PETANI):</td>
-                <td class="${TD} text-right font-mono whitespace-nowrap">${totU}</td>
-                <td class="${TD} text-right font-mono whitespace-nowrap">${totP}</td>
-                <td class="${TD} text-right font-mono whitespace-nowrap">${totO}</td>
-                <td class="${TD} text-right font-mono font-bold text-slate-900 whitespace-nowrap">${totU + totP + totO}</td>
-                <td class="${TD} text-right font-mono font-bold text-emerald-900 whitespace-nowrap">${rupiah(totUang)}</td>
-                <td class="${TD} text-center text-slate-500 whitespace-nowrap">-</td>
+                <td colspan="9" class="${TD} uppercase text-right">TOTAL TERPILIH (${filtered.length} PETANI):</td>
+                <td class="${TD} col-num text-right font-mono">${totU}</td>
+                <td class="${TD} col-num text-right font-mono">${totP}</td>
+                <td class="${TD} col-num text-right font-mono">${totO}</td>
+                <td class="${TD} col-num text-right font-mono font-bold text-slate-900">${totU + totP + totO}</td>
+                <td class="${TD} col-num text-right font-mono font-bold text-emerald-900">${rupiah(totUang)}</td>
+                <td class="${TD} text-center text-slate-500">-</td>
               </tr>
             </tbody>
           </table>

@@ -1,11 +1,11 @@
 {
-  "version": "1.8.6",
-  "versionCode": 16,
+  "version": "1.8.7",
+  "versionCode": 17,
   "apkUrl": "https://github.com/abadijayacopier/poktan-srimulyo/raw/main/poktan-srimulyo-release.apk",
   "changelog": [
-    "GoKuasa: Sinkronisasi live Google Sheets SURAT KUASA PENGGARAP, pilihan dropdown penggarap, & cetak PDF F4 vektor (1 lembar pas tanpa materai)",
-    "Perbaikan fallback Luas Lahan e-RDKK dari sheet ALOKASI ERDKK saat kolom D bernilai kosong atau 0",
-    "Termasuk Panel Selisih Pupuk, CRUD Buku Kas Umum, dan Laporan Ringkasan ke Kios (A4 & PDF)"
+    "Perbaikan Cetak/PDF Filter Penebusan (A4 Landscape proporsional anti-potong, lengkap dengan TTL, Ibu Kandung, Alamat, & Tagihan)",
+    "Tambahan filter status Belum Setor KTP & Sudah Bayar serta dukungan penuh data Non-eRDKK di Filter Laporan",
+    "Termasuk GoKuasa Live + PDF F4 tanpa materai, Panel Selisih Pupuk, dan CRUD Buku Kas Umum"
   ],
-  "updatedAt": "2026-12-16"
+  "updatedAt": "2026-12-23"
 }
