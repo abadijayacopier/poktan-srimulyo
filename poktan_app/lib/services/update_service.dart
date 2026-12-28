@@ -29,7 +29,7 @@ class AppUpdateInfo {
       }
     }
     return AppUpdateInfo(
-      version: json['version']?.toString() ?? '1.8.0',
+      version: json['version']?.toString() ?? '1.9.0',
       versionCode: int.tryParse(json['versionCode']?.toString() ?? '0') ?? 0,
       apkUrl: json['apkUrl']?.toString() ??
           'https://github.com/abadijayacopier/poktan-srimulyo/raw/main/poktan-srimulyo-release.apk',

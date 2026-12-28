@@ -8,10 +8,12 @@ import '../services/data_service.dart';
 import '../services/notification_service.dart';
 import '../services/pdf_service.dart';
 import '../services/update_service.dart';
+import '../services/weather_service.dart';
 import '../widgets/dashboard_charts_widget.dart';
 import '../widgets/gojek_search_bar.dart';
 import '../widgets/gojek_service_icon.dart';
 import '../widgets/gojek_wallet_card.dart';
+import '../widgets/smart_farm_weather_card.dart';
 import '../widgets/status_badge.dart';
 import '../widgets/stok_sisa_chart_widget.dart';
 import 'buku_kas_screen.dart';
@@ -41,6 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final DataService _dataService = DataService();
   final AuthService _authService = AuthService();
   final NotificationService _notificationService = NotificationService();
+  final WeatherService _weatherService = WeatherService();
 
   @override
   void initState() {
@@ -50,6 +53,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!_dataService.hasOnlineSynced && !_dataService.isLoading) {
         _dataService.syncOnline();
       }
+      _weatherService.fetchWeather();
       if (mounted) {
         UpdateService.checkAndPromptUpdate(context);
       }
@@ -401,7 +405,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([_authService, _dataService, _notificationService]),
+      listenable: Listenable.merge([_authService, _dataService, _notificationService, _weatherService]),
       builder: (context, _) {
         final isPetani = _authService.isPetani;
         final farmer = _authService.currentFarmer;
@@ -412,12 +416,15 @@ class _HomeScreenState extends State<HomeScreen> {
         final unreadCount = _notificationService.unreadCount;
 
         return Scaffold(
-          backgroundColor: GojekColors.background,
+          backgroundColor: const Color(0xFFF3F7F4),
           body: SafeArea(
             child: RefreshIndicator(
-              color: GojekColors.primary,
+              color: const Color(0xFF146C43),
               onRefresh: () async {
-                await _dataService.syncOnline();
+                await Future.wait([
+                  _dataService.syncOnline(),
+                  _weatherService.fetchWeather(),
+                ]);
                 if (mounted) setState(() {});
               },
               child: SingleChildScrollView(
@@ -425,14 +432,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Top Header
+                    // Smart Farm Modern Hero Header + Live Weather
                     Container(
-                      color: Colors.white,
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Color(0xFF0B3B2E), Color(0xFF146C43), Color(0xFF1E8449)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Baris Profil, Lonceng Notifikasi & Akun
+                          // Baris Profil, Lokasi, Lonceng Notifikasi & Akun
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
@@ -440,17 +454,18 @@ class _HomeScreenState extends State<HomeScreen> {
                                 child: Row(
                                   children: [
                                     Container(
-                                      width: 40,
-                                      height: 40,
+                                      width: 42,
+                                      height: 42,
                                       decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(12),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1.5),
                                       ),
                                       clipBehavior: Clip.antiAlias,
                                       child: Image.asset(
                                         'assets/icon/app_icon.png',
                                         fit: BoxFit.cover,
                                         errorBuilder: (context, error, stackTrace) => Container(
-                                          color: GojekColors.primary,
+                                          color: const Color(0xFF1E8449),
                                           child: const Icon(Icons.agriculture, color: Colors.white, size: 22),
                                         ),
                                       ),
@@ -460,26 +475,35 @@ class _HomeScreenState extends State<HomeScreen> {
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          const Text(
-                                            'POKTAN SRI MULYO',
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w900,
-                                              color: GojekColors.textPrimary,
-                                              letterSpacing: 0.3,
-                                            ),
-                                          ),
                                           Text(
                                             isPetani && farmer != null
                                                 ? 'Halo, ${farmer.nama}'
-                                                : _authService.displayName,
+                                                : 'Halo, ${_authService.displayName}',
                                             overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: isPetani ? FontWeight.w800 : FontWeight.w600,
-                                              color: isPetani ? GojekColors.primaryDark : GojekColors.textSecondary,
+                                            style: const TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w900,
+                                              color: Colors.white,
+                                              letterSpacing: 0.2,
                                             ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          const Row(
+                                            children: [
+                                              Icon(Icons.location_on, size: 12, color: Color(0xFF86EFAC)),
+                                              SizedBox(width: 3),
+                                              Flexible(
+                                                child: Text(
+                                                  'Poktan Sri Mulyo · Kediren, Magetan',
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: Colors.white70,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ],
                                       ),
@@ -585,7 +609,12 @@ class _HomeScreenState extends State<HomeScreen> {
                             ],
                           ),
 
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 14),
+
+                          // Smart Farm Live Weather & Advisory Card
+                          SmartFarmWeatherCard(weather: _weatherService.data),
+
+                          const SizedBox(height: 12),
 
                           // Indikator Sinkronisasi Live Google Sheets
                           InkWell(
